@@ -428,6 +428,15 @@
   "limits": [
     "Partial live acceptance only",
     "No landing, AWACS service, victory/failure or qualitative voice verification",
-    "Reload check pending explicit approval"
-  ]
+    "Authorized reload returned not_observed after 30 seconds; no new lifecycle was confirmed"
+  ],
+  "reload": {
+    "authorized": true,
+    "initialStatus": "requested",
+    "finalStatus": "not_observed",
+    "previousGeneration": 2,
+    "observedGeneration": 2,
+    "hookErrorCount": 0,
+    "interpretation": "No new running lifecycle observed; reload unverified, not definite failure"
+  }
 }
