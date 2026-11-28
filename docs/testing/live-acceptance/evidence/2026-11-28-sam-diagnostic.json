@@ -1,0 +1,468 @@
+{
+  "date": "2026-11-28",
+  "revision": 3,
+  "revisionId": "11ad9cbf-d989-46ad-91e6-952197be734f",
+  "missionSha256": "f4dfdb19f5a5c3aa2beba0b43a8d28757fc375d0cda9273d7049569c851f6d86",
+  "result": "SAM engagement not observed",
+  "observationSeconds": 200.206,
+  "samples": [
+    {
+      "time": 5,
+      "x": -290000,
+      "y": 699932.5,
+      "altitudeMetres": 2978.1
+    },
+    {
+      "time": 15,
+      "x": -290000,
+      "y": 698063.4,
+      "altitudeMetres": 2989.6
+    },
+    {
+      "time": 25,
+      "x": -290000,
+      "y": 696263.5,
+      "altitudeMetres": 2998.9
+    },
+    {
+      "time": 35,
+      "x": -290018.2,
+      "y": 694464.5,
+      "altitudeMetres": 2999
+    },
+    {
+      "time": 45,
+      "x": -290933.5,
+      "y": 692990.2,
+      "altitudeMetres": 2995.3
+    },
+    {
+      "time": 55,
+      "x": -292661.8,
+      "y": 692850.6,
+      "altitudeMetres": 2987.8
+    },
+    {
+      "time": 65,
+      "x": -293784.8,
+      "y": 694171,
+      "altitudeMetres": 2984.9
+    },
+    {
+      "time": 75,
+      "x": -293442.2,
+      "y": 695894.9,
+      "altitudeMetres": 2989.2
+    },
+    {
+      "time": 85,
+      "x": -292535.1,
+      "y": 697434.8,
+      "altitudeMetres": 2997.5
+    },
+    {
+      "time": 95,
+      "x": -291014.5,
+      "y": 698362.8,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 105,
+      "x": -289235.3,
+      "y": 698428,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 115,
+      "x": -287652.6,
+      "y": 697612.6,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 125,
+      "x": -286673.1,
+      "y": 696125.9,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 135,
+      "x": -286548.4,
+      "y": 694350,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 145,
+      "x": -287310.6,
+      "y": 692741,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 155,
+      "x": -288763.8,
+      "y": 691712.5,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 165,
+      "x": -290534.7,
+      "y": 691528.7,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 175,
+      "x": -292168.1,
+      "y": 692236.8,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 185,
+      "x": -293244.5,
+      "y": 693654.9,
+      "altitudeMetres": 3000
+    },
+    {
+      "time": 195,
+      "x": -293487.2,
+      "y": 695418.7,
+      "altitudeMetres": 3000
+    }
+  ],
+  "sampledHorizontalRangeMetres": {
+    "min": 4560.156552137173,
+    "max": 12932.5
+  },
+  "terrainVisibility": {
+    "visible": true,
+    "sampledPairs": 4,
+    "limitation": "Terrain intersection only, not scenery obstruction or radar model"
+  },
+  "snapshot": {
+    "runtime": {
+      "flags": {
+        "9103": 0
+      },
+      "time": 200.206,
+      "eventMonitoring": {
+        "sourceState": "server",
+        "source": "hook_observer",
+        "available": true,
+        "latestSequence": 2,
+        "historyGap": false,
+        "oldestSequence": 1
+      },
+      "events": [
+        {
+          "place": "Test FARP",
+          "sequence": 1,
+          "initiator": "Lift-1",
+          "target": "none",
+          "kind": "S_EVENT_TAKEOFF",
+          "time": 52.6,
+          "weapon": "none"
+        },
+        {
+          "place": "Fleet-1",
+          "sequence": 2,
+          "initiator": "Deck-1",
+          "target": "none",
+          "kind": "S_EVENT_TAKEOFF",
+          "time": 170.6,
+          "weapon": "none"
+        }
+      ],
+      "theatre": "Caucasus",
+      "groups": [
+        {
+          "exists": true,
+          "name": "SAM-Test",
+          "units": [
+            {
+              "type": "Kub 1S91 str",
+              "life": 4,
+              "name": "SAM-Test-1",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 39.7786644,
+                "x": -290000,
+                "z": 687000
+              },
+              "life0": 4
+            },
+            {
+              "type": "Kub 2P25 ln",
+              "life": 4,
+              "name": "SAM-Test-2",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 39.7634114,
+                "x": -290070,
+                "z": 687000
+              },
+              "life0": 4
+            },
+            {
+              "type": "Kub 2P25 ln",
+              "life": 4,
+              "name": "SAM-Test-3",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 39.7481582,
+                "x": -290140,
+                "z": 687000
+              },
+              "life0": 4
+            },
+            {
+              "type": "Kub 2P25 ln",
+              "life": 4,
+              "name": "SAM-Test-4",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 39.7328995,
+                "x": -290210,
+                "z": 687000
+              },
+              "life0": 4
+            }
+          ]
+        },
+        {
+          "exists": true,
+          "name": "SAM-Target",
+          "units": [
+            {
+              "type": "F-16C_50",
+              "life": 20,
+              "name": "SAM-Target-1",
+              "active": true,
+              "inAir": true,
+              "velocity": {
+                "y": -0.0000258428754,
+                "x": 67.6797333,
+                "z": 166.791641
+              },
+              "point": {
+                "y": 3000.00747,
+                "x": -293253.459,
+                "z": 696323.276
+              },
+              "life0": 20
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "diagnosticLog": [
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] t=5.0 target=SAM-Target-1 x=-290000.0 z=699932.5 alt=2978.1 fuel=0.99999833106995",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=0 names=",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:43:57.835 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=0",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] t=15.0 target=SAM-Target-1 x=-290000.0 z=698063.4 alt=2989.6 fuel=0.99928307533264",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=0 names=",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:44:07.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:44:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=0",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] t=25.0 target=SAM-Target-1 x=-290000.0 z=696263.5 alt=2998.9 fuel=0.99751591682434",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=0 names=",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:44:17.842 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=0",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] t=35.0 target=SAM-Target-1 x=-290018.2 z=694464.5 alt=2999.0 fuel=0.99643135070801",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:44:27.844 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] t=45.0 target=SAM-Target-1 x=-290933.5 z=692990.2 alt=2995.3 fuel=0.99412155151367",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:44:37.835 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] t=55.0 target=SAM-Target-1 x=-292661.8 z=692850.6 alt=2987.8 fuel=0.99180936813354",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:44:47.838 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] t=65.0 target=SAM-Target-1 x=-293784.8 z=694171.0 alt=2984.9 fuel=0.98947995901108",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:44:57.845 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] t=75.0 target=SAM-Target-1 x=-293442.2 z=695894.9 alt=2989.2 fuel=0.987409055233",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:45:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] t=85.0 target=SAM-Target-1 x=-292535.1 z=697434.8 alt=2997.5 fuel=0.98601138591766",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:45:17.839 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] t=95.0 target=SAM-Target-1 x=-291014.5 z=698362.8 alt=3000.0 fuel=0.98438185453415",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:45:27.839 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] t=105.0 target=SAM-Target-1 x=-289235.3 z=698428.0 alt=3000.0 fuel=0.98297655582428",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:45:37.839 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] t=115.0 target=SAM-Target-1 x=-287652.6 z=697612.6 alt=3000.0 fuel=0.98158645629883",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:45:47.835 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] t=125.0 target=SAM-Target-1 x=-286673.1 z=696125.9 alt=3000.0 fuel=0.98019629716873",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:45:57.838 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] t=135.0 target=SAM-Target-1 x=-286548.4 z=694350.0 alt=3000.0 fuel=0.97880613803864",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:46:07.841 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] t=145.0 target=SAM-Target-1 x=-287310.6 z=692741.0 alt=3000.0 fuel=0.97741597890854",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:46:17.841 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] t=155.0 target=SAM-Target-1 x=-288763.8 z=691712.5 alt=3000.0 fuel=0.97602581977844",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:46:27.837 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] t=165.0 target=SAM-Target-1 x=-290534.7 z=691528.7 alt=3000.0 fuel=0.97463566064835",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:46:37.838 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] t=175.0 target=SAM-Target-1 x=-292168.1 z=692236.8 alt=3000.0 fuel=0.97324550151825",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:46:47.836 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] t=185.0 target=SAM-Target-1 x=-293244.5 z=693654.9 alt=3000.0 fuel=0.9718554019928",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:46:57.844 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] t=195.0 target=SAM-Target-1 x=-293487.2 z=695418.7 alt=3000.0 fuel=0.9704652428627",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] group=SAM-Test radarContacts=1 names=SAM-Target-1",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-1 radar=true ammo=0 ammoTypes=0 life=4",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-2 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-3 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=SAM-Test-4 radar=false ammo=3 ammoTypes=1 life=4",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] group=EWR-Test radarContacts=2 names=SAM-Target-1,Overlord-1",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] unit=EWR-Test-1 radar=true ammo=0 ammoTypes=0 life=2",
+    "2026-11-28 20:47:07.837 INFO    SCRIPTING (Main): [SAM-DIAG] site=SAM-Test nato=SA-6 active=true autonomous=false hasAmmo=true contacts=1"
+  ],
+  "limitations": [
+    "No root cause proven",
+    "IADS and native control not yet compared",
+    "Terrain visibility does not exclude trees/buildings",
+    "No player aircraft used for the engagement test"
+  ]
+}
