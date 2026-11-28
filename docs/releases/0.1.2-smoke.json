@@ -1,0 +1,433 @@
+{
+  "date": "2026-11-28",
+  "version": "0.1.2",
+  "hookSha256": "8644fa559a7ef413c6ebfb2052a016cc033c129a5e50b7dc86ef4c1c6903ac11",
+  "missionBasename": "dcs-production-ef6ca8e5-b301-43a9-897c-1f048fa40678.miz",
+  "missionSha256": "e0dbd19d4525cc8d62c9a3d76f3d28df1be5514051afe15979472379e1ad8fd8",
+  "initial": {
+    "runtime": {
+      "flags": {
+        "9101": 1,
+        "9102": 0
+      },
+      "time": 0,
+      "eventMonitoring": {
+        "sourceState": "server",
+        "source": "hook_observer",
+        "available": true,
+        "latestSequence": 0,
+        "historyGap": false,
+        "oldestSequence": 0
+      },
+      "events": {},
+      "theatre": "Caucasus",
+      "groups": [
+        {
+          "exists": true,
+          "name": "Ramp",
+          "units": [
+            {
+              "type": "F-16C_50",
+              "life": 20,
+              "name": "Ramp-1",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.8688431,
+                "x": -284388.438,
+                "z": 683374.438
+              },
+              "life0": 20
+            },
+            {
+              "type": "F-16C_50",
+              "life": 20,
+              "name": "Ramp-2",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.8688431,
+                "x": -284379.75,
+                "z": 683403.25
+              },
+              "life0": 20
+            }
+          ]
+        },
+        {
+          "exists": true,
+          "name": "Overlord",
+          "units": [
+            {
+              "type": "E-3A",
+              "life": 60,
+              "name": "Overlord-1",
+              "active": true,
+              "inAir": true,
+              "velocity": {
+                "y": 0,
+                "x": 219.96698,
+                "z": 0
+              },
+              "point": {
+                "y": 8496.23926,
+                "x": -299995.601,
+                "z": 645000
+              },
+              "life0": 60
+            }
+          ]
+        },
+        {
+          "exists": true,
+          "name": "Ground-Test",
+          "units": [
+            {
+              "type": "M1043 HMMWV Armament",
+              "life": 2.5,
+              "name": "Ground-Test-1",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.3870058,
+                "x": -289000,
+                "z": 689000
+              },
+              "life0": 2.5
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-2",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.3817182,
+                "x": -289000,
+                "z": 689015
+              },
+              "life0": 1.03999996
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-3",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.3764234,
+                "x": -289000,
+                "z": 689030
+              },
+              "life0": 1.03999996
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-4",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.4290891,
+                "x": -289000,
+                "z": 689045
+              },
+              "life0": 1.03999996
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-5",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.484429,
+                "x": -289000,
+                "z": 689060
+              },
+              "life0": 1.03999996
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "running": {
+    "runtime": {
+      "flags": {
+        "9101": 1,
+        "9102": 0
+      },
+      "time": 6.11,
+      "eventMonitoring": {
+        "sourceState": "server",
+        "source": "hook_observer",
+        "available": true,
+        "latestSequence": 0,
+        "historyGap": false,
+        "oldestSequence": 0
+      },
+      "events": {},
+      "theatre": "Caucasus",
+      "groups": [
+        {
+          "exists": true,
+          "name": "Ramp",
+          "units": [
+            {
+              "type": "F-16C_50",
+              "life": 20,
+              "name": "Ramp-1",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": -0.0000014720697,
+                "x": -0.000345485547,
+                "z": 0.000170837389
+              },
+              "point": {
+                "y": 46.8356025,
+                "x": -284388.447,
+                "z": 683374.441
+              },
+              "life0": 20
+            },
+            {
+              "type": "F-16C_50",
+              "life": 20,
+              "name": "Ramp-2",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.8688431,
+                "x": -284379.75,
+                "z": 683403.25
+              },
+              "life0": 20
+            }
+          ]
+        },
+        {
+          "exists": true,
+          "name": "Overlord",
+          "units": [
+            {
+              "type": "E-3A",
+              "life": 60,
+              "name": "Overlord-1",
+              "active": true,
+              "inAir": true,
+              "velocity": {
+                "y": 0.73868978,
+                "x": 213.259308,
+                "z": 0.000352164672
+              },
+              "point": {
+                "y": 8490.2598,
+                "x": -298671.489,
+                "z": 644999.999
+              },
+              "life0": 60
+            }
+          ]
+        },
+        {
+          "exists": true,
+          "name": "Ground-Test",
+          "units": [
+            {
+              "type": "M1043 HMMWV Armament",
+              "life": 2.5,
+              "name": "Ground-Test-1",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.3870058,
+                "x": -289000,
+                "z": 689000
+              },
+              "life0": 2.5
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-2",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.3817182,
+                "x": -289000,
+                "z": 689015
+              },
+              "life0": 1.03999996
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-3",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.3764234,
+                "x": -289000,
+                "z": 689030
+              },
+              "life0": 1.03999996
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-4",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.4290891,
+                "x": -289000,
+                "z": 689045
+              },
+              "life0": 1.03999996
+            },
+            {
+              "type": "Soldier M4",
+              "life": 1.03999996,
+              "name": "Ground-Test-5",
+              "active": true,
+              "inAir": false,
+              "velocity": {
+                "y": 0,
+                "x": 0,
+                "z": 0
+              },
+              "point": {
+                "y": 46.484429,
+                "x": -289000,
+                "z": 689060
+              },
+              "life0": 1.03999996
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "later": {
+    "runtime": {
+      "flags": {
+        "9101": 1,
+        "9102": 1
+      },
+      "time": 65.469,
+      "eventMonitoring": {
+        "sourceState": "server",
+        "source": "hook_observer",
+        "available": true,
+        "latestSequence": 1,
+        "historyGap": false,
+        "oldestSequence": 1
+      },
+      "events": [
+        {
+          "place": "Test FARP",
+          "sequence": 1,
+          "initiator": "Lift-1",
+          "target": "none",
+          "kind": "S_EVENT_TAKEOFF",
+          "time": 52.6,
+          "weapon": "none"
+        }
+      ],
+      "theatre": "Caucasus",
+      "groups": [
+        {
+          "exists": true,
+          "name": "Overlord",
+          "units": [
+            {
+              "type": "E-3A",
+              "life": 60,
+              "name": "Overlord-1",
+              "active": true,
+              "inAir": true,
+              "velocity": {
+                "y": 0.0013364515,
+                "x": 180,
+                "z": 0.0000400956924
+              },
+              "point": {
+                "y": 8500.00083,
+                "x": -287431.719,
+                "z": 645000.002
+              },
+              "life0": 60
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Partial live acceptance only",
+    "No landing, AWACS service, victory/failure or qualitative voice verification",
+    "Reload check pending explicit approval"
+  ]
+}
