@@ -235,6 +235,16 @@ you can trust: lift it from a Mission-Editor-saved mission (the editor put a veh
 land), or query it with this tool. `runtime/dcs/dcs-mcp-telemetry.lua` does the same check from inside
 the mission a few seconds after start and logs an ERROR line for anything wet.
 
+Land is necessary, but does not establish an unobstructed SAM emplacement.
+Check every radar and launcher footprint for nearby scenery, then fly a controlled
+AI target through the intended envelope. Terrain-only visibility does not certify
+clearance from trees or buildings. In the 2026-11-28 SA-6 comparison, a battery
+with missiles and radar contacts failed to fire at one land location, then fired
+and killed the same AI target after the battery and target geometry were moved
+to an open airfield. Do not treat an initialized IADS, a threat ring or an RWR
+contact as proof of engagement. Preserve native shot/hit events and ammunition
+changes for the exact saved mission revision.
+
 ## Editing what is already there
 
 The edit tools work on missions you built here and on missions saved by the Mission Editor alike. Fields they do not touch are carried through unchanged.

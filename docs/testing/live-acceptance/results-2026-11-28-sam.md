@@ -1,5 +1,8 @@
 # AI SAM diagnostic — 2026-11-28
 
+Follow-up: [the placement fix was verified in revision 8](results-2026-11-28-sam-fix.md).
+The failure below is the preserved revision-3 baseline.
+
 Result: **engagement failure reproduced; cause unresolved**. This is partial
 live acceptance, not a successful SAM engagement check.
 
