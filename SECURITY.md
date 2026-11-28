@@ -17,7 +17,7 @@ advisory thread, and fixes ship as a patch release with credit if you want it.
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x (latest: 0.1.1) | Yes |
+| 0.1.x (latest: 0.1.2) | Yes |
 | anything older | No |
 
 Only the latest 0.1.x release receives fixes. Releases are published on

@@ -1,0 +1,231 @@
+{
+  "date": "2026-11-28",
+  "result": "Relocated SA-6 fired and killed AI target with original unmodified Skynet",
+  "finalRevision": 8,
+  "revisionId": "4e9b2734-1b21-48a9-b9b5-1da042e759f4",
+  "missionDigest": "133153631a828bdbd33cbea7cee3d447bb58a1351fecb11ac20751517b6df608",
+  "batteryLocation": {
+    "x": -284870,
+    "y": 683860
+  },
+  "targetStart": {
+    "x": -284870,
+    "y": 697860,
+    "altitudeMetres": 3000
+  },
+  "targetOrbit": {
+    "x": -284870,
+    "y": 691860,
+    "altitudeMetres": 3000
+  },
+  "startupComparison": {
+    "sameAsFailedRevision3": true,
+    "frameworkBytesIdentical": true,
+    "roeProbeLoaded": false,
+    "nativeOverrideLoaded": false
+  },
+  "nativeComparison": {
+    "runtime": {
+      "flags": {
+        "9103": 1
+      },
+      "time": 60.754,
+      "eventMonitoring": {
+        "sourceState": "server",
+        "source": "hook_observer",
+        "available": true,
+        "latestSequence": 6,
+        "historyGap": false,
+        "oldestSequence": 1
+      },
+      "events": [
+        {
+          "place": "none",
+          "sequence": 1,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_SHOT",
+          "time": 35.417,
+          "weapon": ""
+        },
+        {
+          "place": "none",
+          "sequence": 2,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_SHOT",
+          "time": 42.485,
+          "weapon": ""
+        },
+        {
+          "place": "none",
+          "sequence": 3,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_HIT",
+          "time": 49.171,
+          "weapon": ""
+        },
+        {
+          "place": "none",
+          "sequence": 4,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_KILL",
+          "time": 51.18,
+          "weapon": 16784384
+        },
+        {
+          "place": "none",
+          "sequence": 5,
+          "initiator": "SAM-Target-1",
+          "target": "",
+          "kind": "S_EVENT_EJECTION",
+          "time": 51.18,
+          "weapon": "none"
+        },
+        {
+          "place": "Test FARP",
+          "sequence": 6,
+          "initiator": "Lift-1",
+          "target": "none",
+          "kind": "S_EVENT_TAKEOFF",
+          "time": 52.6,
+          "weapon": "none"
+        }
+      ],
+      "theatre": "Caucasus",
+      "groups": [
+        {
+          "exists": true,
+          "name": "SAM-Target",
+          "units": [
+            {
+              "type": "F-16C_50",
+              "life": 1,
+              "name": "SAM-Target-1",
+              "active": true,
+              "inAir": true,
+              "velocity": {
+                "y": -186.726059,
+                "x": -81.5370331,
+                "z": -85.3628998
+              },
+              "point": {
+                "y": 1799.18123,
+                "x": -288138.058,
+                "z": 688986.35
+              },
+              "life0": 20
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "restoredIads": {
+    "runtime": {
+      "flags": {
+        "9103": 1
+      },
+      "time": 56.426,
+      "eventMonitoring": {
+        "sourceState": "server",
+        "source": "hook_observer",
+        "available": true,
+        "latestSequence": 6,
+        "historyGap": false,
+        "oldestSequence": 1
+      },
+      "events": [
+        {
+          "place": "none",
+          "sequence": 1,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_SHOT",
+          "time": 35.174,
+          "weapon": ""
+        },
+        {
+          "place": "none",
+          "sequence": 2,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_SHOT",
+          "time": 42.457,
+          "weapon": ""
+        },
+        {
+          "place": "none",
+          "sequence": 3,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_HIT",
+          "time": 48.919,
+          "weapon": ""
+        },
+        {
+          "place": "none",
+          "sequence": 4,
+          "initiator": "SAM-Target-1",
+          "target": "none",
+          "kind": "S_EVENT_PILOT_DEAD",
+          "time": 48.919,
+          "weapon": "none"
+        },
+        {
+          "place": "none",
+          "sequence": 5,
+          "initiator": "SAM-Test-4",
+          "target": "SAM-Target-1",
+          "kind": "S_EVENT_KILL",
+          "time": 48.919,
+          "weapon": ""
+        },
+        {
+          "place": "Test FARP",
+          "sequence": 6,
+          "initiator": "Lift-1",
+          "target": "none",
+          "kind": "S_EVENT_TAKEOFF",
+          "time": 52.6,
+          "weapon": "none"
+        }
+      ],
+      "theatre": "Caucasus",
+      "groups": [
+        {
+          "exists": true,
+          "name": "SAM-Target",
+          "units": [
+            {
+              "type": "F-16C_50",
+              "life": 1,
+              "name": "SAM-Target-1",
+              "active": true,
+              "inAir": true,
+              "velocity": {
+                "y": -137.219757,
+                "x": -132.319519,
+                "z": -54.2027359
+              },
+              "point": {
+                "y": 2436.27321,
+                "x": -287643.312,
+                "z": 689285.266
+              },
+              "life0": 20
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "limits": [
+    "Placement-specific mission fix, not universal certification of SAM templates",
+    "Specific scenery obstacle at original site not identified",
+    "Open-airfield location is an isolated integration test emplacement",
+    "Manual voice and full scenario acceptance remain incomplete"
+  ]
+}
