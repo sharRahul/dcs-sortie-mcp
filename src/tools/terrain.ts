@@ -24,7 +24,7 @@ import {
 } from "../dcs/airbase-packs.js";
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
 import { bridgeRequest } from "../bridge/client.js";
-import { buildResult, errorResult } from "./format.js";
+import { buildResult } from "./format.js";
 export const terrainPointSchema = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
 export const terrainGridSchema = z
   .object({
@@ -42,7 +42,7 @@ export function registerTerrainTools(server: McpServer) {
   server.registerTool(
     "dcs_distance_bearing",
     {
-      description: "Offline distance and grid-north bearing in DCS x=north/y=east metres. No terrain required.",
+      description: "Measure the distance and bearing between two map points. Works offline on flat DCS map coordinates (x = metres north, y = metres east); the bearing is from grid north, not magnetic. Terrain is not considered.",
       inputSchema: z.object({ start: terrainPointSchema, end: terrainPointSchema }).strict(),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -55,6 +55,7 @@ export function registerTerrainTools(server: McpServer) {
     "dcs_terrain_analyze",
     {
       description:
+        "Study the ground at a place: height, slope, room for units or a FARP, line of sight, terrain masking and ground routes. " +
         "Elevation, slope, footprint suitability (units/FARPs/statics), profiles, sampled LOS/radar-range estimates, masking, viewshed and ground route checks. Supply a provenance-labelled offline grid, OR rely on installed terrain packs (offline with no grid; built from DCS by dcs_terrain_build_pack), OR source=live with a matching running DCS theatre. No bundled elevation data or flat fallback; points outside pack coverage are unavailable. All positions DCS metres. LOS heights are AGL. Viewshed is radial sampled geometry. Range is caller supplied; no authoritative radar/weapon model. Placement checks are advisory and do not mutate missions.",
       inputSchema: z
         .object({
@@ -135,7 +136,7 @@ export function registerTerrainTools(server: McpServer) {
           const result = { available: false, source: a.source, theatre: a.theatre, reason: error.message };
           return buildResult(JSON.stringify(result), result);
         }
-        return errorResult(error);
+        throw error;
       }
     },
   );
@@ -150,7 +151,8 @@ export function registerTerrainTools(server: McpServer) {
   server.registerTool(
     "dcs_terrain_build_pack",
     {
-      description: `Sample DCS's own terrain (land.getHeight/getSurfaceType via the structured bridge land command; needs a mission RUNNING on that theatre) on a regular grid and save it as an offline terrain pack, so dcs_terrain_analyze works later with DCS closed. Bare-earth only (no buildings/trees), interpolated between nodes. At most ${MAX_PACK_NODES} nodes per pack (e.g. 512x512); tile larger areas. Large packs take minutes. Rows run north (x), columns east (y) from origin. Packs are stored in DCS_MCP_TERRAIN_DIR or the user data folder.`,
+      description: "Save the terrain of an area from the running mission, so it can be analysed later with DCS closed. " +
+        `Sample DCS's own terrain (land.getHeight/getSurfaceType via the structured bridge land command; needs a mission RUNNING on that theatre) on a regular grid and save it as an offline terrain pack, so dcs_terrain_analyze works later with DCS closed. Bare-earth only (no buildings/trees), interpolated between nodes. At most ${MAX_PACK_NODES} nodes per pack (e.g. 512x512); tile larger areas. Large packs take minutes. Rows run north (x), columns east (y) from origin. Packs are stored in DCS_MCP_TERRAIN_DIR or the user data folder.`,
       inputSchema: z
         .object({
           theatre: z.string().min(1),
@@ -174,7 +176,7 @@ export function registerTerrainTools(server: McpServer) {
           const result = { built: false, reason: error.message };
           return buildResult(JSON.stringify(result), result);
         }
-        return errorResult(error);
+        throw error;
       }
     },
   );
@@ -182,17 +184,14 @@ export function registerTerrainTools(server: McpServer) {
   // is no offline equivalent, because the road graph and the scenery objects are terrain
   // data this server cannot read. A mission must be RUNNING on the map.
   const liveQuery = async (cmd: string, args: Record<string, unknown>, host: string, port: number) => {
-    try {
-      const data = (await bridgeRequest({ cmd, args }, { host, port })) as Record<string, unknown>;
-      return buildResult(JSON.stringify(data), data);
-    } catch (error) {
-      return errorResult(error);
-    }
+    const data = (await bridgeRequest({ cmd, args }, { host, port })) as Record<string, unknown>;
+    return buildResult(JSON.stringify(data), data);
   };
   server.registerTool(
     "dcs_terrain_roads",
     {
       description:
+        "Find the nearest road or railway to a point, or the route along them between two points, in the running mission. " +
         "DCS's own road graph for the RUNNING theatre: snap points to the nearest road or railway (land.getClosestPointOnRoads, reporting how far each point moved and the surface there), or get the route between two points along it (land.findPathOnRoads). The graph is terrain data this server cannot read offline, so this needs a mission running on the map. Positions are DCS x=north/y=east metres.",
       inputSchema: z
         .object({
@@ -207,7 +206,7 @@ export function registerTerrainTools(server: McpServer) {
     },
     async (a) => {
       if (a.start && a.end) return liveQuery("roads", { kind: a.kind, from: a.start, to: a.end }, a.host, a.port);
-      if (!a.points?.length) return errorResult(new Error("Give points to snap, or start and end for a path along the graph."));
+      if (!a.points?.length) throw new Error("Give points to snap, or start and end for a path along the graph.");
       return liveQuery("roads", { kind: a.kind, points: a.points }, a.host, a.port);
     },
   );
@@ -215,6 +214,7 @@ export function registerTerrainTools(server: McpServer) {
     "dcs_terrain_clear_spot",
     {
       description:
+        "Find open, flat ground near a point, clear of buildings and water, in the running mission. " +
         "Open ground near a point in the RUNNING mission: grid-samples the area for nodes that are land (land.getSurfaceType), flat enough (neighbour heights) and clear of scenery objects (world.searchObjects over buildings and modelled vegetation), nearest first. Use it to place a FARP, a convoy halt or a static without landing it in a village. Vegetation DCS does not model as a scenery object is invisible to this, so a clear spot means 'nothing found', not a guarantee; it is sampled geometry, not a collision test. Needs a mission running on the map.",
       inputSchema: z
         .object({
@@ -248,6 +248,7 @@ export function registerTerrainTools(server: McpServer) {
     "dcs_terrain_visibility",
     {
       description:
+        "Check whether two points can see each other, or whether terrain is in the way, in the running mission. " +
         "Line of sight between point pairs in the RUNNING mission using DCS's own terrain intersection (land.isVisible, and land.getIP for where the line is blocked). Altitudes are metres above sea level; omit one and the ground height at that point plus 2 m is used. This is geometry against the loaded terrain — not a radar, sensor or detection model, and it says nothing about RCS, propagation or clutter. For offline masking use dcs_terrain_analyze with a sourced grid or a terrain pack.",
       inputSchema: z
         .object({
@@ -274,6 +275,7 @@ export function registerTerrainTools(server: McpServer) {
     "dcs_airbase_build_pack",
     {
       description:
+        "Save every airfield of the running mission's map, so a map without bundled data can be used with DCS closed. " +
         "Sample every airbase of the RUNNING mission's theatre (DCS's own world.getAirbases/getID/getRunways/getParking through the bridge) and save it as an offline airbase pack: airfield ids, names, callsigns, category, coalition, position in map metres and lat/lon, runways and parking spots. This is the only way to get airfield ids, coordinates and parking for a theatre the bundled pydcs catalogue never had (Iraq, Marianas WWII) — that data lives in the terrain's binary files. Once a pack exists, dcs_list_airfields and airfield/parking starts work offline for that map. Parking slot SIZE and category flags are not in the live answer, so they are stored as unknown and the pydcs fit rule is skipped for those airfields; which index the mission file's parking_id holds is not established by the sample. Not yet opened in the Mission Editor by this project. Needs a mission running on the map.",
       inputSchema: z
         .object({
@@ -288,20 +290,16 @@ export function registerTerrainTools(server: McpServer) {
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     async (a) => {
-      try {
-        const built = await buildAirbasePack(a, { host: a.host, port: a.port });
-        enableAirbasePacks();
-        return buildResult(JSON.stringify(built), built);
-      } catch (error) {
-        return errorResult(error);
-      }
+      const built = await buildAirbasePack(a, { host: a.host, port: a.port });
+      enableAirbasePacks();
+      return buildResult(JSON.stringify(built), built);
     },
   );
   server.registerTool(
     "dcs_list_airbase_packs",
     {
       description:
-        "Installed offline airbase packs (theatre, when sampled, how many airfields and parking spots, the DCS build), optionally for one theatre.",
+        "List the airfield packs saved on this machine by dcs_airbase_build_pack: map, date sampled, DCS build, and number of airfields and parking spots. Pass theatre for one map only.",
       inputSchema: z.object({ theatre: z.string().min(1).optional() }).strict(),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -314,18 +312,14 @@ export function registerTerrainTools(server: McpServer) {
   server.registerTool(
     "dcs_remove_airbase_pack",
     {
-      description: "Delete one installed airbase pack by theatre and name.",
+      description: "Delete one saved airfield pack, chosen by theatre and name (see dcs_list_airbase_packs). Bundled airfields are not affected, but a map that has only this pack loses its airfield data. To get it back, sample the map again with DCS running.",
       inputSchema: z.object({ theatre: z.string().min(1), name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (a) => {
-      try {
-        const r = removeAirbasePack(a.theatre, a.name);
-        enableAirbasePacks();
-        return buildResult(JSON.stringify(r), r);
-      } catch (e) {
-        return errorResult(e);
-      }
+      const r = removeAirbasePack(a.theatre, a.name);
+      enableAirbasePacks();
+      return buildResult(JSON.stringify(r), r);
     },
   );
 
@@ -333,7 +327,7 @@ export function registerTerrainTools(server: McpServer) {
     "dcs_terrain_list_packs",
     {
       description:
-        "List installed offline terrain packs (theatre, extent, spacing, provenance, creation time), optionally for one theatre.",
+        "List the terrain packs saved on this machine by dcs_terrain_build_pack: map, area covered, point spacing, source and date. Pass theatre for one map only.",
       inputSchema: z.object({ theatre: z.string().min(1).optional() }).strict(),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -346,17 +340,13 @@ export function registerTerrainTools(server: McpServer) {
   server.registerTool(
     "dcs_terrain_remove_pack",
     {
-      description: "Delete one installed terrain pack by theatre and name.",
+      description: "Delete one saved terrain pack, chosen by theatre and name (see dcs_terrain_list_packs). dcs_terrain_analyze can then no longer use that area offline. To get it back, sample the area again with DCS running.",
       inputSchema: z.object({ theatre: z.string().min(1), name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (a) => {
-      try {
-        const result = removePack(a.theatre, a.name);
-        return buildResult(JSON.stringify(result), result);
-      } catch (e) {
-        return errorResult(e);
-      }
+      const result = removePack(a.theatre, a.name);
+      return buildResult(JSON.stringify(result), result);
     },
   );
 }

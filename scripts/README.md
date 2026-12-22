@@ -27,6 +27,7 @@ Run these commands from the repository root. Mission generators and DCS-specific
 | `verify/verify-chatgpt-plugin.mjs` | Tests the bundled plugin away from the checkout (`npm run plugin:verify`). |
 | `verify/run-tests.mjs` | Runs the test suite on Windows and other platforms (`npm test`). |
 | `verify/verify-npm-package.mjs` | Installs the built npm tarball into a temporary project and tests its CLI, resources and mission workflow (`npm run package:verify`). |
+| `build/tool-list.mjs` | Regenerates `docs/user/tools.md` from the tool descriptions (`npm run docs:tools`). |
 | `dev/update-schema-fixture.mjs` | Updates the expected tool contracts after a deliberate API change. |
 | `dev/build-e2e-mission.mjs` | Generates the full example mission (`npm run build:e2e-mission`). |
 | `dev/build-verify-mission.mjs` | Generates a mission for checking features in DCS; documented in the verification record. |

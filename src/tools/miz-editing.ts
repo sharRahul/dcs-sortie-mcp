@@ -24,7 +24,7 @@ import {
 } from "../miz/editing.js";
 import { removeTrigger, updateTrigger } from "../miz/authoring.js";
 import { listResources } from "../miz/resources.js";
-import { buildResult, errorResult, render, responseFormatField } from "./format.js";
+import { buildResult, render, responseFormatField } from "./format.js";
 import { positionFields, resolveOptionalPosition, resolvePosition } from "./position.js";
 
 const sessionIdField = z.string().min(1).describe("Session id from dcs_miz_open or dcs_miz_new");
@@ -97,14 +97,10 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: removeAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const r = removeGroup(s.mission, s.document.triggers, a.name, a.force);
-        touched(s);
-        return buildResult(removalText("group", a.name, r.danglingTriggers), { ...r });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const r = removeGroup(s.mission, s.document.triggers, a.name, a.force);
+      touched(s);
+      return buildResult(removalText("group", a.name, r.danglingTriggers), { ...r });
     }
   );
 
@@ -121,14 +117,10 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: removeAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const r = removeUnit(s.mission, s.document.triggers, a.unit, a.force);
-        touched(s);
-        return buildResult(removalText("unit", a.unit, r.danglingTriggers), { ...r });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const r = removeUnit(s.mission, s.document.triggers, a.unit, a.force);
+      touched(s);
+      return buildResult(removalText("unit", a.unit, r.danglingTriggers), { ...r });
     }
   );
 
@@ -137,21 +129,18 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Remove trigger zone",
       description:
-        "Remove a trigger zone by name. Refused if a trigger references it, unless force=true.\n\n" +
+        "Remove a trigger zone, after checking that no trigger still uses it. " +
+        "Refused if a trigger references it, unless force=true.\n\n" +
         "Args: sessionId, name, force?\n\nReturns JSON: { removed, danglingTriggers }.",
       inputSchema: z.object({ sessionId: sessionIdField, name: z.string().min(1), force: forceField }).strict(),
       outputSchema: removalOutput,
       annotations: removeAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const r = removeZone(s.mission, s.document.triggers, a.name, a.force);
-        touched(s);
-        return buildResult(removalText("zone", a.name, r.danglingTriggers), { ...r });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const r = removeZone(s.mission, s.document.triggers, a.name, a.force);
+      touched(s);
+      return buildResult(removalText("zone", a.name, r.danglingTriggers), { ...r });
     }
   );
 
@@ -160,6 +149,7 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Remove trigger",
       description:
+        "Remove one trigger from the mission. " +
         "Remove a trigger by index (see dcs_miz_list_triggers) from both the editor form and the compiled " +
         "runtime form. Later triggers move down one index and are recompiled. Refused when a later trigger " +
         "uses a predicate this server cannot compile, because renumbering it would break its compiled Lua.\n\n" +
@@ -169,18 +159,14 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: removeAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const r = removeTrigger(s.mission, a.index);
-        touched(s);
-        return buildResult(
-          `Removed trigger #${a.index}${r.removed ? ` ('${r.removed}')` : ""}. ` +
-            `${r.recompiled.length} later trigger(s) renumbered and recompiled.`,
-          { ...r }
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const r = removeTrigger(s.mission, a.index);
+      touched(s);
+      return buildResult(
+        `Removed trigger #${a.index}${r.removed ? ` ('${r.removed}')` : ""}. ` +
+          `${r.recompiled.length} later trigger(s) renumbered and recompiled.`,
+        { ...r }
+      );
     }
   );
 
@@ -189,6 +175,7 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Update trigger",
       description:
+        "Change when a trigger fires (once, repeatedly, on change or at mission start) or its comment. " +
         "Change a trigger's type (start | once | continuous | change) and/or comment, recompiling its " +
         "runtime wiring. To change conditions or actions, remove the trigger and add it again.\n\n" +
         "Args: sessionId, index, type?, comment?\n\nReturns JSON: { index }.",
@@ -204,14 +191,10 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        updateTrigger(s.mission, a.index, { type: a.type, comment: a.comment });
-        touched(s);
-        return buildResult(`Updated trigger #${a.index}.`, { index: a.index });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      updateTrigger(s.mission, a.index, { type: a.type, comment: a.comment });
+      touched(s);
+      return buildResult(`Updated trigger #${a.index}.`, { index: a.index });
     }
   );
 
@@ -223,7 +206,8 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Rename group",
       description:
-        "Rename a group. Units named '<old>-N' are renamed '<new>-N' too unless renameUnits=false. " +
+        "Rename a group in the mission. " +
+        "Units named '<old>-N' are renamed '<new>-N' too unless renameUnits=false. " +
         "Triggers keep working (they reference ids). Scripts that look groups up by name — Skynet prefixes " +
         "('SAM…', 'EW…'), MOOSE, inline do_script text — are NOT rewritten; the result lists where the old " +
         "name still appears.\n\nArgs: sessionId, from, to, renameUnits?\n\n" +
@@ -243,19 +227,15 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const r = renameGroup(s.mission, a.from, a.to, a.renameUnits);
-        touched(s);
-        const mentions = scriptsMentioning(s, a.from);
-        return buildResult(
-          `Renamed group '${a.from}' to '${a.to}' (${r.renamedUnits.length} unit(s) renamed).` +
-            (mentions.length ? ` The old name still appears in: ${mentions.join(", ")}.` : ""),
-          { renamedUnits: r.renamedUnits, stillMentionedIn: mentions }
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const r = renameGroup(s.mission, a.from, a.to, a.renameUnits);
+      touched(s);
+      const mentions = scriptsMentioning(s, a.from);
+      return buildResult(
+        `Renamed group '${a.from}' to '${a.to}' (${r.renamedUnits.length} unit(s) renamed).` +
+          (mentions.length ? ` The old name still appears in: ${mentions.join(", ")}.` : ""),
+        { renamedUnits: r.renamedUnits, stillMentionedIn: mentions }
+      );
     }
   );
 
@@ -264,7 +244,8 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Rename unit",
       description:
-        "Rename one unit. Refuses a name already in use. Scripts that mention the old name are listed, " +
+        "Rename one unit in the mission. " +
+        "Refuses a name already in use. Scripts that mention the old name are listed, " +
         "not rewritten.\n\nArgs: sessionId, from, to\n\nReturns JSON: { stillMentionedIn }.",
       inputSchema: z
         .object({ sessionId: sessionIdField, from: z.string().min(1), to: z.string().min(1).max(64) })
@@ -273,19 +254,15 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        renameUnit(s.mission, a.from, a.to);
-        touched(s);
-        const mentions = scriptsMentioning(s, a.from);
-        return buildResult(
-          `Renamed unit '${a.from}' to '${a.to}'.` +
-            (mentions.length ? ` The old name still appears in: ${mentions.join(", ")}.` : ""),
-          { stillMentionedIn: mentions }
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      renameUnit(s.mission, a.from, a.to);
+      touched(s);
+      const mentions = scriptsMentioning(s, a.from);
+      return buildResult(
+        `Renamed unit '${a.from}' to '${a.to}'.` +
+          (mentions.length ? ` The old name still appears in: ${mentions.join(", ")}.` : ""),
+        { stillMentionedIn: mentions }
+      );
     }
   );
 
@@ -311,18 +288,14 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        moveGroup(s.mission, a.name, { ...pos, heading: a.heading, moveRoute: a.moveRoute });
-        touched(s);
-        return buildResult(`Moved group '${a.name}' to x=${pos.x.toFixed(1)}, y=${pos.y.toFixed(1)}.`, {
-          name: a.name,
-          ...pos,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      moveGroup(s.mission, a.name, { ...pos, heading: a.heading, moveRoute: a.moveRoute });
+      touched(s);
+      return buildResult(`Moved group '${a.name}' to x=${pos.x.toFixed(1)}, y=${pos.y.toFixed(1)}.`, {
+        name: a.name,
+        ...pos,
+      });
     }
   );
 
@@ -345,15 +318,11 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        moveUnit(s.mission, a.unit, pos.x, pos.y, a.heading);
-        touched(s);
-        return buildResult(`Moved unit '${a.unit}'.`, { unit: a.unit, ...pos });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      moveUnit(s.mission, a.unit, pos.x, pos.y, a.heading);
+      touched(s);
+      return buildResult(`Moved unit '${a.unit}'.`, { unit: a.unit, ...pos });
     }
   );
 
@@ -362,9 +331,7 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Update group",
       description:
-        "Change group settings: skill (all units), task, lateActivation (spawn only when an " +
-        "activate_group trigger fires), hidden (off the F10 map), uncontrolled (aircraft only: parked and " +
-        "inert until started by a trigger).\n\n" +
+        "Change a group's settings: skill, task, late activation (appears only when a trigger activates it), hidden on the F10 map, or uncontrolled (aircraft parked until a trigger starts them).\n\n" +
         "Args: sessionId, name, skill?, task?, lateActivation?, hidden?, uncontrolled?\n\n" +
         "Returns JSON: { name, changed: [fields] }.",
       inputSchema: z
@@ -382,15 +349,11 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const { sessionId: _sid, name, ...changes } = a;
-        const changed = updateGroup(s.mission, name, changes);
-        touched(s);
-        return buildResult(`Updated '${name}': ${changed.join(", ") || "nothing"}.`, { name, changed });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const { sessionId: _sid, name, ...changes } = a;
+      const changed = updateGroup(s.mission, name, changes);
+      touched(s);
+      return buildResult(`Updated '${name}': ${changed.join(", ") || "nothing"}.`, { name, changed });
     }
   );
 
@@ -399,7 +362,8 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Update waypoint",
       description:
-        "Change a waypoint of a group (1-based index). Waypoint 1 is the spawn point: its position moves " +
+        "Change a waypoint's position, altitude, speed or name. " +
+        "index is 1-based. Waypoint 1 is the spawn point: its position moves " +
         "with dcs_miz_move_group, but its altitude/speed/name can be set here.\n\n" +
         "Args: sessionId, group, index, x/y or lat/lon?, altitudeMetres?, speedMps?, name?\n\n" +
         "Returns JSON: { group, index }.",
@@ -418,21 +382,17 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolveOptionalPosition(s, a);
-        updateWaypoint(s.mission, a.group, a.index, {
-          x: pos?.x,
-          y: pos?.y,
-          altitudeMetres: a.altitudeMetres,
-          speedMps: a.speedMps,
-          name: a.name,
-        });
-        touched(s);
-        return buildResult(`Updated waypoint ${a.index} of '${a.group}'.`, { group: a.group, index: a.index });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolveOptionalPosition(s, a);
+      updateWaypoint(s.mission, a.group, a.index, {
+        x: pos?.x,
+        y: pos?.y,
+        altitudeMetres: a.altitudeMetres,
+        speedMps: a.speedMps,
+        name: a.name,
+      });
+      touched(s);
+      return buildResult(`Updated waypoint ${a.index} of '${a.group}'.`, { group: a.group, index: a.index });
     }
   );
 
@@ -441,8 +401,11 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Remove waypoint",
       description:
-        "Remove waypoint N (>= 2) from a group's route. Waypoint 1 is the spawn point and cannot be removed.\n\n" +
-        "Args: sessionId, group, index\n\nReturns JSON: { group, waypointCount }.",
+        "Remove a waypoint from a group's route. Waypoint 1 is the spawn point and cannot be removed.\n" +
+        "\n" +
+        "Args: sessionId, group, index\n" +
+        "\n" +
+        "Returns JSON: { group, waypointCount }.",
       inputSchema: z
         .object({ sessionId: sessionIdField, group: z.string().min(1), index: z.number().int().min(1) })
         .strict(),
@@ -450,17 +413,13 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: removeAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const count = removeWaypoint(s.mission, a.group, a.index);
-        touched(s);
-        return buildResult(`Removed waypoint ${a.index} from '${a.group}' (${count} left).`, {
-          group: a.group,
-          waypointCount: count,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const count = removeWaypoint(s.mission, a.group, a.index);
+      touched(s);
+      return buildResult(`Removed waypoint ${a.index} from '${a.group}' (${count} left).`, {
+        group: a.group,
+        waypointCount: count,
+      });
     }
   );
 
@@ -485,15 +444,11 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolveOptionalPosition(s, a);
-        updateZone(s.mission, a.name, { name: a.newName, x: pos?.x, y: pos?.y, radius: a.radius, hidden: a.hidden });
-        touched(s);
-        return buildResult(`Updated zone '${a.newName ?? a.name}'.`, { name: a.newName ?? a.name });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolveOptionalPosition(s, a);
+      updateZone(s.mission, a.name, { name: a.newName, x: pos?.x, y: pos?.y, radius: a.radius, hidden: a.hidden });
+      touched(s);
+      return buildResult(`Updated zone '${a.newName ?? a.name}'.`, { name: a.newName ?? a.name });
     }
   );
 
@@ -505,6 +460,7 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Add static object",
       description:
+        "Add a building, cargo, equipment or parked vehicle as scenery. " +
         "Add a static object — buildings, fortifications, FARP equipment, cargo, or a parked aircraft/" +
         "vehicle/ship as scenery. Type ids come from dcs_list_unit_types (category=static, or any aircraft/" +
         "vehicle/ship type). Cargo statics take massKg (default 1000) for sling loading. " +
@@ -540,37 +496,33 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        const group = addStatic(s.mission, {
-          side: a.side,
-          country: a.country,
-          countryId: a.countryId,
-          name: a.name,
-          type: a.type,
-          x: pos.x,
-          y: pos.y,
-          heading: a.heading,
-          hidden: a.hidden,
-          dead: a.dead,
-          massKg: a.massKg,
-          effectPreset: a.effectPreset,
-          effectTransparency: a.effectTransparency,
-          effectCourseDegrees: a.effectCourseDegrees,
-          liveryId: a.liveryId,
-          hiddenOnPlanner: a.hiddenOnPlanner,
-          hiddenOnMFD: a.hiddenOnMFD,
-        });
-        touched(s);
-        const unit = (group["units"] as Record<number, Record<string, unknown>>)[1];
-        return buildResult(`Added static '${a.name}' (${a.type}).`, {
-          added: a.name,
-          category: String(unit["category"]),
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      const group = addStatic(s.mission, {
+        side: a.side,
+        country: a.country,
+        countryId: a.countryId,
+        name: a.name,
+        type: a.type,
+        x: pos.x,
+        y: pos.y,
+        heading: a.heading,
+        hidden: a.hidden,
+        dead: a.dead,
+        massKg: a.massKg,
+        effectPreset: a.effectPreset,
+        effectTransparency: a.effectTransparency,
+        effectCourseDegrees: a.effectCourseDegrees,
+        liveryId: a.liveryId,
+        hiddenOnPlanner: a.hiddenOnPlanner,
+        hiddenOnMFD: a.hiddenOnMFD,
+      });
+      touched(s);
+      const unit = (group["units"] as Record<number, Record<string, unknown>>)[1];
+      return buildResult(`Added static '${a.name}' (${a.type}).`, {
+        added: a.name,
+        category: String(unit["category"]),
+      });
     }
   );
 
@@ -592,6 +544,7 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Set mission options",
       description:
+        "Set the mission's date, start time and forced difficulty options. " +
         "Set mission date, start time and forced options (difficulty/realism settings that override each " +
         "player's own). Forced option keys are the ones the Mission Editor writes: permitCrash, " +
         "externalViews, optionsView ('optview_all'|'optview_onlymap'|…), labels (0 none … 4), easyFlight, " +
@@ -623,19 +576,15 @@ export function registerMizEditingTools(server: McpServer): void {
       annotations: editAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const changed = setMissionOptions(s.mission, {
-          date: a.date,
-          startTime: a.startTime,
-          forcedOptions: a.forcedOptions as Record<ForcedOptionKey, boolean | number | string> | undefined,
-          clearForcedOptions: a.clearForcedOptions,
-        });
-        touched(s);
-        return buildResult(`Changed: ${changed.join(", ") || "nothing"}.`, { changed });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const changed = setMissionOptions(s.mission, {
+        date: a.date,
+        startTime: a.startTime,
+        forcedOptions: a.forcedOptions as Record<ForcedOptionKey, boolean | number | string> | undefined,
+        clearForcedOptions: a.clearForcedOptions,
+      });
+      touched(s);
+      return buildResult(`Changed: ${changed.join(", ") || "nothing"}.`, { changed });
     }
   );
 
@@ -647,41 +596,36 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "List triggers",
       description:
-        "List a mission's triggers: index, type, comment, whether a compiled runtime entry exists (an " +
-        "uncompiled trigger does not fire when the .miz is flown), and the group/unit/zone/flag ids it " +
-        "references.\n\nArgs: sessionId, response_format?\n\n" +
+        "List the mission's triggers: number, type, comment, whether each has the compiled form DCS needs to fire it, and the groups, units, zones and flags it refers to.\n\n" +
+        "Args: sessionId, response_format?\n\n" +
         "Returns JSON: { count, triggers: [{ index, predicate, comment, compiled, groupRefs, unitRefs, zoneRefs, flagRefs }] }.",
       inputSchema: z.object({ sessionId: sessionIdField, response_format: responseFormatField }).strict(),
       outputSchema: z.object({ count: z.number(), triggers: z.array(z.record(z.string(), z.unknown())) }),
       annotations: readOnly,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const triggers = s.document.triggers;
-        return render(
-          a.response_format,
-          () => {
-            if (!triggers.length) return "No triggers.";
-            return [
-              `# Triggers (${triggers.length})`,
-              "",
-              ...triggers.map(
-                (t) =>
-                  `- **#${t.index}** ${t.predicate}${t.comment ? ` — ${t.comment}` : ""}` +
-                  `${t.compiled ? "" : " — NOT COMPILED (will not fire when flown)"}` +
-                  (t.groupRefs.length ? `; groups ${t.groupRefs.join(",")}` : "") +
-                  (t.unitRefs.length ? `; units ${t.unitRefs.join(",")}` : "") +
-                  (t.zoneRefs.length ? `; zones ${t.zoneRefs.join(",")}` : "") +
-                  (t.flagRefs.length ? `; flags ${t.flagRefs.join(",")}` : "")
-              ),
-            ].join("\n");
-          },
-          { count: triggers.length, triggers: triggers as unknown as Record<string, unknown>[] }
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const triggers = s.document.triggers;
+      return render(
+        a.response_format,
+        () => {
+          if (!triggers.length) return "No triggers.";
+          return [
+            `# Triggers (${triggers.length})`,
+            "",
+            ...triggers.map(
+              (t) =>
+                `- **#${t.index}** ${t.predicate}${t.comment ? ` — ${t.comment}` : ""}` +
+                `${t.compiled ? "" : " — NOT COMPILED (will not fire when flown)"}` +
+                (t.groupRefs.length ? `; groups ${t.groupRefs.join(",")}` : "") +
+                (t.unitRefs.length ? `; units ${t.unitRefs.join(",")}` : "") +
+                (t.zoneRefs.length ? `; zones ${t.zoneRefs.join(",")}` : "") +
+                (t.flagRefs.length ? `; flags ${t.flagRefs.join(",")}` : "")
+            ),
+          ].join("\n");
+        },
+        { count: triggers.length, triggers: triggers as unknown as Record<string, unknown>[] }
+      );
     }
   );
 
@@ -690,35 +634,34 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "List trigger zones",
       description:
-        "List a mission's trigger zones with id, position, radius and type.\n\nArgs: sessionId, response_format?\n\n" +
+        "List the mission's trigger zones, with where each is and how big.\n" +
+        "\n" +
+        "Args: sessionId, response_format?\n" +
+        "\n" +
         "Returns JSON: { count, zones: [{ name, id, x, y, radius, type }] }.",
       inputSchema: z.object({ sessionId: sessionIdField, response_format: responseFormatField }).strict(),
       outputSchema: z.object({ count: z.number(), zones: z.array(z.record(z.string(), z.unknown())) }),
       annotations: readOnly,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const zones = s.document.zones;
-        return render(
-          a.response_format,
-          () =>
-            zones.length
-              ? [
-                  `# Trigger zones (${zones.length})`,
-                  "",
-                  ...zones.map(
-                    (z) =>
-                      `- **${z.name}** (id ${z.id ?? "?"}) ${z.type} at x=${z.x.toFixed(0)}, y=${z.y.toFixed(0)}` +
-                      `${z.radius !== undefined ? `, r=${z.radius} m` : ""}`
-                  ),
-                ].join("\n")
-              : "No trigger zones.",
-          { count: zones.length, zones: zones as unknown as Record<string, unknown>[] }
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const zones = s.document.zones;
+      return render(
+        a.response_format,
+        () =>
+          zones.length
+            ? [
+                `# Trigger zones (${zones.length})`,
+                "",
+                ...zones.map(
+                  (z) =>
+                    `- **${z.name}** (id ${z.id ?? "?"}) ${z.type} at x=${z.x.toFixed(0)}, y=${z.y.toFixed(0)}` +
+                    `${z.radius !== undefined ? `, r=${z.radius} m` : ""}`
+                ),
+              ].join("\n")
+            : "No trigger zones.",
+        { count: zones.length, zones: zones as unknown as Record<string, unknown>[] }
+      );
     }
   );
 }

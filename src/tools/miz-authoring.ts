@@ -31,7 +31,7 @@ import {
   resolveLoadOrder,
   type FrameworkName,
 } from "../miz/frameworks.js";
-import { buildResult, errorResult, validationReportSchema, weatherSchema } from "./format.js";
+import { buildResult, validationReportSchema, weatherSchema } from "./format.js";
 import { positionFields, resolvePosition } from "./position.js";
 import { findSiteTemplate } from "../miz/templates.js";
 import { fuelKgFromPercent } from "../miz/fuel.js";
@@ -130,7 +130,8 @@ export function registerMizAuthoringTools(server: McpServer): void {
     {
       title: "New mission",
       description:
-        "Create a new, empty mission session for a terrain. The result is a best-effort skeleton; " +
+        "Create a new, empty mission on a map you choose. " +
+        "The result is a best-effort skeleton; " +
         "finalize it in the DCS Mission Editor. Add content with the dcs_miz_add_* tools, then save " +
         "with dcs_miz_save_as.\n\nArgs:\n  - theatre (string): e.g. 'Caucasus', 'PersianGulf', 'Syria'\n" +
         "  - startTime (number): mission start, seconds after midnight (default 43200 = noon)\n\n" +
@@ -145,15 +146,11 @@ export function registerMizAuthoringTools(server: McpServer): void {
       annotations: authoringAnnotations,
     },
     async ({ theatre, startTime }) => {
-      try {
-        const s = newSession(theatre, startTime);
-        return buildResult(`Created new mission session ${s.id} on '${theatre}'.`, {
-          sessionId: s.id,
-          theatre,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = newSession(theatre, startTime);
+      return buildResult(`Created new mission session ${s.id} on '${theatre}'.`, {
+        sessionId: s.id,
+        theatre,
+      });
     }
   );
 
@@ -162,7 +159,8 @@ export function registerMizAuthoringTools(server: McpServer): void {
     {
       title: "Add aircraft group",
       description:
-        "Add a fixed-wing or helicopter group to an open mission. Position is x/y (DCS metres, x=north) " +
+        "Add a flight of planes or helicopters to the mission. " +
+        "Position is x/y (DCS metres, x=north) " +
         "or lat/lon (converted offline). Exact type ids come from dcs_list_unit_types; units get full " +
         "fuel and the type's countermeasures by default (change with dcs_miz_set_payload).\n\n" +
         "Args:\n  - sessionId, side, country (exact DCS name, see dcs_list_countries), name, type (e.g. 'FA-18C_hornet')\n" +
@@ -211,38 +209,34 @@ export function registerMizAuthoringTools(server: McpServer): void {
       annotations: authoringAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        // Ground and ship starts take their position from the airfield/ship.
-        const pos =
-          a.start && a.start.kind !== "air" ? { x: a.x ?? 0, y: a.y ?? 0 } : resolvePosition(s, a);
-        const count = a.count ?? (a.skill === "Player" || a.skill === "Client" ? 2 : 1);
-        addAircraftGroup(s.mission, a.category, {
-          side: a.side,
-          country: a.country,
-          countryId: a.countryId,
-          name: a.name,
-          type: a.type,
-          count,
-          x: pos.x,
-          y: pos.y,
-          altitudeMetres: a.altitudeMetres,
-          heading: a.heading,
-          skill: a.skill,
-          task: a.task,
-          start: a.start,
-        });
-        const airfieldNotes = claimStartAirfields(s);
-        s.dirty = true;
-        refresh(s);
-        return buildResult(`Added ${a.category} group '${a.name}' (${count} unit(s)).` + airfieldNotes.map((n) => `
+      const s = requireSession(a.sessionId);
+      // Ground and ship starts take their position from the airfield/ship.
+      const pos =
+        a.start && a.start.kind !== "air" ? { x: a.x ?? 0, y: a.y ?? 0 } : resolvePosition(s, a);
+      const count = a.count ?? (a.skill === "Player" || a.skill === "Client" ? 2 : 1);
+      addAircraftGroup(s.mission, a.category, {
+        side: a.side,
+        country: a.country,
+        countryId: a.countryId,
+        name: a.name,
+        type: a.type,
+        count,
+        x: pos.x,
+        y: pos.y,
+        altitudeMetres: a.altitudeMetres,
+        heading: a.heading,
+        skill: a.skill,
+        task: a.task,
+        start: a.start,
+      });
+      const airfieldNotes = claimStartAirfields(s);
+      s.dirty = true;
+      refresh(s);
+      return buildResult(`Added ${a.category} group '${a.name}' (${count} unit(s)).` + airfieldNotes.map((n) => `
 ${n}`).join(""), {
-          added: a.name,
-          groupCount: s.document.summary.groupCount,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+        added: a.name,
+        groupCount: s.document.summary.groupCount,
+      });
     }
   );
 
@@ -251,7 +245,8 @@ ${n}`).join(""), {
     {
       title: "Add ground/ship group",
       description:
-        "Add a ground-vehicle or ship group to an open mission. Position is x/y (DCS metres, x=north) or " +
+        "Add ground vehicles, an air-defence site or ships to the mission. " +
+        "Position is x/y (DCS metres, x=north) or " +
         "lat/lon (converted offline). Check the spot is land with dcs_check_terrain when DCS is running: " +
         "a vehicle on water does not error, it just sits inert.\n\n" +
         "Args:\n  - sessionId, side, country, name, type (exact id from dcs_list_unit_types, e.g. 'M-1 Abrams')\n" +
@@ -301,59 +296,55 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        const template = a.site ? findSiteTemplate(a.site) : undefined;
-        const composition = template?.composition ?? a.composition;
-        const type = a.type ?? composition?.[0]?.type;
-        if (!type) throw new Error("Pass type, composition or site.");
-        if (template && a.category !== "vehicle") throw new Error("Site templates are ground vehicles.");
-        const group = addGroundGroup(s.mission, a.category, {
-          side: a.side,
-          country: a.country,
-          countryId: a.countryId,
-          name: a.name,
-          type,
-          count: a.count,
-          x: pos.x,
-          y: pos.y,
-          heading: a.heading,
-          skill: a.skill,
-          composition,
-          spacingMetres: a.spacingMetres ?? template?.spacingMetres,
-          // Imported templates and the Mission Editor's own library carry the
-          // source layout exactly, per-unit headings included: an SA-2's six
-          // launchers each point outward along their own bearing.
-          offsets: template?.offsets && !a.composition ? template.offsets : undefined,
-          headingOffsetsDegrees:
-            template?.headingOffsetsDegrees && !a.composition ? template.headingOffsetsDegrees : undefined,
-        });
-        s.dirty = true;
-        refresh(s);
-        const unitCount = Object.keys((group["units"] ?? {}) as Record<string, unknown>).length;
-        const note = template
-          ? ` Site template ${template.id} (provenance: ${template.provenance}` +
-            `${template.provenance === "catalogue" ? " — types exist in DCS; this layout is not yet flown or ME-verified" : ""}` +
-            `${template.provenance === "imported" ? ` — copied from ${template.source?.file}; not flown by this project` : ""}).` +
-            (() => {
-              const off = [...new Set(template.composition.map((c) => c.type))].filter(
-                (t) => countryOffers(a.country, t) === false
-              );
-              return off.length ? ` The Mission Editor does not offer ${off.join(", ")} to ${a.country}.` : "";
-            })() +
-            (template.skynetRole === "sam" && !a.name.startsWith("SAM")
-              ? " Skynet's usual addSAMSitesByPrefix('SAM') will not pick up this group name."
-              : "")
-          : "";
-        return buildResult(`Added ${a.category} group '${a.name}' (${unitCount} unit(s)).${note}`, {
-          added: a.name,
-          groupCount: s.document.summary.groupCount,
-          unitCount,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      const template = a.site ? findSiteTemplate(a.site) : undefined;
+      const composition = template?.composition ?? a.composition;
+      const type = a.type ?? composition?.[0]?.type;
+      if (!type) throw new Error("Pass type, composition or site.");
+      if (template && a.category !== "vehicle") throw new Error("Site templates are ground vehicles.");
+      const group = addGroundGroup(s.mission, a.category, {
+        side: a.side,
+        country: a.country,
+        countryId: a.countryId,
+        name: a.name,
+        type,
+        count: a.count,
+        x: pos.x,
+        y: pos.y,
+        heading: a.heading,
+        skill: a.skill,
+        composition,
+        spacingMetres: a.spacingMetres ?? template?.spacingMetres,
+        // Imported templates and the Mission Editor's own library carry the
+        // source layout exactly, per-unit headings included: an SA-2's six
+        // launchers each point outward along their own bearing.
+        offsets: template?.offsets && !a.composition ? template.offsets : undefined,
+        headingOffsetsDegrees:
+          template?.headingOffsetsDegrees && !a.composition ? template.headingOffsetsDegrees : undefined,
+      });
+      s.dirty = true;
+      refresh(s);
+      const unitCount = Object.keys((group["units"] ?? {}) as Record<string, unknown>).length;
+      const note = template
+        ? ` Site template ${template.id} (provenance: ${template.provenance}` +
+          `${template.provenance === "catalogue" ? " — types exist in DCS; this layout is not yet flown or ME-verified" : ""}` +
+          `${template.provenance === "imported" ? ` — copied from ${template.source?.file}; not flown by this project` : ""}).` +
+          (() => {
+            const off = [...new Set(template.composition.map((c) => c.type))].filter(
+              (t) => countryOffers(a.country, t) === false
+            );
+            return off.length ? ` The Mission Editor does not offer ${off.join(", ")} to ${a.country}.` : "";
+          })() +
+          (template.skynetRole === "sam" && !a.name.startsWith("SAM")
+            ? " Skynet's usual addSAMSitesByPrefix('SAM') will not pick up this group name."
+            : "")
+        : "";
+      return buildResult(`Added ${a.category} group '${a.name}' (${unitCount} unit(s)).${note}`, {
+        added: a.name,
+        groupCount: s.document.summary.groupCount,
+        unitCount,
+      });
     }
   );
 
@@ -362,8 +353,9 @@ ${n}`).join(""), {
     {
       title: "Add trigger zone",
       description:
-        "Add a circular trigger zone to an open mission.\n\n" +
-        "Args:\n  - sessionId, name, x, y, radius (metres)\n\nReturns JSON: { added, zoneCount }.",
+        "Add a circular trigger zone, which triggers can then test for units entering or leaving. Give the centre as x/y or lat/lon and the radius in metres. For a four-cornered zone use dcs_miz_add_quad_zone.\n\n" +
+        "Args: sessionId, name, x/y or lat/lon, radius (metres)\n\n" +
+        "Returns JSON: { added, zoneCount }.",
       inputSchema: z
         .object({
           sessionId: sessionIdField,
@@ -376,19 +368,15 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        addTriggerZone(s.mission, { name: a.name, x: pos.x, y: pos.y, radius: a.radius });
-        s.dirty = true;
-        refresh(s);
-        return buildResult(`Added trigger zone '${a.name}'.`, {
-          added: a.name,
-          zoneCount: s.document.summary.zoneCount,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      addTriggerZone(s.mission, { name: a.name, x: pos.x, y: pos.y, radius: a.radius });
+      s.dirty = true;
+      refresh(s);
+      return buildResult(`Added trigger zone '${a.name}'.`, {
+        added: a.name,
+        zoneCount: s.document.summary.zoneCount,
+      });
     }
   );
 
@@ -397,7 +385,8 @@ ${n}`).join(""), {
     {
       title: "Add waypoint",
       description:
-        "Append a route waypoint to an existing group (by name). Positions are DCS x/y metres.\n\n" +
+        "Add a waypoint to the end of a group's route. " +
+        "Positions are DCS x/y metres.\n\n" +
         "Args:\n  - sessionId, group (group name)\n  - x, y, altitudeMetres?, speedMps?\n" +
         "  - type? (e.g. 'Turning Point', 'TakeOff', 'Land'), action?, name?\n\n" +
         "Returns JSON: { group, waypointIndex, waypointCount }.",
@@ -421,29 +410,25 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        const index = addWaypoint(s.mission, a.group, {
-          x: pos.x,
-          y: pos.y,
-          altitudeMetres: a.altitudeMetres,
-          speedMps: a.speedMps,
-          type: a.type,
-          action: a.action,
-          name: a.name,
-        });
-        s.dirty = true;
-        refresh(s);
-        const grp = s.document.groups.find((g) => g.name === a.group);
-        return buildResult(`Added waypoint #${index} to '${a.group}'.`, {
-          group: a.group,
-          waypointIndex: index,
-          waypointCount: grp?.waypointCount ?? index,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      const index = addWaypoint(s.mission, a.group, {
+        x: pos.x,
+        y: pos.y,
+        altitudeMetres: a.altitudeMetres,
+        speedMps: a.speedMps,
+        type: a.type,
+        action: a.action,
+        name: a.name,
+      });
+      s.dirty = true;
+      refresh(s);
+      const grp = s.document.groups.find((g) => g.name === a.group);
+      return buildResult(`Added waypoint #${index} to '${a.group}'.`, {
+        group: a.group,
+        waypointIndex: index,
+        waypointCount: grp?.waypointCount ?? index,
+      });
     }
   );
 
@@ -452,10 +437,9 @@ ${n}`).join(""), {
     {
       title: "Set unit payload",
       description:
-        "Set a unit's loadout with catalogue fuel/countermeasure limits and pylon/CLSID compatibility checks. Unknown aircraft weapon data is unvalidated. CLSIDs are DCS store " +
-        "ids (checked against the bundled per-aircraft pylon snapshot where available).\n\n" +
-        "Args:\n  - sessionId, unit (unit name)\n  - fuel? (kg) or fuelPercent? (% of the type's pydcs maximum), flare?, chaff?, gun?\n" +
-        "  - pylons?: [{ pylon: number, CLSID: string }]\n\nReturns JSON: { unit }.",
+        "Set what a unit carries: weapons and pods per pylon, fuel, chaff, flares and gun ammunition, checked against the aircraft's limits. Unknown aircraft weapon data is unvalidated. CLSIDs are DCS store ids (checked against the bundled per-aircraft pylon snapshot where available).\n\n" +
+        "Args:\n  - sessionId, unit (unit name)\n  - fuel? (kg) or fuelPercent? (% of the type's pydcs maximum), flare?, chaff?, gun?\n  - pylons?: [{ pylon: number, CLSID: string }]\n\n" +
+        "Returns JSON: { unit }.",
       inputSchema: z
         .object({
           sessionId: sessionIdField,
@@ -475,21 +459,17 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async ({ sessionId, unit, fuelPercent, ...args }) => {
-      try {
-        const s = requireSession(sessionId);
-        if (fuelPercent !== undefined) {
-          if (args.fuel !== undefined) throw new Error("Give fuel (kg) or fuelPercent, not both");
-          const u = findUnit(s.mission, unit);
-          if (!u) throw new Error(`No unit named '${unit}' in this mission`);
-          args.fuel = fuelKgFromPercent(String(u.type), fuelPercent);
-        }
-        setPayload(s.mission, unit, args);
-        s.dirty = true;
-        refresh(s);
-        return buildResult(`Updated payload for '${unit}'.`, { unit });
-      } catch (err) {
-        return errorResult(err);
+      const s = requireSession(sessionId);
+      if (fuelPercent !== undefined) {
+        if (args.fuel !== undefined) throw new Error("Give fuel (kg) or fuelPercent, not both");
+        const u = findUnit(s.mission, unit);
+        if (!u) throw new Error(`No unit named '${unit}' in this mission`);
+        args.fuel = fuelKgFromPercent(String(u.type), fuelPercent);
       }
+      setPayload(s.mission, unit, args);
+      s.dirty = true;
+      refresh(s);
+      return buildResult(`Updated payload for '${unit}'.`, { unit });
     }
   );
 
@@ -498,9 +478,11 @@ ${n}`).join(""), {
     {
       title: "Set group task",
       description:
-        "Set a group's primary task (the label the Mission Editor shows).\n\n" +
-        "Args:\n  - sessionId, group\n  - task (e.g. 'CAP', 'CAS', 'SEAD', 'Escort', 'AWACS', " +
-        "'Refueling', 'Ground Nothing', 'Nothing')",
+        "Set a group's main task, the one the Mission Editor shows.\n" +
+        "\n" +
+        "Args:\n" +
+        "  - sessionId, group\n" +
+        "  - task (e.g. 'CAP', 'CAS', 'SEAD', 'Escort', 'AWACS', 'Refueling', 'Ground Nothing', 'Nothing')",
       inputSchema: z
         .object({
           sessionId: sessionIdField,
@@ -512,15 +494,11 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async ({ sessionId, group, task }) => {
-      try {
-        const s = requireSession(sessionId);
-        setGroupTask(s.mission, group, task);
-        s.dirty = true;
-        refresh(s);
-        return buildResult(`Set task of '${group}' to '${task}'.`, { group, task });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(sessionId);
+      setGroupTask(s.mission, group, task);
+      s.dirty = true;
+      refresh(s);
+      return buildResult(`Set task of '${group}' to '${task}'.`, { group, task });
     }
   );
 
@@ -529,7 +507,8 @@ ${n}`).join(""), {
     {
       title: "Add trigger",
       description:
-        "Add a mission trigger (conditions -> actions). Writes BOTH the Mission Editor's structured " +
+        "Add a trigger: when its conditions are met, its actions run. " +
+        "Writes BOTH the Mission Editor's structured " +
         "form and the compiled runtime form, so the trigger fires when the .miz is flown directly — " +
         "no Mission Editor round-trip needed.\n\n" +
         "Groups, units and zones are given by NAME and resolved to DCS ids; a name that does not " +
@@ -804,41 +783,37 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async ({ sessionId, type, comment, conditions, actions }) => {
-      try {
-        const s = requireSession(sessionId);
-        // Embed any referenced sound/script files first, so the actions can be
-        // built against real resource keys.
-        const spec = actions as unknown as Record<string, unknown>[];
-        const embedded = await materializeResources(s, spec);
-        const index = addTrigger(
-          s.mission,
-          {
-            type,
-            comment,
-            conditions: conditions as ConditionSpec[],
-            actions: spec as unknown as ActionSpec[],
-          },
-          s.dictionary
-        );
-        s.dirty = true;
-        refresh(s);
-        const compiled = s.document.triggers.find((t) => t.index === index)?.compiled ?? false;
-        const extra = embedded.length ? ` Embedded ${embedded.map((e) => e.fileName).join(", ")}.` : "";
-        return buildResult(
-          compiled
-            ? `Added ${type} trigger #${index} and compiled it into mission.trig; it will fire when flown directly.${extra}`
-            : `Added ${type} trigger #${index}, but it could not be compiled — open the saved .miz in the ` +
-              `DCS Mission Editor once to finalize it.${extra}`,
-          {
-            triggerIndex: index,
-            triggerCount: s.document.summary.triggerCount,
-            compiled,
-            embedded,
-          }
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(sessionId);
+      // Embed any referenced sound/script files first, so the actions can be
+      // built against real resource keys.
+      const spec = actions as unknown as Record<string, unknown>[];
+      const embedded = await materializeResources(s, spec);
+      const index = addTrigger(
+        s.mission,
+        {
+          type,
+          comment,
+          conditions: conditions as ConditionSpec[],
+          actions: spec as unknown as ActionSpec[],
+        },
+        s.dictionary
+      );
+      s.dirty = true;
+      refresh(s);
+      const compiled = s.document.triggers.find((t) => t.index === index)?.compiled ?? false;
+      const extra = embedded.length ? ` Embedded ${embedded.map((e) => e.fileName).join(", ")}.` : "";
+      return buildResult(
+        compiled
+          ? `Added ${type} trigger #${index} and compiled it into mission.trig; it will fire when flown directly.${extra}`
+          : `Added ${type} trigger #${index}, but it could not be compiled — open the saved .miz in the ` +
+            `DCS Mission Editor once to finalize it.${extra}`,
+        {
+          triggerIndex: index,
+          triggerCount: s.document.summary.triggerCount,
+          compiled,
+          embedded,
+        }
+      );
     }
   );
 
@@ -847,20 +822,11 @@ ${n}`).join(""), {
     {
       title: "Load mission scripts / frameworks",
       description:
-        "Embed Lua scripting frameworks (MIST, MOOSE, Skynet-IADS, Splash Damage) and/or your own setup scripts into " +
-        "an open mission, and wire them to run at mission start.\n\n" +
-        "All loads go into ONE 'Load Scripts' MISSION START trigger, in dependency order " +
-        "(MIST -> MOOSE -> Skynet -> Splash Damage -> your scripts). This matters: DCS gives no defined order between " +
-        "separate start triggers, and Skynet fails to initialise unless MIST loaded first. Requesting " +
-        "skynet pulls in mist automatically.\n\n" +
-        "Framework files are auto-discovered under 'Saved Games/DCS/Missions/LUA Scripts' and " +
-        "'Saved Games/DCS/Scripts', then from bundled fallback copies. Explicit paths override discovery. " +
-        "The bundled Splash Damage variant includes ground-ordnance tracking. Re-loading a framework already " +
-        "in the mission reuses it instead of embedding a second copy.\n\n" +
+        "Add Lua scripts to the mission (MIST, MOOSE, Skynet-IADS, Splash Damage or your own) and run them in the right order at mission start.\n\n" +
+        "All loads go into ONE 'Load Scripts' MISSION START trigger, in dependency order (MIST -> MOOSE -> Skynet -> Splash Damage -> your scripts). This matters: DCS gives no defined order between separate start triggers, and Skynet fails to initialise unless MIST loaded first. Requesting skynet pulls in mist automatically.\n\n" +
+        "Framework files are auto-discovered under 'Saved Games/DCS/Missions/LUA Scripts' and 'Saved Games/DCS/Scripts', then from bundled fallback copies. Explicit paths override discovery. The bundled Splash Damage variant includes ground-ordnance tracking. Re-loading a framework already in the mission reuses it instead of embedding a second copy.\n\n" +
         "Splash Damage is a community script (stevey9062), not authored or verified by this server.\n\n" +
-        "Args:\n  - sessionId\n  - frameworks?: ['mist'|'moose'|'skynet'|'splash']\n" +
-        "  - frameworkPaths?: { mist?, moose?, skynet?, splash? } explicit .lua paths\n" +
-        "  - scripts?: [string] paths to your own .lua files, loaded after the frameworks\n\n" +
+        "Args:\n  - sessionId\n  - frameworks?: ['mist'|'moose'|'skynet'|'splash']\n  - frameworkPaths?: { mist?, moose?, skynet?, splash? } explicit .lua paths\n  - scripts?: [string] paths to your own .lua files, loaded after the frameworks\n\n" +
         "Returns JSON: { triggerIndex, loaded: [{ framework?, fileName, resourceKey, bytes, reused }] }.",
       inputSchema: z
         .object({
@@ -901,43 +867,39 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async ({ sessionId, frameworks, frameworkPaths, scripts }) => {
-      try {
-        const s = requireSession(sessionId);
-        if (frameworks.length === 0 && scripts.length === 0) {
-          throw new Error("Nothing to load: pass at least one framework or script path.");
-        }
-
-        const ordered = resolveLoadOrder(frameworks as FrameworkName[]);
-        const requests: { framework?: FrameworkName; filePath: string }[] = [];
-        for (const name of ordered) {
-          requests.push({
-            framework: name,
-            filePath: await resolveFrameworkPath(name, frameworkPaths?.[name]),
-          });
-        }
-        for (const filePath of scripts) requests.push({ filePath });
-
-        const { loaded, triggerIndex } = await loadScripts(
-          { mission: s.mission, mapResource: s.mapResource, files: s.files },
-          s.dictionary,
-          requests
-        );
-        s.dirty = true;
-        refresh(s);
-
-        const size = (bytes: number) =>
-          bytes >= 1024 ? `${Math.round(bytes / 1024)} KB` : `${bytes} B`;
-        const summary = loaded
-          .map((l) => `${l.framework ? FRAMEWORKS[l.framework].label : "script"} ${l.fileName}` +
-            `${l.reused ? " (already loaded)" : ` (${size(l.bytes)})`}`)
-          .join(", ");
-        return buildResult(
-          `Load order on start trigger #${triggerIndex}: ${summary}.`,
-          { triggerIndex, loaded }
-        );
-      } catch (err) {
-        return errorResult(err);
+      const s = requireSession(sessionId);
+      if (frameworks.length === 0 && scripts.length === 0) {
+        throw new Error("Nothing to load: pass at least one framework or script path.");
       }
+
+      const ordered = resolveLoadOrder(frameworks as FrameworkName[]);
+      const requests: { framework?: FrameworkName; filePath: string }[] = [];
+      for (const name of ordered) {
+        requests.push({
+          framework: name,
+          filePath: await resolveFrameworkPath(name, frameworkPaths?.[name]),
+        });
+      }
+      for (const filePath of scripts) requests.push({ filePath });
+
+      const { loaded, triggerIndex } = await loadScripts(
+        { mission: s.mission, mapResource: s.mapResource, files: s.files },
+        s.dictionary,
+        requests
+      );
+      s.dirty = true;
+      refresh(s);
+
+      const size = (bytes: number) =>
+        bytes >= 1024 ? `${Math.round(bytes / 1024)} KB` : `${bytes} B`;
+      const summary = loaded
+        .map((l) => `${l.framework ? FRAMEWORKS[l.framework].label : "script"} ${l.fileName}` +
+          `${l.reused ? " (already loaded)" : ` (${size(l.bytes)})`}`)
+        .join(", ");
+      return buildResult(
+        `Load order on start trigger #${triggerIndex}: ${summary}.`,
+        { triggerIndex, loaded }
+      );
     }
   );
 
@@ -957,17 +919,13 @@ ${n}`).join(""), {
       annotations: { ...authoringAnnotations, readOnlyHint: true, idempotentHint: true },
     },
     async ({ sessionId }) => {
-      try {
-        const s = requireSession(sessionId);
-        const resources = listResources(s.mapResource);
-        const pendingFiles = [...s.files.keys()].sort();
-        const lines = resources.length
-          ? resources.map((r) => `- ${r.fileName}  (${r.key})`).join("\n")
-          : "(none)";
-        return buildResult(`# Embedded resources\n\n${lines}`, { resources, pendingFiles });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(sessionId);
+      const resources = listResources(s.mapResource);
+      const pendingFiles = [...s.files.keys()].sort();
+      const lines = resources.length
+        ? resources.map((r) => `- ${r.fileName}  (${r.key})`).join("\n")
+        : "(none)";
+      return buildResult(`# Embedded resources\n\n${lines}`, { resources, pendingFiles });
     }
   );
 
@@ -976,7 +934,8 @@ ${n}`).join(""), {
     {
       title: "Set weather",
       description:
-        "Update supported weather fields of an open mission. Only provided fields change.\n\n" +
+        "Change the mission's weather. " +
+        "Only provided fields change.\n\n" +
         "Args:\n  - sessionId\n  - temperatureCelsius?, qnhMmHg?, cloudBaseMetres?, windGroundSpeed?, windGroundDir?",
       inputSchema: z
         .object({
@@ -992,15 +951,11 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async ({ sessionId, ...args }) => {
-      try {
-        const s = requireSession(sessionId);
-        setWeather(s.mission, args);
-        s.dirty = true;
-        refresh(s);
-        return buildResult(`Updated weather.`, s.document.weather as unknown as Record<string, unknown>);
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(sessionId);
+      setWeather(s.mission, args);
+      s.dirty = true;
+      refresh(s);
+      return buildResult(`Updated weather.`, s.document.weather as unknown as Record<string, unknown>);
     }
   );
 
@@ -1009,8 +964,9 @@ ${n}`).join(""), {
     {
       title: "Set briefing",
       description:
-        "Set the mission briefing title and/or description text.\n\n" +
-        "Args:\n  - sessionId\n  - title?\n  - description?",
+        "Set the title and description text pilots read in the mission briefing. Anything you leave out stays as it is. For separate red and blue briefings use dcs_miz_configure_mission.\n\n" +
+        "Args: sessionId, title?, description?\n\n" +
+        "Returns JSON: { title, description }.",
       inputSchema: z
         .object({
           sessionId: sessionIdField,
@@ -1025,15 +981,11 @@ ${n}`).join(""), {
       annotations: authoringAnnotations,
     },
     async ({ sessionId, title, description }) => {
-      try {
-        const s = requireSession(sessionId);
-        setBriefing(s.mission, title, description);
-        s.dirty = true;
-        refresh(s);
-        return buildResult(`Updated briefing.`, { title, description });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(sessionId);
+      setBriefing(s.mission, title, description);
+      s.dirty = true;
+      refresh(s);
+      return buildResult(`Updated briefing.`, { title, description });
     }
   );
 
@@ -1042,8 +994,8 @@ ${n}`).join(""), {
     {
       title: "Diff mission changes",
       description:
-        "Show what has changed in an open session since it was opened/created: groups and zones " +
-        "added/removed, and whether weather or briefing changed.\n\nArgs:\n  - sessionId\n\n" +
+        "Show what has changed since the mission was opened or created: groups and zones added or removed, and whether weather or briefing changed.\n\n" +
+        "Args:\n  - sessionId\n\n" +
         "Returns JSON: { groupsAdded, groupsRemoved, zonesAdded, zonesRemoved, weatherChanged, briefingChanged }.",
       inputSchema: z.object({ sessionId: sessionIdField }).strict(),
       outputSchema: z.object({
@@ -1057,13 +1009,9 @@ ${n}`).join(""), {
       annotations: { ...authoringAnnotations, readOnlyHint: true, idempotentHint: true },
     },
     async ({ sessionId }) => {
-      try {
-        const s = requireSession(sessionId);
-        const diff = diffDocuments(s.baseline, s.document);
-        return buildResult(JSON.stringify(diff, null, 2), diff);
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(sessionId);
+      const diff = diffDocuments(s.baseline, s.document);
+      return buildResult(JSON.stringify(diff, null, 2), diff);
     }
   );
 
@@ -1072,12 +1020,20 @@ ${n}`).join(""), {
     {
       title: "Save mission as",
       description:
-        "Save the open session to a NEW .miz file (copy-on-write; never overwrites the source). Runs " +
-        "validation first and refuses to save on validation errors unless force=true, and refuses to " +
-        "replace an existing file unless overwrite=true.\n\n" +
-        "All saves go to DCS_MISSION_OUTPUT_DIR (default: the current user's Saved Games/DCS/Missions/My Mission); only the filename from outPath is used. The folder is created as needed. Use the returned outPath for subsequent operations.\n\n" +
-        "Args:\n  - sessionId\n  - outPath (string): .miz filename or path; directory is ignored\n  - force? (bool): save despite errors\n" +
-        "  - overwrite? (bool): replace outPath if it already exists\n\n" +
+        "Save the open mission as a new .miz file; the original is never overwritten. Runs validation first and " +
+        "refuses to save on validation errors unless force=true, and refuses to replace an existing file unless " +
+        "overwrite=true.\n" +
+        "\n" +
+        "All saves go to DCS_MISSION_OUTPUT_DIR (default: the current user's Saved Games/DCS/Missions/My Mission); " +
+        "only the filename from outPath is used. The folder is created as needed. Use the returned outPath for " +
+        "subsequent operations.\n" +
+        "\n" +
+        "Args:\n" +
+        "  - sessionId\n" +
+        "  - outPath (string): .miz filename or path; directory is ignored\n" +
+        "  - force? (bool): save despite errors\n" +
+        "  - overwrite? (bool): replace outPath if it already exists\n" +
+        "\n" +
         "Returns JSON: { saved, outPath, digest (sha256), validation }.",
       inputSchema: z
         .object({
@@ -1100,25 +1056,21 @@ ${n}`).join(""), {
       annotations: { ...authoringAnnotations, destructiveHint: true },
     },
     async ({ sessionId, outPath, force, overwrite }) => {
-      try {
-        const s = requireSession(sessionId);
-        const report = validateMission(s.document, s.mission);
-        if (!report.ok && !force) {
-          return buildResult(
-            `Not saved: ${report.errors.length} validation error(s). Fix them or pass force=true.`,
-            { saved: false, validation: report }
-          );
-        }
-        const saved = await saveSessionAs(s, await missionOutputPath(outPath), overwrite);
-        return buildResult(`Saved mission to ${saved.outPath}.`, {
-          saved: true,
-          outPath: saved.outPath,
-          digest: saved.digest,
-          validation: report,
-        });
-      } catch (err) {
-        return errorResult(err);
+      const s = requireSession(sessionId);
+      const report = validateMission(s.document, s.mission);
+      if (!report.ok && !force) {
+        return buildResult(
+          `Not saved: ${report.errors.length} validation error(s). Fix them or pass force=true.`,
+          { saved: false, validation: report }
+        );
       }
+      const saved = await saveSessionAs(s, await missionOutputPath(outPath), overwrite);
+      return buildResult(`Saved mission to ${saved.outPath}.`, {
+        saved: true,
+        outPath: saved.outPath,
+        digest: saved.digest,
+        validation: report,
+      });
     }
   );
 }

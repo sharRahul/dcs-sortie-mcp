@@ -77,6 +77,7 @@ try {
   }));
 
   const tools = (await client.listTools()).tools;
+  assert.deepEqual(manifest.tools.map((t) => t.name).sort(), tools.map((t) => t.name).sort(), 'the extension page must list every tool');
   for (const name of ['dcs_miz_new', 'dcs_miz_validate', 'dcs_miz_save_as', 'dcs_list_airfields', 'dcs_bridge_status']) {
     assert.ok(tools.some((t) => t.name === name), `Missing ${name}`);
   }

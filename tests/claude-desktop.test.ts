@@ -229,7 +229,8 @@ test('default installer uses local paths and never falls back to an unavailable 
 
 test('the MCPB manifest carries every required field and only optional user config', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  const manifest = buildManifest(pkg) as Record<string, any>;
+  const tools = [{ name: 'dcs_status', description: 'Check DCS.' }];
+  const manifest = buildManifest(pkg, tools) as Record<string, any>;
   for (const field of ['manifest_version', 'name', 'version', 'description', 'author', 'server']) {
     assert.ok(manifest[field] !== undefined, `missing ${field}`);
   }
@@ -239,6 +240,7 @@ test('the MCPB manifest carries every required field and only optional user conf
   assert.match(manifest.$schema, new RegExp(`-v${MANIFEST_VERSION}\\.schema\\.json$`));
   assert.equal(manifest.version, pkg.version, 'the bundle version must track package.json');
   assert.ok(manifest.author.name);
+  assert.deepEqual(manifest.tools, tools);
   assert.equal(manifest.server.type, 'node');
   assert.equal(manifest.server.entry_point, SERVER_ENTRY_POINT);
   assert.deepEqual(manifest.server.mcp_config.args, [`\${__dirname}/${SERVER_ENTRY_POINT}`]);

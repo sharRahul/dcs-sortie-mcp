@@ -1338,7 +1338,7 @@ server over MCP), multiplayer, and the troop boarding itself.
 
 ## Airfield dressing with AI only, and driving DCS input — 2026-11-21 (DCS 2.9 MT, Caucasus)
 
-No pilot. `scripts/dev/build-ramp-check-mission.mjs` builds the mission: Kutaisi and Senaki-Kolkhi dressed with
+No pilot. `build-ramp-check-mission.mjs` (since removed; in git history up to 2f754e6) built the mission: Kutaisi and Senaki-Kolkhi dressed with
 `populateAirfield` at the default (corpus-median) occupancy with support kits, plus four AI jets per field on a hot
 parking start with a route away. An embedded start script logs `[RAMPCHK]` lines to dcs.log: scenery
 (`world.searchObjects` SCENERY, 15 m) and `land.getSurfaceType` per placed object, HIT/CRASH/DEAD/TAKEOFF events, and
@@ -1407,7 +1407,7 @@ from a plain request, the app's own timeouts/approval prompts, or behaviour over
 hundreds of calls. Those need a person typing into each app. Of those, only Codex is recorded
 (mission built and flown, 2026-11-20).
 
-## FARP refuel check (2026-11-21) - `scripts/dev/build-rearm-check.mjs` - INCONCLUSIVE
+## FARP refuel check (2026-11-21) - `build-rearm-check.mjs` (since removed; in git history up to 2f754e6) - INCONCLUSIVE
 
 AI UH-1H, `farp_cold` at FARP-Rearm with 25 % fuel, one leg out and a `Land`/`Landing` waypoint back
 on the pad with `linkUnit`/`helipadId` set to the pad (as the start point carries them). Agent clicked FLY;
@@ -1432,7 +1432,7 @@ landing as one at Kutaisi rather than at the pad. Not yet established: whether a
 a DCS `Airbase` at runtime (`Airbase.getByName`) and which id DCS gives it, which a landing linked by
 `helipadId` needs to resolve. Refuelling remains unexercised.
 
-**Landing probe (same day, `scripts/dev/build-farp-landing-probe.mjs`): FARP landing WORKS; AI is not refuelled.**
+**Landing probe (same day, `build-farp-landing-probe.mjs`, since removed; in git history up to 2f754e6): FARP landing WORKS; AI is not refuelled.**
 The FARP was moved 12 km from Kutaisi, and three AI UH-1Hs flew in one run, with no human input.
 - DCS registers the placed FARP as an airbase: `Airbase.getByName` -> id=1, category 1 (helipad), callsign
   London. That is the same id the `linkUnit`/`helipadId` landing points name.

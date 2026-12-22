@@ -63,7 +63,7 @@ function match(word: string, field: Set<string>): number {
   return 0;
 }
 
-const WEIGHTS = { name: 6, title: 5, toolset: 2, description: 1 } as const;
+const WEIGHTS = { name: 6, title: 5, purpose: 3, toolset: 2, description: 1 } as const;
 
 /**
  * Tools ranked by how many query words they match, then by where. A word counts most in the
@@ -81,6 +81,7 @@ export function searchTools<T extends Searchable>(tools: T[], query: string): T[
       name: new Set(words(tool.name.replace(/^dcs_(miz_)?/, ""))),
       title: new Set(words(tool.title ?? "")),
       toolset: new Set(words(tool.toolset ?? "")),
+      purpose: new Set(words(tool.description.split(/\.\s/, 1)[0])), // the first sentence says what the tool is for
       description: new Set(words(tool.description)),
     };
     const hits = terms.map((term) => {

@@ -58,7 +58,8 @@
     "install-hook": "node dist/index.js install-hook",
     "install-claude-desktop": "node dist/index.js install-claude-desktop",
     "acceptance:collect": "node scripts/dev/collect-acceptance.mjs",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "docs:tools": "node scripts/build/tool-list.mjs"
   },
   "keywords": [
     "mcp",

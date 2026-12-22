@@ -87,15 +87,15 @@ type ToolConfig = {
 };
 
 /**
- * Wrap registerTool so every tool is recorded, titled, and published through published-schema.ts.
- * Call before the first registration.
+ * Wrap registerTool so every tool is recorded, titled, published through published-schema.ts, and
+ * answers a thrown error as an error result: handlers just throw. Call before the first registration.
  */
 export function captureCatalogue(server: McpServer, selected?: Set<string>) {
   const entries = new Map<string, CatalogueEntry>(),
     known = new Set<string>(),
     sets = toolsetOf();
   const register = server.registerTool.bind(server) as unknown as (name: string, config: unknown, callback: unknown) => RegisteredTool;
-  server.registerTool = ((name: string, config: ToolConfig, callback: unknown) => {
+  server.registerTool = ((name: string, config: ToolConfig, callback: (...args: unknown[]) => unknown) => {
     if (known.has(name)) throw new Error(`Duplicate MCP tool '${name}'`);
     known.add(name);
     const title = config.title ?? titleFor(name),
@@ -111,7 +111,13 @@ export function captureCatalogue(server: McpServer, selected?: Set<string>) {
         ...(inputSchema ? { inputSchema: publishInput(name, inputSchema) } : {}),
         ...(outputSchema ? { outputSchema: publishOutput(outputSchema) } : {}),
       },
-      callback,
+      async (...args: unknown[]) => {
+        try {
+          return await callback(...args);
+        } catch (err) {
+          return errorResult(err);
+        }
+      },
     );
     if (selected && !selected.has(name)) tool.disable();
     else entries.set(name, { ...config, name, title, annotations, toolset: sets.get(name) });
@@ -149,18 +155,14 @@ export function registerCatalogueTool(server: McpServer, entries: Map<string, Ca
     },
     async ({ guide, topic, query, offset, limit }) => {
       if (guide) {
-        try {
-          if (guide === "schema") {
-            const found = schemaAt(topic, new Map([...entries].map(([name, entry]) => [name, entry.inputSchema])));
-            return buildResult(JSON.stringify(found.schema), { guide, topic, sections: found.sections, schema: found.schema });
-          }
-          const g = await readGuide(guide, topic),
-            part = page(g.text, offset);
-          const more = part.nextOffset === null ? "" : `\n\n[Continues: call again with offset=${part.nextOffset}]`;
-          return buildResult(part.text + more, { ...g, ...part, totalCharacters: g.text.length });
-        } catch (e) {
-          return errorResult(e);
+        if (guide === "schema") {
+          const found = schemaAt(topic, new Map([...entries].map(([name, entry]) => [name, entry.inputSchema])));
+          return buildResult(JSON.stringify(found.schema), { guide, topic, sections: found.sections, schema: found.schema });
         }
+        const g = await readGuide(guide, topic),
+          part = page(g.text, offset);
+        const more = part.nextOffset === null ? "" : `\n\n[Continues: call again with offset=${part.nextOffset}]`;
+        return buildResult(part.text + more, { ...g, ...part, totalCharacters: g.text.length });
       }
       const matches = searchTools([...entries.values()], query);
       const data = {

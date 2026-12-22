@@ -21,7 +21,8 @@ export const MANIFEST_SCHEMA =
   'https://raw.githubusercontent.com/anthropics/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json';
 export const SERVER_ENTRY_POINT = 'server/dist/index.js';
 
-export function buildManifest(pkg) {
+/** `tools` is `[{ name, description }]`, which the extension page shows to people before they install. */
+export function buildManifest(pkg, tools) {
   return {
     $schema: MANIFEST_SCHEMA,
     manifest_version: MANIFEST_VERSION,
@@ -124,7 +125,7 @@ export function buildManifest(pkg) {
       },
     },
     compatibility: { runtimes: { node: '>=20.0.0' } },
-    tools_generated: true,
+    tools,
     prompts_generated: true,
   };
 }

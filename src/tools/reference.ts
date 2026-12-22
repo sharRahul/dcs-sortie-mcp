@@ -21,7 +21,7 @@ import { allSiteTemplates } from "../miz/templates.js";
 import { listTerrainSites } from "../data/terrain-sites.js";
 import { countryInventory, type InventoryRow } from "../miz/inventory.js";
 import { flyableTypes, installedMods, modRepositoryRoots, modRoots } from "../dcs/mods.js";
-import { buildResult, errorResult, render, responseFormatField } from "./format.js";
+import { buildResult, render, responseFormatField } from "./format.js";
 
 const readOnly = {
   readOnlyHint: true,
@@ -38,17 +38,13 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "Find reported terrain SAM infrastructure",
       description:
-        "Sourced map-infrastructure candidates, currently four reported SA-3 locations in Cold War Germany. Returns lat/lon, uncertainty and source; these are terrain locations, not active batteries or compatible launcher-pad layouts. Pass lat/lon to placement tools, inspect the existing infrastructure and check each unit footprint with live terrain. An empty result means no bundled candidates, not that the map has no sites. Other theatres can use explicit coordinates and imported mission footprints. No scenery or third-party missions are redistributed.",
+        "List known real SAM site locations on a map; for now four reported SA-3 sites in Cold War Germany. Returns lat/lon, uncertainty and source; these are terrain locations, not active batteries or compatible launcher-pad layouts. Pass lat/lon to placement tools, inspect the existing infrastructure and check each unit footprint with live terrain. An empty result means no bundled candidates, not that the map has no sites. Other theatres can use explicit coordinates and imported mission footprints. No scenery or third-party missions are redistributed.",
       inputSchema: z.object({ theatre: z.string().min(1).optional(), query: z.string().max(100).optional() }).strict(),
       annotations: readOnly,
     },
     async (a) => {
-      try {
-        const sites = listTerrainSites(a.theatre, a.query);
-        return buildResult(JSON.stringify({ sites }), { sites });
-      } catch (e) {
-        return errorResult(e);
-      }
+      const sites = listTerrainSites(a.theatre, a.query);
+      return buildResult(JSON.stringify({ sites }), { sites });
     },
   );
   server.registerTool(
@@ -56,14 +52,7 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "Find unit types",
       description:
-        "Search the bundled DCS unit catalogue — plus unit mods installed on this machine — for exact type " +
-        "ids, the strings dcs_miz_add_* need. country= narrows to what the Mission Editor offers that country " +
-        "(DCS's own, permissive list; for what it really operates use dcs_country_inventory). " +
-        "Every word of the query must match the type id, display name or family (e.g. 'sa-11', " +
-        "'hornet', 'abrams', 'farp', 'cargo'). Aircraft entries include their supported tasks and, when a DCS install is found, playerFlyable: true only for " +
-        "types a deployed Mods/aircraft module registers with a cockpit (make_flyable/MAC_flyable); false = AI only here " +
-        "(CoreMods defines many aircraft, e.g. F-15E, whose module is not installed). Types added " +
-        "by newer DCS versions or mods may be missing; those still work, but the validator warns.\n\n" +
+        "Search for units you can place, by name, and get the exact type id the other tools need. Covers the bundled DCS catalogue and unit mods installed on this machine. country= narrows to what the Mission Editor offers that country (DCS's own, permissive list; for what it really operates use dcs_country_inventory). Every word of the query must match the type id, display name or family (e.g. 'sa-11', 'hornet', 'abrams', 'farp', 'cargo'). Aircraft entries include their supported tasks and, when a DCS install is found, playerFlyable: true only for types a deployed Mods/aircraft module registers with a cockpit (make_flyable/MAC_flyable); false = AI only here (CoreMods defines many aircraft, e.g. F-15E, whose module is not installed). Types added by newer DCS versions or mods may be missing; those still work, but the validator warns.\n\n" +
         "Args: category? ('plane'|'helicopter'|'vehicle'|'ship'|'static'), query?, country?, includeMods? (default true), limit? (default 50)\n\n" +
         "Returns JSON: { count, types: [{ category, type, name?, group?, tasks?, playerFlyable?, source ('dcs' | 'mod:<id>') }] }.",
       inputSchema: z
@@ -80,18 +69,13 @@ export function registerReferenceTools(server: McpServer): void {
       annotations: readOnly,
     },
     async (a) => {
-      let types;
-      try {
-        types = searchUnitTypes(a.category, a.query, a.limit, { country: a.country, includeMods: a.includeMods });
-        // Mods/aircraft decides what a human can fly here; CoreMods also holds AI-only definitions.
-        const flyable = flyableTypes();
-        if (flyable.size)
-          types = types.map((t) =>
-            t.category === "plane" || t.category === "helicopter" ? { ...t, playerFlyable: flyable.has(t.type) } : t,
-          );
-      } catch (err) {
-        return errorResult(err);
-      }
+      let types = searchUnitTypes(a.category, a.query, a.limit, { country: a.country, includeMods: a.includeMods });
+      // Mods/aircraft decides what a human can fly here; CoreMods also holds AI-only definitions.
+      const flyable = flyableTypes();
+      if (flyable.size)
+        types = types.map((t) =>
+          t.category === "plane" || t.category === "helicopter" ? { ...t, playerFlyable: flyable.has(t.type) } : t,
+        );
       return render(
         a.response_format,
         () =>
@@ -118,7 +102,8 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "List countries",
       description:
-        "Every DCS country with its id, exactly as a mission stores it. Use the exact name in " +
+        "List every country DCS has, with the id a mission file stores for it. " +
+        "Use the exact name in " +
         "dcs_miz_add_*. A country belongs to one coalition per mission; the 'Combined Joint Task Forces " +
         "Blue/Red' countries exist for mixed-equipment sides.\n\nArgs: query?\n\n" +
         "Returns JSON: { count, countries: [{ id, name, short }] }.",
@@ -141,6 +126,7 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "List airfields",
       description:
+        "List a map's airfields: name, id, position and how many aircraft and helicopters each can park. " +
         "Airfields on a theatre with id, position and parking capacity (aeroplane / helicopter / large / " +
         "shelter slots). Pass airfield to get one airfield's individual parking slots — the names " +
         "dcs_miz_add_aircraft_group accepts in start.parking.\n\n" +
@@ -167,79 +153,75 @@ export function registerReferenceTools(server: McpServer): void {
       annotations: readOnly,
     },
     async (a) => {
-      try {
-        const id = resolveTheatreName(a.theatre);
-        const t = theatreData(a.theatre);
-        const summarize = (ap: (typeof t.airports)[number]) => {
-          const ll = xyToLatLon(id as string, ap.x, ap.y);
-          const count = (flag: number) => ap.slots.filter((s) => (s[4] & flag) !== 0).length;
-          return {
-            id: ap.id,
-            name: ap.name,
-            x: ap.x,
-            y: ap.y,
-            lat: Number(ll.lat.toFixed(5)),
-            lon: Number(ll.lon.toFixed(5)),
-            slots: {
-              total: ap.slots.length,
-              airplanes: count(SLOT_AIRPLANES),
-              helicopters: count(SLOT_HELI),
-              large: count(SLOT_LARGE),
-              shelters: count(SLOT_SHELTER),
-            },
-          };
+      const id = resolveTheatreName(a.theatre);
+      const t = theatreData(a.theatre);
+      const summarize = (ap: (typeof t.airports)[number]) => {
+        const ll = xyToLatLon(id as string, ap.x, ap.y);
+        const count = (flag: number) => ap.slots.filter((s) => (s[4] & flag) !== 0).length;
+        return {
+          id: ap.id,
+          name: ap.name,
+          x: ap.x,
+          y: ap.y,
+          lat: Number(ll.lat.toFixed(5)),
+          lon: Number(ll.lon.toFixed(5)),
+          slots: {
+            total: ap.slots.length,
+            airplanes: count(SLOT_AIRPLANES),
+            helicopters: count(SLOT_HELI),
+            large: count(SLOT_LARGE),
+            shelters: count(SLOT_SHELTER),
+          },
         };
-        if (a.airfield !== undefined) {
-          const ap = findAirport(id as string, a.airfield);
-          const parking = ap.slots.map((s) => ({
-            name: s[1],
-            x: s[2],
-            y: s[3],
-            airplanes: (s[4] & SLOT_AIRPLANES) !== 0,
-            helicopters: (s[4] & SLOT_HELI) !== 0,
-            large: (s[4] & SLOT_LARGE) !== 0,
-            shelter: (s[4] & SLOT_SHELTER) !== 0,
-            widthMetres: s[5],
-          }));
-          const summary = summarize(ap);
-          return render(
-            a.response_format,
-            () =>
-              [
-                `# ${ap.name} (id ${ap.id}, ${id}) — ${parking.length} parking slots`,
-                "",
-                ...parking.map(
-                  (p) =>
-                    `- ${p.name}: ${[p.airplanes && "aeroplane", p.helicopters && "heli", p.large && "large", p.shelter && "shelter"]
-                      .filter(Boolean)
-                      .join(", ")} (${p.widthMetres} m wide)`,
-                ),
-              ].join("\n"),
-            { theatre: id as string, count: 1, airfields: [summary], parking },
-          );
-        }
-        const q = a.query?.toLowerCase();
-        const list = t.airports.filter((ap) => !q || ap.name.toLowerCase().includes(q)).map(summarize);
-        const page = list.slice(a.offset, a.offset + a.limit);
-        const nextOffset = a.offset + a.limit < list.length ? a.offset + a.limit : null;
+      };
+      if (a.airfield !== undefined) {
+        const ap = findAirport(id as string, a.airfield);
+        const parking = ap.slots.map((s) => ({
+          name: s[1],
+          x: s[2],
+          y: s[3],
+          airplanes: (s[4] & SLOT_AIRPLANES) !== 0,
+          helicopters: (s[4] & SLOT_HELI) !== 0,
+          large: (s[4] & SLOT_LARGE) !== 0,
+          shelter: (s[4] & SLOT_SHELTER) !== 0,
+          widthMetres: s[5],
+        }));
+        const summary = summarize(ap);
         return render(
           a.response_format,
           () =>
             [
-              `# Airfields on ${id} (${list.length})`,
+              `# ${ap.name} (id ${ap.id}, ${id}) — ${parking.length} parking slots`,
               "",
-              ...page.map(
-                (ap) =>
-                  `- **${ap.name}** (id ${ap.id}) ${ap.lat}, ${ap.lon} — ${ap.slots.airplanes} aeroplane / ` +
-                  `${ap.slots.helicopters} heli slots`,
+              ...parking.map(
+                (p) =>
+                  `- ${p.name}: ${[p.airplanes && "aeroplane", p.helicopters && "heli", p.large && "large", p.shelter && "shelter"]
+                    .filter(Boolean)
+                    .join(", ")} (${p.widthMetres} m wide)`,
               ),
-              ...(nextOffset === null ? [] : ["", `More: call again with offset=${nextOffset}.`]),
             ].join("\n"),
-          { theatre: id as string, count: list.length, nextOffset, airfields: page },
+          { theatre: id as string, count: 1, airfields: [summary], parking },
         );
-      } catch (err) {
-        return errorResult(err);
       }
+      const q = a.query?.toLowerCase();
+      const list = t.airports.filter((ap) => !q || ap.name.toLowerCase().includes(q)).map(summarize);
+      const page = list.slice(a.offset, a.offset + a.limit);
+      const nextOffset = a.offset + a.limit < list.length ? a.offset + a.limit : null;
+      return render(
+        a.response_format,
+        () =>
+          [
+            `# Airfields on ${id} (${list.length})`,
+            "",
+            ...page.map(
+              (ap) =>
+                `- **${ap.name}** (id ${ap.id}) ${ap.lat}, ${ap.lon} — ${ap.slots.airplanes} aeroplane / ` +
+                `${ap.slots.helicopters} heli slots`,
+            ),
+            ...(nextOffset === null ? [] : ["", `More: call again with offset=${nextOffset}.`]),
+          ].join("\n"),
+        { theatre: id as string, count: list.length, nextOffset, airfields: page },
+      );
     },
   );
 
@@ -248,11 +230,8 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "List site templates and layout evidence",
       description:
-        "Site templates for dcs_miz_add_ground_group, including SAMs, radar, guns, searchlights and other editor groups. Classification is separate from Skynet compatibility. Geometry metadata distinguishes generic columns, editor-authored and imported layouts; execution and historical completeness are separate. " +
-        "Each states its provenance: 'engaged' " +
-        "(fought in a live sortie), 'me-saved' (copied from a Mission-Editor mission), 'loaded' (flown and " +
-        "registered with Skynet, never engaged), 'catalogue' (types exist in DCS; this exact layout not " +
-        "yet flown), or 'imported' (copied with its exact layout from a mission you supplied via dcs_import_site_template).\n\nReturns JSON: { templates: [{ id, description, provenance, composition, spacingMetres, skynetRole }] }.",
+        "List the ready-made air-defence and ground sites (SAMs, radars, guns and others) you can place with dcs_miz_add_ground_group. Classification is separate from Skynet compatibility. Geometry metadata distinguishes generic columns, editor-authored and imported layouts; execution and historical completeness are separate. Each states its provenance: 'engaged' (fought in a live sortie), 'me-saved' (copied from a Mission-Editor mission), 'loaded' (flown and registered with Skynet, never engaged), 'catalogue' (types exist in DCS; this exact layout not yet flown), or 'imported' (copied with its exact layout from a mission you supplied via dcs_import_site_template).\n\n" +
+        "Returns JSON: { templates: [{ id, description, provenance, composition, spacingMetres, skynetRole }] }.",
       inputSchema: z.object({ response_format: responseFormatField }).strict(),
       outputSchema: z.object({ templates: z.array(z.record(z.string(), z.unknown())) }),
       annotations: readOnly,
@@ -277,6 +256,7 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "Convert coordinates (offline)",
       description:
+        "Convert between latitude/longitude and DCS map coordinates for any supported map, with DCS closed. " +
         "Convert between WGS84 lat/lon and DCS map x/y (x = metres NORTH, y = metres EAST) for a theatre, " +
         "without DCS running, using the theatre's transverse-Mercator constants. Give lat+lon or x+y. " +
         "For a placement that matters, cross-check once with the live dcs_convert_coords.\n\n" +
@@ -295,24 +275,20 @@ export function registerReferenceTools(server: McpServer): void {
       annotations: readOnly,
     },
     async (a) => {
-      try {
-        const id = resolveTheatreName(a.theatre);
-        if (!id) theatreData(a.theatre); // throws with the supported list
-        let out: { lat: number; lon: number; x: number; y: number };
-        if (a.lat !== undefined && a.lon !== undefined && a.x === undefined && a.y === undefined) {
-          out = { lat: a.lat, lon: a.lon, ...latLonToXY(id as string, a.lat, a.lon) };
-        } else if (a.x !== undefined && a.y !== undefined && a.lat === undefined && a.lon === undefined) {
-          out = { x: a.x, y: a.y, ...xyToLatLon(id as string, a.x, a.y) };
-        } else {
-          throw new Error("Give exactly one pair: lat+lon, or x+y.");
-        }
-        return buildResult(
-          `${id}: lat ${out.lat.toFixed(6)}, lon ${out.lon.toFixed(6)} = x ${out.x.toFixed(1)} (north), ` + `y ${out.y.toFixed(1)} (east)`,
-          { theatre: id as string, ...out },
-        );
-      } catch (err) {
-        return errorResult(err);
+      const id = resolveTheatreName(a.theatre);
+      if (!id) theatreData(a.theatre); // throws with the supported list
+      let out: { lat: number; lon: number; x: number; y: number };
+      if (a.lat !== undefined && a.lon !== undefined && a.x === undefined && a.y === undefined) {
+        out = { lat: a.lat, lon: a.lon, ...latLonToXY(id as string, a.lat, a.lon) };
+      } else if (a.x !== undefined && a.y !== undefined && a.lat === undefined && a.lon === undefined) {
+        out = { x: a.x, y: a.y, ...xyToLatLon(id as string, a.x, a.y) };
+      } else {
+        throw new Error("Give exactly one pair: lat+lon, or x+y.");
       }
+      return buildResult(
+        `${id}: lat ${out.lat.toFixed(6)}, lon ${out.lon.toFixed(6)} = x ${out.x.toFixed(1)} (north), ` + `y ${out.y.toFixed(1)} (east)`,
+        { theatre: id as string, ...out },
+      );
     },
   );
 
@@ -321,17 +297,7 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "Country inventory (real world vs DCS)",
       description:
-        "What a country actually operates — aircraft, ground forces, ships, from Wikipedia's equipment lists — " +
-        "set against what DCS can place for it. Each real-world type is marked:\n" +
-        "  - dcs-for-country: a DCS type exists and the Mission Editor offers it to this country,\n" +
-        "  - dcs-other-country: DCS has the type, but not for this country (use a Combined Joint Task Forces " +
-        "country, or accept the validator warning),\n" +
-        "  - mod: DCS lacks it, but a unit mod installed on this machine matches (e.g. a community Su-30MKI),\n" +
-        "  - missing: nothing in DCS or the installed mods.\n" +
-        "No guessing: a row matches a DCS type only when a designation or name appears literally in both the " +
-        "Wikipedia row and the pydcs type. `exact` = same full designation (C-17A); otherwise a family match " +
-        "(Su-30MKI ~ Su-30: a different variant). Mods are an addition: they are listed alongside, never instead of, DCS types. " +
-        "Wikipedia lists are a snapshot (see `generated`); they can lag or lead real service status.\n\n" +
+        "Compare what a country really operates (aircraft, ground forces and ships, from Wikipedia's equipment lists) with what DCS can place for it. Each real-world type is marked:\n  - dcs-for-country: a DCS type exists and the Mission Editor offers it to this country,\n  - dcs-other-country: DCS has the type, but not for this country (use a Combined Joint Task Forces country, or accept the validator warning),\n  - mod: DCS lacks it, but a unit mod installed on this machine matches (e.g. a community Su-30MKI),\n  - missing: nothing in DCS or the installed mods.\nNo guessing: a row matches a DCS type only when a designation or name appears literally in both the Wikipedia row and the pydcs type. `exact` = same full designation (C-17A); otherwise a family match (Su-30MKI ~ Su-30: a different variant). Mods are an addition: they are listed alongside, never instead of, DCS types. Wikipedia lists are a snapshot (see `generated`); they can lag or lead real service status.\n\n" +
         "Args: country, kind? ('aircraft'|'ground'|'naval'), availability? (filter)\n\n" +
         "Returns JSON: { country, generated, pages, offeredCounts, rows: [{ kind, name, wiki, availability, dcs, dcsForCountry, mods }] }.",
       inputSchema: z
@@ -352,48 +318,44 @@ export function registerReferenceTools(server: McpServer): void {
       annotations: readOnly,
     },
     async (a) => {
-      try {
-        const inv = countryInventory(a.country);
-        const kinds = a.kind ? [a.kind] : (["aircraft", "ground", "naval"] as const);
-        const rows: (InventoryRow & { kind: string })[] = [];
-        for (const kind of kinds) {
-          for (const row of inv[kind]) {
-            if (!a.availability || row.availability === a.availability) rows.push({ ...row, kind });
-          }
+      const inv = countryInventory(a.country);
+      const kinds = a.kind ? [a.kind] : (["aircraft", "ground", "naval"] as const);
+      const rows: (InventoryRow & { kind: string })[] = [];
+      for (const kind of kinds) {
+        for (const row of inv[kind]) {
+          if (!a.availability || row.availability === a.availability) rows.push({ ...row, kind });
         }
-        const label = (r: InventoryRow) =>
-          (r.availability === "dcs-for-country"
-            ? `DCS: ${r.dcsForCountry.map((t) => (r.exact.includes(t) ? t : `${t} (family)`)).join(", ")}`
-            : r.availability === "dcs-other-country"
-              ? `DCS (not offered to ${inv.country}): ${r.dcs.join(", ")}`
-              : r.availability === "mod"
-                ? `installed mod: ${r.mods.map((m) => `${m.type} (${m.mod})`).join(", ")}`
-                : "not in DCS or installed mods") +
-          (r.availability !== "mod" && r.mods.length
-            ? `; also installed mod: ${r.mods.map((m) => `${m.type} (${m.mod})`).join(", ")}`
-            : "");
-        return render(
-          a.response_format,
-          () =>
-            [
-              `# ${inv.country}: real-world inventory vs DCS (Wikipedia snapshot ${inv.generated})`,
-              ...kinds.flatMap((kind) => [
-                "",
-                `## ${kind}${inv.pages[kind] ? ` — from "${inv.pages[kind]}"` : " — no Wikipedia list found"}`,
-                ...rows.filter((r) => r.kind === kind).map((r) => `- ${r.name}: ${label(r)}`),
-              ]),
-            ].join("\n"),
-          {
-            country: inv.country,
-            generated: inv.generated,
-            pages: inv.pages as Record<string, string>,
-            offeredCounts: inv.offeredCounts,
-            rows: rows as unknown as Record<string, unknown>[],
-          },
-        );
-      } catch (err) {
-        return errorResult(err);
       }
+      const label = (r: InventoryRow) =>
+        (r.availability === "dcs-for-country"
+          ? `DCS: ${r.dcsForCountry.map((t) => (r.exact.includes(t) ? t : `${t} (family)`)).join(", ")}`
+          : r.availability === "dcs-other-country"
+            ? `DCS (not offered to ${inv.country}): ${r.dcs.join(", ")}`
+            : r.availability === "mod"
+              ? `installed mod: ${r.mods.map((m) => `${m.type} (${m.mod})`).join(", ")}`
+              : "not in DCS or installed mods") +
+        (r.availability !== "mod" && r.mods.length
+          ? `; also installed mod: ${r.mods.map((m) => `${m.type} (${m.mod})`).join(", ")}`
+          : "");
+      return render(
+        a.response_format,
+        () =>
+          [
+            `# ${inv.country}: real-world inventory vs DCS (Wikipedia snapshot ${inv.generated})`,
+            ...kinds.flatMap((kind) => [
+              "",
+              `## ${kind}${inv.pages[kind] ? ` — from "${inv.pages[kind]}"` : " — no Wikipedia list found"}`,
+              ...rows.filter((r) => r.kind === kind).map((r) => `- ${r.name}: ${label(r)}`),
+            ]),
+          ].join("\n"),
+        {
+          country: inv.country,
+          generated: inv.generated,
+          pages: inv.pages as Record<string, string>,
+          offeredCounts: inv.offeredCounts,
+          rows: rows as unknown as Record<string, unknown>[],
+        },
+      );
     },
   );
 
@@ -402,6 +364,7 @@ export function registerReferenceTools(server: McpServer): void {
     {
       title: "List unit mods on this machine",
       description:
+        "List the unit mods on this machine, and whether DCS will load them. " +
         "Unit mods on this machine, in two kinds. DEPLOYED mods live in Saved Games/DCS*/Mods/{aircraft,tech} " +
         "or the install's Mods (set DCS_INSTALL_DIR if DCS is not under Program Files/Eagle Dynamics): DCS " +
         "loads them, so their types spawn. AVAILABLE mods were found in a mod-manager repository beside the " +
@@ -430,37 +393,33 @@ export function registerReferenceTools(server: McpServer): void {
       annotations: readOnly,
     },
     async (a) => {
-      try {
-        const roots = modRoots();
-        const repositories = modRepositoryRoots();
-        const all = installedMods(a.refresh);
-        const mods = a.deployedOnly ? all.filter((m) => m.deployed) : all;
-        const counts = {
-          mods: mods.length,
-          deployed: all.filter((m) => m.deployed).length,
-          available: all.filter((m) => !m.deployed).length,
-          units: mods.reduce((n, m) => n + m.units.length, 0),
-          deployedUnits: all.filter((m) => m.deployed).reduce((n, m) => n + m.units.length, 0),
-        };
-        return render(
-          a.response_format,
-          () =>
-            roots.length === 0 && repositories.length === 0
-              ? "No DCS Saved Games or install folder found on this machine (set DCS_SAVED_GAMES / DCS_INSTALL_DIR)."
-              : mods.length === 0
-                ? `No unit mods found under:\n${[...roots, ...repositories].map((r) => `- ${r}`).join("\n")}`
-                : mods
-                    .map(
-                      (m) =>
-                        `- **${m.id}** (${m.kind}, ${m.deployed ? "deployed" : "available only, not loaded by DCS"}): ` +
-                        m.units.map((u) => `\`${u.type}\` (${u.category})`).join(", "),
-                    )
-                    .join("\n"),
-          { roots, repositories, counts, mods: mods as unknown as Record<string, unknown>[] },
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const roots = modRoots();
+      const repositories = modRepositoryRoots();
+      const all = installedMods(a.refresh);
+      const mods = a.deployedOnly ? all.filter((m) => m.deployed) : all;
+      const counts = {
+        mods: mods.length,
+        deployed: all.filter((m) => m.deployed).length,
+        available: all.filter((m) => !m.deployed).length,
+        units: mods.reduce((n, m) => n + m.units.length, 0),
+        deployedUnits: all.filter((m) => m.deployed).reduce((n, m) => n + m.units.length, 0),
+      };
+      return render(
+        a.response_format,
+        () =>
+          roots.length === 0 && repositories.length === 0
+            ? "No DCS Saved Games or install folder found on this machine (set DCS_SAVED_GAMES / DCS_INSTALL_DIR)."
+            : mods.length === 0
+              ? `No unit mods found under:\n${[...roots, ...repositories].map((r) => `- ${r}`).join("\n")}`
+              : mods
+                  .map(
+                    (m) =>
+                      `- **${m.id}** (${m.kind}, ${m.deployed ? "deployed" : "available only, not loaded by DCS"}): ` +
+                      m.units.map((u) => `\`${u.type}\` (${u.category})`).join(", "),
+                  )
+                  .join("\n"),
+        { roots, repositories, counts, mods: mods as unknown as Record<string, unknown>[] },
+      );
     },
   );
 }

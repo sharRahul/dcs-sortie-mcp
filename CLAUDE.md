@@ -1182,7 +1182,7 @@ with tests. The rules they leave behind:
 - `scripts/dev/sweep-base-dressing.ts`: statics/vehicles within 3 km of bundled airfields across ~3000 ME-saved missions,
   with distance to the nearest slot. `AIRFIELD_SUPPORT_KITS` (dressing.ts) takes the most-used types within 120 m of slots;
   offsets behind the tail are OUR convention. `populateAirfield` adds the kit by default (`support`) behind STATIC aircraft only.
-  LIVE (2026-11-21, `scripts/dev/build-ramp-check-mission.mjs`, AI only, no pilot): a parked FLIGHT is written with heading 0 and
+  LIVE (2026-11-21, `build-ramp-check-mission.mjs`, since removed, AI only, no pilot): a parked FLIGHT is written with heading 0 and
   DCS turns it to the slot's own direction at spawn (Kutaisi: 2.867 rad); a kit placed 'behind' it from the file heading sat
   11-22 m in FRONT and all four Kutaisi AI jets never moved in 10 min, while Senaki's (kit behind by luck) all took off with
   zero HIT/CRASH. So flight ramp kits were removed: slot orientation is not in the data. Same run: 0 of 58 kit/parked objects
@@ -1239,6 +1239,11 @@ with tests. The rules they leave behind:
   arguments (`OUTLINED`) are listed as outlines pointing at `dcs_tool_catalogue guide=schema topic=<tool.argument>`.
   Every argument needs a description: `.describe()` or `src/tools/param-docs.ts`. tests/published-schema.test.ts
   enforces that, and a size budget for tools/list (it was 646k characters, now about 355k).
+- Tool handlers just throw. `captureCatalogue` (catalogue.ts) turns any error into the `isError` result, so do not add
+  a try/catch to a handler unless it adds information to the message.
+- The first sentence of a tool description is written for PEOPLE (plain words, one sentence); details for the model
+  follow it. It feeds `docs/user/tools.md` and the extension page's tool list (`scripts/build/tool-list.mjs`). After
+  changing one run `npm run docs:tools`; tests/tool-descriptions.test.ts checks both.
 - `src/tools/format.ts` never cuts JSON mid-value: it drops whole list entries and adds `_shortened`. Prefer
   limit/offset/nextOffset for a list that can outgrow CHARACTER_LIMIT.
 - `src/tools/search.ts` ranks catalogue queries; add a phrase to REQUESTS in tests/evals.test.ts when one misses.

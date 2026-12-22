@@ -7,14 +7,14 @@ import { requireSession, refresh } from "../miz/sessions.js";
 import { findGroup } from "../miz/authoring.js";
 import { moveGroup } from "../miz/editing.js";
 import { luaArray } from "../miz/lua.js";
-import { buildResult, errorResult } from "./format.js";
+import { buildResult } from "./format.js";
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
 export function registerTerrainPlacementTools(server: McpServer) {
   server.registerTool(
     "dcs_miz_move_ground_on_terrain",
     {
       description:
-        "Move an existing vehicle group (including a SAM battery) to the first caller-provided candidate where EVERY unit footprint passes sampled land/slope checks. Preserves formation offsets and translates the first waypoint via moveGroup. Offline sourced grid or live DCS required, matching mission theatre. No flat fallback; no mutation if unavailable or unsuitable. Unknown surface is refused. Advisory geometry, no guarantee against trees/buildings or of weapon effectiveness. Maximum 8192 samples across all candidates.",
+        "Move a vehicle group or SAM site to the first of your candidate positions where every unit's footprint passes the sampled land and slope checks. Preserves formation offsets and translates the first waypoint via moveGroup. Offline sourced grid or live DCS required, matching mission theatre. No flat fallback; no mutation if unavailable or unsuitable. Unknown surface is refused. Advisory geometry, no guarantee against trees/buildings or of weapon effectiveness. Maximum 8192 samples across all candidates.",
       inputSchema: z
         .object({
           sessionId: z.string().min(1),
@@ -85,7 +85,7 @@ export function registerTerrainPlacementTools(server: McpServer) {
           const data = { available: false, moved: false, reason: e.message };
           return buildResult(JSON.stringify(data), data);
         }
-        return errorResult(e);
+        throw e;
       }
     },
   );

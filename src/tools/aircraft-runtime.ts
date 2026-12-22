@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { bridgeRequest } from "../bridge/client.js";
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
-import { buildResult, errorResult } from "./format.js";
+import { buildResult } from "./format.js";
 
 const name = z.string().min(1).max(200);
 const point = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
@@ -56,12 +56,8 @@ const write = { readOnlyHint: false, destructiveHint: false, openWorldHint: true
 const outputSchema = z.object({ aircraft: z.unknown() });
 type Connection = { host: string; port: number };
 async function call({ host, port, ...args }: Connection & Record<string, unknown>) {
-  try {
-    const aircraft = await bridgeRequest({ cmd: "aircraft_ai", args }, { host, port });
-    return buildResult(JSON.stringify(aircraft, null, 2), { aircraft });
-  } catch (err) {
-    return errorResult(err);
-  }
+  const aircraft = await bridgeRequest({ cmd: "aircraft_ai", args }, { host, port });
+  return buildResult(JSON.stringify(aircraft, null, 2), { aircraft });
 }
 
 export function registerAircraftRuntimeTools(server: McpServer) {
@@ -70,7 +66,7 @@ export function registerAircraftRuntimeTools(server: McpServer) {
     {
       title: "Inspect aircraft contacts and history",
       description:
-        "Query group-controller detections using selected DCS detection methods. Empty methods means any method, not independent per-sensor attribution. Keeps bounded mission-local history per group/method selection (100 observers, 1000 contacts each; max 200 queried contacts per request). Missing fields remain unknown. Never reads target world position/velocity/coalition/name. Contact IDs are diagnostic correlation handles. This exposes DCS controller knowledge, not individual crew perception. Requires updated hook. clearHistory only clears this query selection.",
+        "Ask what an AI group has detected in the running mission, by radar, visual or other sensors. Empty methods means any method, not independent per-sensor attribution. Keeps bounded mission-local history per group/method selection (100 observers, 1000 contacts each; max 200 queried contacts per request). Missing fields remain unknown. Never reads target world position/velocity/coalition/name. Contact IDs are diagnostic correlation handles. This exposes DCS controller knowledge, not individual crew perception. Requires updated hook. clearHistory only clears this query selection.",
       inputSchema: z
         .object({
           group: name,
@@ -94,6 +90,7 @@ export function registerAircraftRuntimeTools(server: McpServer) {
     {
       title: "Inspect authored aircraft options and bridge writes",
       description:
+        "Show how an AI flight in the running mission is set to behave. " +
         "Read main-task metadata, authored waypoint options, recorded bridge option writes and hasTask. DCS has no documented current-option/full-task-queue getter: authored options may not have executed and other scripts can override bridge writes. Does not claim these are current engine settings.",
       inputSchema: z.object({ group: name, ...connection }).strict(),
       outputSchema,
@@ -107,7 +104,7 @@ export function registerAircraftRuntimeTools(server: McpServer) {
     {
       title: "Set a supported live aircraft option",
       description:
-        "Set native DCS ROE (0–4), threat reaction (0–5), radar use (0–3) or supported fixed-wing formation and record the request for inspection. Acceptance does not prove flight behavior; aircraft capabilities and other scripts still apply. Reaction 5 is Horizontal AAA Fire Evade. No automatic role/country presets.",
+        "Change how an AI flight behaves in the running mission: rules of engagement (0–4), reaction to threats (0–5), radar use (0–3) or formation. The request is recorded for inspection. Acceptance does not prove flight behavior; aircraft capabilities and other scripts still apply. Reaction 5 is Horizontal AAA Fire Evade. No automatic role/country presets.",
       inputSchema: z
         .object({
           group: name,
@@ -134,6 +131,7 @@ export function registerAircraftRuntimeTools(server: McpServer) {
     {
       title: "Control native aircraft task lifecycle",
       description:
+        "Give an AI flight in the running mission a new task, or pause and resume its current one. " +
         "Validated controller set/push/pop/reset/inspect, plus suspend/resume using a caller-specified temporary Orbit. set/reset clear native queued tasking. suspend pushes a ControlledTask with a private stop flag; resume releases it without popping unrelated tasks. No setOnOff for aircraft, no task-queue snapshot/restore, and no arbitrary scripts/tasks. Supported tasks: Orbit, AWACS/Tanker matching authored main task, or 2–50 point Mission route (BARO metres, m/s, optional final airfield landing). Route geometry, safe altitudes, aircraft performance and service execution need DCS verification. Mutations report requested, not observed execution.",
       inputSchema: z
         .object({
@@ -161,6 +159,7 @@ export function registerAircraftRuntimeTools(server: McpServer) {
     {
       title: "Register support-flight and transport monitoring",
       description:
+        "Start tracking a support flight such as a tanker, AWACS or transport in the running mission. " +
         "Explicitly begin bounded mission-local monitoring (max 50 flights). Installs a landing/takeoff/loss event listener once; does not change tasks. Supply station/recovery areas and optional mission flags (true means value 1). Transport pickup/drop areas identify arrival; optional troops track initially registered survivors at destination. loadedFlag/unloadedFlag are scenario assertions, not independent cargo proof. Re-registering resets this monitor. Events before registration are unavailable. AWACS/tanker role must match authored main task.",
       inputSchema: z
         .object({
@@ -196,12 +195,12 @@ export function registerAircraftRuntimeTools(server: McpServer) {
     [
       "dcs_support_flight_inspect",
       "monitor_inspect",
-      "Read registered support-flight state: planned/active/on_station/returning/landed/failed/unknown with evidence and per-unit observer telemetry. Station geometry does not prove AWACS/tanker service. Returning requires configured mission flag. Landing requires a post-registration event and surviving aircraft on ground in the recovery area. No service availability is inferred.",
+      "Check on tracked support flights in the running mission. Each is planned/active/on_station/returning/landed/failed/unknown, with evidence and per-unit observer telemetry. Station geometry does not prove AWACS/tanker service. Returning requires configured mission flag. Landing requires a post-registration event and surviving aircraft on ground in the recovery area. No service availability is inferred.",
     ],
     [
       "dcs_transport_verify",
       "transport",
-      "Inspect a registered transport: pickup/drop arrival, scenario-reported loading, live troops observed at destination, and landing-confirmed recovery. DCS exposes no documented passenger manifest getter. Missing troops never prove loading; destination presence does not establish which aircraft carried them. Ground/troop snapshots are observer data, not pilot knowledge.",
+      "Check whether a tracked transport has done its job in the running mission. Reports pickup/drop arrival, scenario-reported loading, live troops observed at destination, and landing-confirmed recovery. DCS exposes no documented passenger manifest getter. Missing troops never prove loading; destination presence does not establish which aircraft carried them. Ground/troop snapshots are observer data, not pilot knowledge.",
     ],
   ] as const) {
     server.registerTool(
@@ -221,7 +220,7 @@ export function registerAircraftRuntimeTools(server: McpServer) {
     {
       title: "Remove support-flight monitoring",
       description:
-        "Remove a named mission-local monitor and free its slot. Does not change flight tasking. Shared event history remains bounded to 500 events until mission reset.",
+        "Stop tracking a support flight and free its slot (at most 50 are tracked). The aircraft itself keeps flying and its tasks do not change. The shared event history (at most 500 events) is kept until the mission restarts. Needs the live hook and a running mission.",
       inputSchema: z.object({ name, ...connection }).strict(),
       outputSchema,
       annotations: write,

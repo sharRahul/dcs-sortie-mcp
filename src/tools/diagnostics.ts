@@ -12,7 +12,7 @@ import { z } from "zod";
 import { bridgeRequest } from "../bridge/client.js";
 import { defaultLogPath, logFreshness, readLogProblems, type LogProblem } from "../dcs/log.js";
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
-import { buildResult, errorResult } from "./format.js";
+import { buildResult } from "./format.js";
 import { findSavedGamesDirs, installHook } from "../dcs/install.js";
 
 const hostField = z.string().default(BRIDGE_DEFAULT_HOST).describe("Bridge host");
@@ -50,15 +50,10 @@ export function registerDiagnosticTools(server: McpServer): void {
     {
       title: "DCS status",
       description:
-        "One call that answers 'is DCS up, is the bridge reachable, and has anything gone wrong'. " +
-        "Never fails just because DCS is closed — it falls back to the log.\n\n" +
-        "The live bridge needs DCS running with runtime/dcs/Hooks/dcs-mcp-hook.lua installed. " +
-        "`phase` tells you what DCS is doing (menu / loading / loaded / running) and `missionEnv` " +
-        "whether the mission scripting environment is reachable — the unit/spawn/message tools need " +
-        "a mission actually running.\n\n" +
+        "Check in one call whether DCS is running, whether the live link works, and whether anything has gone wrong. Never fails just because DCS is closed — it falls back to the log.\n\n" +
+        "The live bridge needs DCS running with runtime/dcs/Hooks/dcs-mcp-hook.lua installed. `phase` tells you what DCS is doing (menu / loading / loaded / running) and `missionEnv` whether the mission scripting environment is reachable — the unit/spawn/message tools need a mission actually running.\n\n" +
         "Args: host?, port?, logPath?, problemLimit?\n\n" +
-        "Returns JSON: { bridge: { reachable, phase?, mission?, missionEnv?, error? }, " +
-        "log: { exists, modified, ageSeconds, sessionStarted, totalProblems }, problems: [...] }.",
+        "Returns JSON: { bridge: { reachable, phase?, mission?, missionEnv?, error? }, log: { exists, modified, ageSeconds, sessionStarted, totalProblems }, problems: [...] }.",
       inputSchema: z
         .object({
           host: hostField,
@@ -91,56 +86,52 @@ export function registerDiagnosticTools(server: McpServer): void {
       annotations: readOnly,
     },
     async ({ host, port, logPath, problemLimit }) => {
+      // Bridge first, but a failure here is information, not an error: DCS may
+      // simply not be running.
+      const bridge: Record<string, unknown> = { reachable: false };
       try {
-        // Bridge first, but a failure here is information, not an error: DCS may
-        // simply not be running.
-        const bridge: Record<string, unknown> = { reachable: false };
+        // `status` is newer than the hook's original command set; fall back to
+        // `ping` so an older installed hook still reports as reachable.
+        let data: any;
         try {
-          // `status` is newer than the hook's original command set; fall back to
-          // `ping` so an older installed hook still reports as reachable.
-          let data: any;
-          try {
-            data = await bridgeRequest({ cmd: "status" }, { host, port });
-          } catch {
-            await bridgeRequest({ cmd: "ping" }, { host, port });
-            data = { listening: true };
-          }
-          Object.assign(bridge, { reachable: true }, data ?? {});
-        } catch (err) {
-          bridge.error = err instanceof Error ? err.message : String(err);
+          data = await bridgeRequest({ cmd: "status" }, { host, port });
+        } catch {
+          await bridgeRequest({ cmd: "ping" }, { host, port });
+          data = { listening: true };
         }
-
-        const freshness = await logFreshness(logPath);
-        const log: Record<string, unknown> = {
-          exists: freshness.exists,
-          path: logPath ?? defaultLogPath(),
-          modified: freshness.modified,
-          ageSeconds: freshness.ageSeconds,
-        };
-
-        let problems: LogProblem[] = [];
-        if (freshness.exists) {
-          const read = await readLogProblems({ logPath, limit: problemLimit });
-          log.sessionStarted = read.sessionStarted;
-          log.totalProblems = read.totalProblems;
-          log.lines = read.lines;
-          problems = read.problems;
-        }
-
-        const bridgeLine = bridge.reachable
-          ? `Bridge: connected (phase=${bridge.phase ?? "unknown"}, missionEnv=${bridge.missionEnv ?? "unknown"})`
-          : `Bridge: NOT reachable at ${host}:${port} — ${bridge.error}`;
-        const logLine = freshness.exists
-          ? `Log: ${log.path} (written ${freshness.ageSeconds}s ago, ${log.totalProblems} problem(s))`
-          : `Log: not found at ${log.path}`;
-
-        return buildResult(
-          `${bridgeLine}\n${logLine}\n\n## Recent problems\n${renderProblems(problems)}`,
-          { bridge, log, problems }
-        );
+        Object.assign(bridge, { reachable: true }, data ?? {});
       } catch (err) {
-        return errorResult(err);
+        bridge.error = err instanceof Error ? err.message : String(err);
       }
+
+      const freshness = await logFreshness(logPath);
+      const log: Record<string, unknown> = {
+        exists: freshness.exists,
+        path: logPath ?? defaultLogPath(),
+        modified: freshness.modified,
+        ageSeconds: freshness.ageSeconds,
+      };
+
+      let problems: LogProblem[] = [];
+      if (freshness.exists) {
+        const read = await readLogProblems({ logPath, limit: problemLimit });
+        log.sessionStarted = read.sessionStarted;
+        log.totalProblems = read.totalProblems;
+        log.lines = read.lines;
+        problems = read.problems;
+      }
+
+      const bridgeLine = bridge.reachable
+        ? `Bridge: connected (phase=${bridge.phase ?? "unknown"}, missionEnv=${bridge.missionEnv ?? "unknown"})`
+        : `Bridge: NOT reachable at ${host}:${port} — ${bridge.error}`;
+      const logLine = freshness.exists
+        ? `Log: ${log.path} (written ${freshness.ageSeconds}s ago, ${log.totalProblems} problem(s))`
+        : `Log: not found at ${log.path}`;
+
+      return buildResult(
+        `${bridgeLine}\n${logLine}\n\n## Recent problems\n${renderProblems(problems)}`,
+        { bridge, log, problems }
+      );
     }
   );
 
@@ -149,12 +140,8 @@ export function registerDiagnosticTools(server: McpServer): void {
     {
       title: "Read DCS log errors",
       description:
-        "Read errors and Lua failures out of dcs.log. This is the channel that catches a generated " +
-        ".miz the Mission Editor cannot open, or a mission script that fails on load — neither of " +
-        "which the live bridge can see.\n\n" +
-        "Routine startup noise (skipped plugins, missing optional units) is filtered out. Stack " +
-        "tracebacks are attached to the entry they belong to, and `blames` lists the Lua files named " +
-        "in them.\n\n" +
+        "Read the errors and script failures from DCS's log file, even with DCS closed. This is the channel that catches a generated .miz the Mission Editor cannot open, or a mission script that fails on load — neither of which the live bridge can see.\n\n" +
+        "Routine startup noise (skipped plugins, missing optional units) is filtered out. Stack tracebacks are attached to the entry they belong to, and `blames` lists the Lua files named in them.\n\n" +
         "Pass `sinceLine` from a previous call's `lines` to see only what is new.\n\n" +
         "Args: logPath?, since? ('YYYY-MM-DD HH:MM:SS.mmm'), sinceLine?, limit?\n\n" +
         "Returns JSON: { logPath, modified, lines, sessionStarted, totalProblems, problems: [...] }.",
@@ -180,18 +167,14 @@ export function registerDiagnosticTools(server: McpServer): void {
       annotations: readOnly,
     },
     async ({ logPath, since, sinceLine, limit }) => {
-      try {
-        const result = await readLogProblems({ logPath, since, sinceLine, limit });
-        return buildResult(
-          `# DCS log problems (${result.totalProblems} total, showing ${result.problems.length})\n\n` +
-            `Log: ${result.logPath}\nSession opened: ${result.sessionStarted ?? "unknown"}\n` +
-            `File is ${result.lines} lines — pass sinceLine=${result.lines} next time for only new entries.\n\n` +
-            renderProblems(result.problems),
-          result as unknown as Record<string, unknown>
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const result = await readLogProblems({ logPath, since, sinceLine, limit });
+      return buildResult(
+        `# DCS log problems (${result.totalProblems} total, showing ${result.problems.length})\n\n` +
+          `Log: ${result.logPath}\nSession opened: ${result.sessionStarted ?? "unknown"}\n` +
+          `File is ${result.lines} lines — pass sinceLine=${result.lines} next time for only new entries.\n\n` +
+          renderProblems(result.problems),
+        result as unknown as Record<string, unknown>
+      );
     }
   );
 
@@ -200,16 +183,10 @@ export function registerDiagnosticTools(server: McpServer): void {
     {
       title: "Install live hook",
       description:
-        "Install the live-control hook (runtime/dcs/Hooks/dcs-mcp-hook.lua) into a DCS Saved Games " +
-        "profile, creating Scripts/Hooks if needed. Optionally also copies the in-mission telemetry " +
-        "script to Scripts/ so dcs_miz_load_scripts can embed it.\n\n" +
-        "With no savedGames it lists the candidate profiles (Saved Games/DCS, DCS.openbeta, DCS.server, " +
-        "or $DCS_SAVED_GAMES) and installs only when exactly one exists. A target that differs from the " +
-        "bundled copy (an older release, or local edits like ALLOW_EXEC) is left alone unless " +
-        "overwrite=true; a replaced file is kept as a .bak. DCS must be restarted afterwards.\n\n" +
+        "Install the small script that lets this server talk to a running DCS, into your DCS Saved Games folder. Optionally also copies the in-mission telemetry script to Scripts/ so dcs_miz_load_scripts can embed it.\n\n" +
+        "With no savedGames it lists the candidate profiles (Saved Games/DCS, DCS.openbeta, DCS.server, or $DCS_SAVED_GAMES) and installs only when exactly one exists. A target that differs from the bundled copy (an older release, or local edits like ALLOW_EXEC) is left alone unless overwrite=true; a replaced file is kept as a .bak. DCS must be restarted afterwards.\n\n" +
         "Args: savedGames?, telemetry? (default false), overwrite? (default false), dryRun? (default false)\n\n" +
-        "Returns JSON: { candidates, result?: { savedGames, files: [{ file, target, status, backup? }], " +
-        "restartRequired, notes } }.",
+        "Returns JSON: { candidates, result?: { savedGames, files: [{ file, target, status, backup? }], restartRequired, notes } }.",
       inputSchema: z
         .object({
           savedGames: z
@@ -237,32 +214,28 @@ export function registerDiagnosticTools(server: McpServer): void {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     async ({ savedGames, telemetry, overwrite, dryRun }) => {
-      try {
-        const candidates = findSavedGamesDirs();
-        let target = savedGames;
-        if (!target) {
-          if (candidates.length !== 1) {
-            const listing = candidates.map((c) => `- ${c.path}${c.looksLikeDcs ? "" : " (no Config/Logs)"}`);
-            return buildResult(
-              candidates.length === 0
-                ? "No DCS Saved Games folder found. Pass savedGames explicitly (or set DCS_SAVED_GAMES)."
-                : `Several DCS profiles found; pass savedGames to choose one:\n${listing.join("\n")}`,
-              { candidates }
-            );
-          }
-          target = candidates[0].path;
+      const candidates = findSavedGamesDirs();
+      let target = savedGames;
+      if (!target) {
+        if (candidates.length !== 1) {
+          const listing = candidates.map((c) => `- ${c.path}${c.looksLikeDcs ? "" : " (no Config/Logs)"}`);
+          return buildResult(
+            candidates.length === 0
+              ? "No DCS Saved Games folder found. Pass savedGames explicitly (or set DCS_SAVED_GAMES)."
+              : `Several DCS profiles found; pass savedGames to choose one:\n${listing.join("\n")}`,
+            { candidates }
+          );
         }
-        const result = await installHook({ savedGames: target, telemetry, overwrite, dryRun });
-        const lines = result.files.map(
-          (f) => `- ${f.file}: ${f.status} → ${f.target}${f.backup ? ` (previous kept at ${f.backup})` : ""}`
-        );
-        return buildResult([`# Hook install (${result.savedGames})`, ...lines, "", ...result.notes].join("\n"), {
-          candidates,
-          result: result as unknown as Record<string, unknown>,
-        } as Record<string, unknown>);
-      } catch (err) {
-        return errorResult(err);
+        target = candidates[0].path;
       }
+      const result = await installHook({ savedGames: target, telemetry, overwrite, dryRun });
+      const lines = result.files.map(
+        (f) => `- ${f.file}: ${f.status} → ${f.target}${f.backup ? ` (previous kept at ${f.backup})` : ""}`
+      );
+      return buildResult([`# Hook install (${result.savedGames})`, ...lines, "", ...result.notes].join("\n"), {
+        candidates,
+        result: result as unknown as Record<string, unknown>,
+      } as Record<string, unknown>);
     }
   );
 }

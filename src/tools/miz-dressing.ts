@@ -18,7 +18,7 @@ import {
 } from "../miz/dressing.js";
 import { addGroundGroup, addTriggerZone } from "../miz/authoring.js";
 import { countryOffers } from "../data/reference.js";
-import { buildResult, errorResult, render, responseFormatField } from "./format.js";
+import { buildResult, render, responseFormatField } from "./format.js";
 import { positionFields, resolvePosition } from "./position.js";
 import { addRectanglePerimeter, perimeterSpecSchema } from "../miz/perimeter.js";
 
@@ -42,6 +42,7 @@ export function registerMizDressingTools(server: McpServer): void {
     {
       title: "Add FARP / helipad",
       description:
+        "Add a helicopter base (FARP) or a single helipad. " +
         "Add a FARP (4 pads), single helipad or invisible FARP as a heliport static with its ATC frequency. " +
         "Helicopters (and VTOL jets) can then start from it: dcs_miz_add_aircraft_group with " +
         "start { kind: 'farp_cold'|'farp_hot', farp: <name> }.\n\n" +
@@ -78,33 +79,29 @@ export function registerMizDressingTools(server: McpServer): void {
       annotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        const r = addFarp(s.mission, {
-          side: a.side,
-          country: a.country,
-          countryId: a.countryId,
-          name: a.name,
-          ...pos,
-          heading: a.heading,
-          kind: a.kind,
-          type: a.type,
-          frequencyMHz: a.frequencyMHz,
-          modulation: a.modulation,
-          callsignId: a.callsignId,
-          support: a.support,
-        });
-        touched(s);
-        return buildResult(
-          `Added ${a.type ?? a.kind} '${a.name}'` +
-            (a.support ? ` with ${r.statics.length} support statics${r.supportGroup ? ` and group '${r.supportGroup}'` : ""}` : "") +
-            ".",
-          { ...r },
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      const r = addFarp(s.mission, {
+        side: a.side,
+        country: a.country,
+        countryId: a.countryId,
+        name: a.name,
+        ...pos,
+        heading: a.heading,
+        kind: a.kind,
+        type: a.type,
+        frequencyMHz: a.frequencyMHz,
+        modulation: a.modulation,
+        callsignId: a.callsignId,
+        support: a.support,
+      });
+      touched(s);
+      return buildResult(
+        `Added ${a.type ?? a.kind} '${a.name}'` +
+          (a.support ? ` with ${r.statics.length} support statics${r.supportGroup ? ` and group '${r.supportGroup}'` : ""}` : "") +
+          ".",
+        { ...r },
+      );
     },
   );
 
@@ -113,6 +110,7 @@ export function registerMizDressingTools(server: McpServer): void {
     {
       title: "Park statics on an airfield",
       description:
+        "Fill some of an airfield's parking with parked aircraft and vehicles, so it looks in use or gives a strike something to hit. " +
         "Fill an airfield's free parking slots with static objects — parked aircraft, vehicles or equipment — " +
         "so it looks operational or gives a strike something to hit (dead=true parks wrecks). Slot positions " +
         "come from DCS's own airfield data; aircraft go only on slots they fit. Slots used by flights in this " +
@@ -158,20 +156,16 @@ export function registerMizDressingTools(server: McpServer): void {
       annotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const { sessionId: _s, ...args } = a;
-        const r = populateAirfield(s.mission, args);
-        touched(s);
-        const short = r.capped
-          ? ` Capped at ${r.capped.placed} of ${r.capped.requested}: maxOccupancy ${r.capped.maxOccupancy} of the aircraft slots.`
-          : a.count !== undefined && r.placed.length < a.count
-            ? ` Only ${r.placed.length} of ${a.count} fit — no more suitable free slots.`
-            : "";
-        return buildResult(`Parked ${r.placed.length} static(s) at ${r.airfield}.${short}`, { ...r });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const { sessionId: _s, ...args } = a;
+      const r = populateAirfield(s.mission, args);
+      touched(s);
+      const short = r.capped
+        ? ` Capped at ${r.capped.placed} of ${r.capped.requested}: maxOccupancy ${r.capped.maxOccupancy} of the aircraft slots.`
+        : a.count !== undefined && r.placed.length < a.count
+          ? ` Only ${r.placed.length} of ${a.count} fit — no more suitable free slots.`
+          : "";
+      return buildResult(`Parked ${r.placed.length} static(s) at ${r.airfield}.${short}`, { ...r });
     },
   );
 
@@ -180,6 +174,7 @@ export function registerMizDressingTools(server: McpServer): void {
     {
       title: "Add static target area",
       description:
+        "Build a ready-made ground target or base area from buildings and equipment. " +
         "Build a ground-target area from static objects: " +
         TARGET_TEMPLATES.map((t) => `'${t.id}' (${t.description})`).join("; ") +
         ". Legacy sets use a centred grid; staging/base presets use a designed footprint with a central access lane. Both rotate to the heading; each object is its own " +
@@ -212,32 +207,28 @@ export function registerMizDressingTools(server: McpServer): void {
       annotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        const copy = structuredClone(s.mission);
-        const r = addTargetArea(copy, {
-          side: a.side,
-          country: a.country,
-          countryId: a.countryId,
-          name: a.name,
-          ...pos,
-          heading: a.heading,
-          template: a.template,
-          dead: a.dead,
-          perimeter: a.perimeter,
-        });
-        if (a.zone) addTriggerZone(copy, { name: a.name, ...pos, radius: r.radiusMetres });
-        Object.assign(s.mission, copy);
-        touched(s);
-        return buildResult(
-          `Added ${a.template} '${a.name}': ${r.objects.length} objects within ${r.radiusMetres} m` +
-            (a.zone ? `, zone '${a.name}'.` : "."),
-          { ...r, ...(a.zone ? { zone: a.name } : {}) },
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      const copy = structuredClone(s.mission);
+      const r = addTargetArea(copy, {
+        side: a.side,
+        country: a.country,
+        countryId: a.countryId,
+        name: a.name,
+        ...pos,
+        heading: a.heading,
+        template: a.template,
+        dead: a.dead,
+        perimeter: a.perimeter,
+      });
+      if (a.zone) addTriggerZone(copy, { name: a.name, ...pos, radius: r.radiusMetres });
+      Object.assign(s.mission, copy);
+      touched(s);
+      return buildResult(
+        `Added ${a.template} '${a.name}': ${r.objects.length} objects within ${r.radiusMetres} m` +
+          (a.zone ? `, zone '${a.name}'.` : "."),
+        { ...r, ...(a.zone ? { zone: a.name } : {}) },
+      );
     },
   );
 
@@ -246,7 +237,7 @@ export function registerMizDressingTools(server: McpServer): void {
     {
       title: "Add a static scenery perimeter",
       description:
-        "Create a rotated rectangular boundary from Fortifications static objects around a caller-specified area. Entrances have edge/offset/width and returned inside/outside approach points. Width is across the local right axis; depth is along heading (front). Default Twall_x1 segment span 3 m/depth 0.4 m are explicit scene-layout assumptions, not measured model geometry. Other wall/HESCO/sandbag assets need caller-supplied dimensions and modelHeadingOffsetDegrees as appropriate. No objects scale, no physical roads are created, and live terrain/obstacle/AI-path checks remain necessary. Max 1000 objects. The whole edit rolls back on failure.",
+        "Surround an area with a rectangular perimeter of walls, barriers or other fortification objects, at any angle. Entrances have edge/offset/width and returned inside/outside approach points. Width is across the local right axis; depth is along heading (front). Default Twall_x1 segment span 3 m/depth 0.4 m are explicit scene-layout assumptions, not measured model geometry. Other wall/HESCO/sandbag assets need caller-supplied dimensions and modelHeadingOffsetDegrees as appropriate. No objects scale, no physical roads are created, and live terrain/obstacle/AI-path checks remain necessary. Max 1000 objects. The whole edit rolls back on failure.",
       inputSchema: z
         .object({
           sessionId: sessionIdField,
@@ -264,18 +255,14 @@ export function registerMizDressingTools(server: McpServer): void {
       annotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId),
-          pos = resolvePosition(s, a);
-        const { sessionId: _session, x: _x, y: _y, lat: _lat, lon: _lon, ...args } = a;
-        const perimeter = addRectanglePerimeter(s.mission, { ...args, ...pos });
-        touched(s);
-        return buildResult(`Added ${perimeter.objects.length} boundary statics with ${perimeter.entrances.length} entrance(s).`, {
-          perimeter,
-        });
-      } catch (err) {
-        return errorResult(err);
-      }
+      const s = requireSession(a.sessionId),
+        pos = resolvePosition(s, a);
+      const { sessionId: _session, x: _x, y: _y, lat: _lat, lon: _lon, ...args } = a;
+      const perimeter = addRectanglePerimeter(s.mission, { ...args, ...pos });
+      touched(s);
+      return buildResult(`Added ${perimeter.objects.length} boundary statics with ${perimeter.entrances.length} entrance(s).`, {
+        perimeter,
+      });
     },
   );
 
@@ -284,6 +271,7 @@ export function registerMizDressingTools(server: McpServer): void {
     {
       title: "Add naval formation",
       description:
+        "Add a ready-made ship formation, such as a carrier strike group. " +
         "Add a ship formation as one group with each ship on its station relative to the lead: " +
         NAVAL_TEMPLATES.map((t) => `'${t.id}' (${t.description})`).join("; ") +
         ". Stations are a conventional screen (kilometres apart), not copied from an editor mission. Add " +
@@ -342,63 +330,59 @@ export function registerMizDressingTools(server: McpServer): void {
       annotations,
     },
     async (a) => {
-      try {
-        const s = requireSession(a.sessionId);
-        const pos = resolvePosition(s, a);
-        const t = findNavalTemplate(a.template);
-        addGroundGroup(s.mission, "ship", {
+      const s = requireSession(a.sessionId);
+      const pos = resolvePosition(s, a);
+      const t = findNavalTemplate(a.template);
+      addGroundGroup(s.mission, "ship", {
+        side: a.side,
+        country: a.country,
+        countryId: a.countryId,
+        name: a.name,
+        type: t.ships[0].type,
+        count: t.ships.length,
+        composition: t.ships.map((ship) => ({ type: ship.type, count: 1 })),
+        offsets: t.ships.map(({ forward, right }) => ({ forward, right })),
+        ...pos,
+        heading: a.heading,
+        skill: a.skill,
+      });
+      const ships = t.ships.map((ship, i) => ({ name: `${a.name}-${i + 1}`, type: ship.type }));
+      const notOffered = [...new Set(t.ships.map((x) => x.type))].filter((x) => countryOffers(a.country, x) === false);
+      let wing: AirWingResult | undefined;
+      let autoNote: string[] = [];
+      if (a.airWing !== "none") {
+        let squadrons = a.airWing === "auto" ? undefined : a.airWing;
+        if (a.airWing === "auto") {
+          if (!t.airWing?.length) throw new Error(`Template '${t.id}' has no default air wing; pass airWing as a list.`);
+          const auto = autoAirWing(t, a.country);
+          squadrons = auto.squadrons;
+          autoNote = [`Air wing basis: ${auto.basis}.`, ...auto.dropped.map((d) => `Left out ${d.type}: ${d.reason}.`)];
+        }
+        wing = addAirWing(s.mission, {
           side: a.side,
           country: a.country,
           countryId: a.countryId,
-          name: a.name,
-          type: t.ships[0].type,
-          count: t.ships.length,
-          composition: t.ships.map((ship) => ({ type: ship.type, count: 1 })),
-          offsets: t.ships.map(({ forward, right }) => ({ forward, right })),
-          ...pos,
-          heading: a.heading,
-          skill: a.skill,
+          deck: ships[0].name,
+          namePrefix: a.name,
+          squadrons: squadrons ?? [],
+          hot: a.airWingHot,
         });
-        const ships = t.ships.map((ship, i) => ({ name: `${a.name}-${i + 1}`, type: ship.type }));
-        const notOffered = [...new Set(t.ships.map((x) => x.type))].filter((x) => countryOffers(a.country, x) === false);
-        let wing: AirWingResult | undefined;
-        let autoNote: string[] = [];
-        if (a.airWing !== "none") {
-          let squadrons = a.airWing === "auto" ? undefined : a.airWing;
-          if (a.airWing === "auto") {
-            if (!t.airWing?.length) throw new Error(`Template '${t.id}' has no default air wing; pass airWing as a list.`);
-            const auto = autoAirWing(t, a.country);
-            squadrons = auto.squadrons;
-            autoNote = [`Air wing basis: ${auto.basis}.`, ...auto.dropped.map((d) => `Left out ${d.type}: ${d.reason}.`)];
-          }
-          wing = addAirWing(s.mission, {
-            side: a.side,
-            country: a.country,
-            countryId: a.countryId,
-            deck: ships[0].name,
-            namePrefix: a.name,
-            squadrons: squadrons ?? [],
-            hot: a.airWingHot,
-          });
-          wing.notes.unshift(...autoNote);
-        }
-        touched(s);
-        const parts = [`Added naval group '${a.name}' (${ships.length} ships).`];
-        if (notOffered.length) parts.push(`The Mission Editor does not offer ${notOffered.join(", ")} to ${a.country}.`);
-        if (wing) {
-          parts.push(`Air wing on ${ships[0].name}: ${wing.groups.map((g) => `${g.count}× ${g.type}`).join(", ") || "none"}.`);
-          for (const sk of wing.skipped) parts.push(`Skipped ${sk.type}: ${sk.reason}.`);
-          parts.push(...wing.notes);
-        }
-        return buildResult(parts.join(" "), {
-          added: a.name,
-          ships,
-          ...(wing ? { airWing: wing as unknown as Record<string, unknown> } : {}),
-          notOffered,
-        } as Record<string, unknown>);
-      } catch (err) {
-        return errorResult(err);
+        wing.notes.unshift(...autoNote);
       }
+      touched(s);
+      const parts = [`Added naval group '${a.name}' (${ships.length} ships).`];
+      if (notOffered.length) parts.push(`The Mission Editor does not offer ${notOffered.join(", ")} to ${a.country}.`);
+      if (wing) {
+        parts.push(`Air wing on ${ships[0].name}: ${wing.groups.map((g) => `${g.count}× ${g.type}`).join(", ") || "none"}.`);
+        for (const sk of wing.skipped) parts.push(`Skipped ${sk.type}: ${sk.reason}.`);
+        parts.push(...wing.notes);
+      }
+      return buildResult(parts.join(" "), {
+        added: a.name,
+        ships,
+        ...(wing ? { airWing: wing as unknown as Record<string, unknown> } : {}),
+        notOffered,
+      } as Record<string, unknown>);
     },
   );
 
@@ -407,8 +391,8 @@ export function registerMizDressingTools(server: McpServer): void {
     {
       title: "List target and naval templates",
       description:
-        "Static target-area templates (dcs_miz_add_target_area) and naval formations (dcs_miz_add_naval_group), " +
-        "with their contents. SAM sites are in dcs_list_site_templates.\n\nReturns JSON: { targets, naval }.",
+        "List the ready-made ground target areas and ship formations, with their contents, for dcs_miz_add_target_area and dcs_miz_add_naval_group. SAM sites are in dcs_list_site_templates.\n\n" +
+        "Returns JSON: { targets, naval }.",
       inputSchema: z.object({ response_format: responseFormatField }).strict(),
       outputSchema: z.object({ targets: z.array(z.record(z.string(), z.unknown())), naval: z.array(z.record(z.string(), z.unknown())) }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
