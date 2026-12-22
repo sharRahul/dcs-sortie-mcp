@@ -7,7 +7,7 @@
  * Mission Editor refuses to open, or a mission script that errors on load. These
  * tools read both and never fail just because DCS is not up.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { bridgeRequest } from "../bridge/client.js";
 import { defaultLogPath, logFreshness, readLogProblems, type LogProblem } from "../dcs/log.js";

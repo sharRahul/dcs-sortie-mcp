@@ -2,7 +2,7 @@
  * Drawings management, radios, group operations, weather presets, liveries and
  * geometry helpers. All offline: none of this is Mission-Editor or flight verified.
  */
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from 'zod';
 import { clearLayer, ICON_FILES, listDrawings, removeDrawing, STANDARD_LAYERS } from '../miz/drawings.js';
 import { meIcons } from '../data/me-icons.js';

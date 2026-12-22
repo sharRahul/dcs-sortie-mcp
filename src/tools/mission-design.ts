@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from 'zod';
 import { writeFlightAtc } from '../audio/atc-voice.js';
 import { readFile, stat } from 'node:fs/promises';
@@ -11,6 +11,7 @@ import { addGoal, goalSchema } from '../miz/scoring.js';
 import { copySession, commitSession, directMission, directorSchema, checkActionResources } from '../miz/director.js';
 import { addTrigger, replaceTrigger, triggerCapabilities, findGroupOfUnit, type ActionSpec, type ConditionSpec } from '../miz/authoring.js';
 import { conditionSchema, triggerSchema } from '../miz/trigger-schema.js';
+import { CHARACTER_LIMIT } from '../constants.js';
 import { generateCampaign, campaignSchema, generateScenario, scenarioSchema } from '../scenario/engine.js';
 import { refresh, requireSession, closeSession } from '../miz/sessions.js';
 import { buildResult, errorResult } from './format.js';
@@ -84,7 +85,7 @@ export function registerMissionDesignTools(server: McpServer) {
   }, async a => { try { const s = requireSession(a.sessionId); const data = addGoal(s.mission, a.goal); s.dirty = true; refresh(s); return result(data); } catch (e) { return errorResult(e); } });
   server.registerTool('dcs_miz_replace_trigger', {
     description: 'Replace a trigger type, conditions and actions atomically at its stable 1-based index. Compiles both trigrules and trig; does not shift other triggers. Opaque custom runtime data at that index is refused. Resource actions require existing embedded keys.',
-    inputSchema: z.object({ sessionId, index: z.number().int().positive(), trigger: triggerSchema }).strict(), annotations: writes,
+    inputSchema: z.object({ sessionId, index: z.number().int().positive(), trigger: triggerSchema }).strict(), annotations: { ...writes, destructiveHint: true },
   }, async a => { try { const s = requireSession(a.sessionId); checkActionResources(s, a.trigger.actions as ActionSpec[]); replaceTrigger(s.mission, s.dictionary, a.index, { ...a.trigger, actions: a.trigger.actions as ActionSpec[], conditions: a.trigger.conditions as ConditionSpec[] }); s.dirty = true; refresh(s); return result({ index: a.index }); } catch (e) { return errorResult(e); } });
   server.registerTool('dcs_miz_add_counter', {
     description: 'Increment a user-flag counter from real conditions using an existing compiled do_script action and public trigger flag APIs. once increments once, change increments on false-to-true edges. No unsupported increment predicate is invented.',
@@ -97,15 +98,20 @@ export function registerMissionDesignTools(server: McpServer) {
   server.registerTool('dcs_scenario_validate', {
     description: 'Independently validate a structured scenario by fully compiling into a disposable mission: schema, country/type/role/target/start dependencies, triggers, goals, supports and final validator. Returns the normalized spec/report; retains no session. No external AI API. Spec shape: copy a working example from dcs_tool_catalogue guide=scenario topic=<name> (e.g. cas-a10c) and edit it.',
     inputSchema: z.object({ specification: scenarioSchema }).strict(), annotations: read,
-  }, async a => { try { const built = generateScenario(a.specification); closeSession(built.session.id); return result({ valid: true, specification: built.specification, report: built.report }); } catch (e) { return errorResult(e); } });
+    outputSchema: z.looseObject({ valid: z.literal(true), report: z.looseObject({}), specification: z.looseObject({}).describe('Normalized specification with defaults filled in') }),
+  }, async a => { try { const built = generateScenario(a.specification); closeSession(built.session.id); const data = { valid: true, report: built.report, specification: built.specification };
+    // The caller already has the specification: when both do not fit, the text keeps the report whole.
+    return buildResult(JSON.stringify(JSON.stringify(data).length > CHARACTER_LIMIT ? { valid: true, report: built.report } : data), data); } catch (e) { return errorResult(e); } });
   server.registerTool('dcs_scenario_generate', {
     description: 'Deterministically generate an editable mission session from a strict client-supplied specification and optional seed (start from an example: dcs_tool_catalogue guide=scenario topic=<name>). Supports air-to-air, counter-air, SEAD/DEAD, CAS/strike, zone/flag CSAR, convoy escort, naval strike and ship-linked starts. Explicit forces/supports, difficulty AI skills, actual duration limit, victory/failure goals and event-driven director. Embeds specification/report. No subscription; offline only.',
     inputSchema: z.object({ specification: scenarioSchema }).strict(), annotations: writes,
+    outputSchema: z.looseObject({ sessionId: z.string().describe('Use with every dcs_miz_* tool'), report: z.looseObject({}) }),
   }, async a => { try { const built = generateScenario(a.specification, { deferAtc: true }); let atc;
     if (built.atcRequest) { atc = await writeFlightAtc(built.session, built.atcRequest.group, built.atcRequest.atc); built.session.dirty = true; refresh(built.session); }
     return result({ sessionId: built.session.id, report: built.report, ...(atc ? { atc: { briefing: atc.briefing, notes: atc.notes, triggers: atc.triggers } } : {}) }); } catch (e) { return errorResult(e); } });
   server.registerTool('dcs_campaign_generate', {
     description: 'Generate validated mission-stage sessions plus a deterministic, acyclic victory/failure transition manifest. Save each session with save_as. Does not claim to write a DCS .cmp or automatic cross-mission persistence. All stages roll back if any fails.',
     inputSchema: z.object({ campaign: campaignSchema }).strict(), annotations: writes,
+    outputSchema: z.looseObject({ name: z.string(), stages: z.array(z.looseObject({ name: z.string(), sessionId: z.string() })), transitions: z.array(z.looseObject({})) }),
   }, async a => { try { const built = generateCampaign(a.campaign); return result({ name: built.name, stages: built.stages.map(s => ({ name: s.report.name, sessionId: s.session.id, report: s.report })), transitions: built.transitions, limitation: built.limitation }); } catch (e) { return errorResult(e); } });
 }

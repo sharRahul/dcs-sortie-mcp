@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { Client } from "@modelcontextprotocol/client";
 
 test('inspect/edit tools, airbase ownership and imported site templates work over stdio', { timeout: 60000 }, async () => {
   const templates = mkdtempSync(join(tmpdir(), 'dcs-tpl-')), out = mkdtempSync(join(tmpdir(), 'dcs-ie-'));

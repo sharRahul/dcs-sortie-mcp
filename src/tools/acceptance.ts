@@ -1,4 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from "@modelcontextprotocol/server";
 import { missionOutputPath } from '../mission-output.js';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';

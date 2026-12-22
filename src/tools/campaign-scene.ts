@@ -7,7 +7,7 @@
  * user's own missions. Neither has been run by DCS from a file this project
  * wrote, and the tool text says so rather than implying otherwise.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import path from "node:path";
 import {

@@ -1,6 +1,6 @@
 import { addCarrierRecovery, carrierCompatibility, aircraftCoverage, coverageAudit, historicalReport, serviceDateCheck } from '../miz/coverage.js';
 import { aircraftCoverageProfileSchema } from '../data/coverage-profile.js';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from 'zod';
 import { requireSession, refresh } from '../miz/sessions.js';
 import { appendWaypointTask, configureFlight, createFlight, flightConfigSchema, orbitSchema, ROLES, ROLE_TASK, taskSchema } from '../miz/flight.js';
@@ -91,8 +91,8 @@ export function registerAdvancedAuthoringTools(server: McpServer) {
   },async a=>{try{return result(aircraftCoverage(a.type,a.profile));}catch(e){return errorResult(e);}});
   server.registerTool('dcs_authoring_coverage_audit', {
     description:'Audit bundled aircraft evidence presence for fuel, complete dimensions, tasks, pylons, radio presets, country-scoped service-date records and deck geometry. Optional exact type IDs includes unknown/mod types. Presence is not completeness or runtime validation; no installed payload scan.',
-    inputSchema:z.object({types:z.array(z.string().min(1)).min(1).max(1000).optional()}).strict(),annotations:{readOnlyHint:true},
-  },async a=>{try{return result(coverageAudit(a.types));}catch(e){return errorResult(e);}});
+    inputSchema:z.object({types:z.array(z.string().min(1)).min(1).max(1000).optional(),limit:z.number().int().min(1).max(1000).default(100),offset:z.number().int().nonnegative().default(0)}).strict(),annotations:{readOnlyHint:true},
+  },async a=>{try{const audit=coverageAudit(a.types),end=a.offset+a.limit;return result({...audit,rows:audit.rows.slice(a.offset,end),nextOffset:end<audit.rows.length?end:null});}catch(e){return errorResult(e);}});
   server.registerTool('dcs_service_date_check', {
     description:'Check a type against sourced earliest operational year, optionally for a country. Small explicit dataset; unknown types/countries/retirement/configuration dates are not validated.',
     inputSchema:z.object({type:z.string().min(1),year:z.number().int().min(1900).max(2200),country:z.string().min(1).optional()}).strict(),annotations:{readOnlyHint:true},

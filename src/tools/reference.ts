@@ -2,7 +2,7 @@
  * Offline reference tools: unit types, countries, airfields, site templates and
  * coordinate conversion. They need no session and no running DCS.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   countries,
@@ -138,20 +138,23 @@ export function registerReferenceTools(server: McpServer): void {
         "Airfields on a theatre with id, position and parking capacity (aeroplane / helicopter / large / " +
         "shelter slots). Pass airfield to get one airfield's individual parking slots — the names " +
         "dcs_miz_add_aircraft_group accepts in start.parking.\n\n" +
-        "Args: theatre, query? (name filter), airfield? (name or id: list its slots)\n\n" +
-        "Returns JSON: { theatre, count, airfields: [{ id, name, x, y, lat, lon, slots: { total, airplanes, " +
+        "Args: theatre, query? (name filter), airfield? (name or id: list its slots), limit?, offset?\n\n" +
+        "Returns JSON: { theatre, count, nextOffset, airfields: [{ id, name, x, y, lat, lon, slots: { total, airplanes, " +
         "helicopters, large, shelters } }], parking?: [{ name, x, y, airplanes, helicopters, large, shelter, widthMetres }] }.",
       inputSchema: z
         .object({
           theatre: theatreField,
           query: z.string().max(60).optional(),
           airfield: z.union([z.string().min(1), z.number().int()]).optional(),
+          limit: z.number().int().min(1).max(500).default(100),
+          offset: z.number().int().nonnegative().default(0),
           response_format: responseFormatField,
         })
         .strict(),
       outputSchema: z.object({
         theatre: z.string(),
-        count: z.number(),
+        count: z.number().describe("Airfields that match, on every page"),
+        nextOffset: z.number().nullable().optional().describe("offset of the next page; null on the last"),
         airfields: z.array(z.record(z.string(), z.unknown())),
         parking: z.array(z.record(z.string(), z.unknown())).optional(),
       }),
@@ -211,19 +214,22 @@ export function registerReferenceTools(server: McpServer): void {
         }
         const q = a.query?.toLowerCase();
         const list = t.airports.filter((ap) => !q || ap.name.toLowerCase().includes(q)).map(summarize);
+        const page = list.slice(a.offset, a.offset + a.limit);
+        const nextOffset = a.offset + a.limit < list.length ? a.offset + a.limit : null;
         return render(
           a.response_format,
           () =>
             [
               `# Airfields on ${id} (${list.length})`,
               "",
-              ...list.map(
+              ...page.map(
                 (ap) =>
                   `- **${ap.name}** (id ${ap.id}) ${ap.lat}, ${ap.lon} — ${ap.slots.airplanes} aeroplane / ` +
                   `${ap.slots.helicopters} heli slots`
               ),
+              ...(nextOffset === null ? [] : ["", `More: call again with offset=${nextOffset}.`]),
             ].join("\n"),
-          { theatre: id as string, count: list.length, airfields: list }
+          { theatre: id as string, count: list.length, nextOffset, airfields: page }
         );
       } catch (err) {
         return errorResult(err);

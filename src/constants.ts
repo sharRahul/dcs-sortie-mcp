@@ -1,6 +1,6 @@
 /** Shared constants for the DCS MCP server. */
 
-/** Maximum characters returned in a single tool response before truncation. */
+/** Longest text in a single tool response; format.ts shortens lists or lines to fit, never mid-value. */
 export const CHARACTER_LIMIT = 25000;
 
 /** Live-bridge defaults. Matches the bundled runtime/dcs/Export.lua listener. */

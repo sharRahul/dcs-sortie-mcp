@@ -2,7 +2,7 @@
  * Offline `.miz` editing tools: change or remove what is already in a mission,
  * add static objects, set mission-wide options, and list triggers/zones.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { refresh, requireSession, type MissionSession } from "../miz/sessions.js";
 import {

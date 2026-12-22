@@ -1,5 +1,5 @@
 /** Offline `.miz` authoring tools: create, modify, and save missions (copy-on-write). */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { missionOutputPath } from '../mission-output.js';
 import {

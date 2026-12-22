@@ -5,7 +5,8 @@ import {packagePath} from '../paths.js';
  * prompts (ready-made workflows). Clients that never read CLAUDE.md get the
  * same conventions from here.
  */
-import { ResourceTemplate, type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ResourceTemplate } from "@modelcontextprotocol/server";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { CONVENTIONS_GUIDE } from "../guide.js";
 import { countries, theatres, unitTypes, type UnitCategory } from "../data/reference.js";
@@ -120,7 +121,7 @@ export function registerResources(server: McpServer): void {
 export function registerPrompts(server: McpServer): void {
   server.registerPrompt('produce_mission',{
     title:'Produce and verify a mission',description:'Plan, generate, validate, revise and collect revision-specific flight evidence using the built-in mission-production skill.',
-    argsSchema:{projectDir:z.string().describe('New or existing production project directory'),objective:z.string().describe('Mission intent or revision request'),theatre:z.string().optional().describe('Theatre for a new project')},
+    argsSchema:z.object({projectDir:z.string().describe('New or existing production project directory'),objective:z.string().describe('Mission intent or revision request'),theatre:z.string().optional().describe('Theatre for a new project')}),
   },({projectDir,objective,theatre})=>({messages:[{role:'user',content:{type:'text',text:'Use the built-in skill at dcs://skills/mission-production and its contracts at dcs://skills/mission-production/contracts. Project: '+projectDir+'. '+(theatre?'Theatre: '+theatre+'. ':'')+'Request: '+objective+'\nStart by checking whether the project exists, then resume its status or create its plan. Track immutable mission revisions, saved-byte validation and flight evidence for the current revision. Preserve existing simulator work and the current authorization boundaries.'}}]}));
 
   server.registerPrompt(
@@ -128,11 +129,11 @@ export function registerPrompts(server: McpServer): void {
     {
       title: "Build a mission",
       description: "Author a complete mission offline, validate it and save it to a new .miz.",
-      argsSchema: {
-        theatre: z.string().describe("Theatre, e.g. Caucasus, PersianGulf, Syria"),
-        objective: z.string().describe("What the mission is about, e.g. 'SEAD against an SA-6 and SA-2 near Kutaisi'"),
-        outPath: z.string().describe("Where to save the .miz"),
-      },
+      argsSchema: z.object({
+              theatre: z.string().describe("Theatre, e.g. Caucasus, PersianGulf, Syria"),
+              objective: z.string().describe("What the mission is about, e.g. 'SEAD against an SA-6 and SA-2 near Kutaisi'"),
+              outPath: z.string().describe("Where to save the .miz"),
+            }),
     },
     ({ theatre, objective, outPath }) => ({
       messages: [
@@ -164,7 +165,7 @@ export function registerPrompts(server: McpServer): void {
     {
       title: "Diagnose a mission",
       description: "Find out why a mission will not open in the editor, will not load, or misbehaves.",
-      argsSchema: { path: z.string().describe("Path to the .miz") },
+      argsSchema: z.object({ path: z.string().describe("Path to the .miz") }),
     },
     ({ path }) => ({
       messages: [
@@ -192,7 +193,7 @@ export function registerPrompts(server: McpServer): void {
     {
       title: "Load a mission into DCS",
       description: "Swap a built .miz into a running DCS session and confirm it came up cleanly.",
-      argsSchema: { path: z.string().describe("Path to the .miz to load") },
+      argsSchema: z.object({ path: z.string().describe("Path to the .miz to load") }),
     },
     ({ path }) => ({
       messages: [

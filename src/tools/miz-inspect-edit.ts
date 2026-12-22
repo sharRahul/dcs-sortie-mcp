@@ -2,7 +2,7 @@
  * Inspection and editing of existing content: routes/tasks, groups/units, goals, quad zones,
  * airbase ownership, imported site templates and DCS payload-library loadouts. Offline only.
  */
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from 'zod';
 import { getGroup, getRoute, getUnit, modifyWaypointTask, removeWaypointTask, setTaskEnabled } from '../miz/route-edit.js';
 import { modifyUnit, unitChangeSchema } from '../miz/units.js';

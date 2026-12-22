@@ -1,5 +1,5 @@
 /** Structured aircraft diagnostics/control; no model-supplied Lua or arbitrary tasks. */
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from 'zod';
 import { bridgeRequest } from '../bridge/client.js';
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from '../constants.js';

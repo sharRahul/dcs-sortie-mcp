@@ -1,5 +1,5 @@
 /** Live DCS control tools (require a running DCS with the bridge/hook installed). */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { bridgeRequest, type BridgeOptions, type BridgeRequest } from "../bridge/client.js";
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";

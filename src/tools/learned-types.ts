@@ -7,7 +7,7 @@
  * type id is there, the category is wherever DCS filed it, and the CLSIDs on its
  * pylons are what that airframe was actually flown with.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   enableLearnedTypes,

@@ -2,7 +2,7 @@
  * Scene-building tools: FARPs, airfield dressing, static ground-target areas
  * and naval formations.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { refresh, requireSession, type MissionSession } from "../miz/sessions.js";
 import {
