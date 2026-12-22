@@ -18,7 +18,7 @@ import {
 import { searchUnitTypes } from "../miz/editing.js";
 import { latLonToXY, xyToLatLon } from "../miz/projection.js";
 import { allSiteTemplates } from "../miz/templates.js";
-import { listTerrainSites } from '../data/terrain-sites.js';
+import { listTerrainSites } from "../data/terrain-sites.js";
 import { countryInventory, type InventoryRow } from "../miz/inventory.js";
 import { flyableTypes, installedMods, modRepositoryRoots, modRoots } from "../dcs/mods.js";
 import { buildResult, errorResult, render, responseFormatField } from "./format.js";
@@ -30,21 +30,27 @@ const readOnly = {
   openWorldHint: false,
 } as const;
 
-const theatreField = z
-  .string()
-  .min(1)
-  .describe("Theatre, e.g. 'Caucasus', 'PersianGulf', 'Syria', 'Nevada', 'MarianaIslands', 'SinaiMap'");
+const theatreField = z.string().min(1).describe("Theatre, e.g. 'Caucasus', 'PersianGulf', 'Syria', 'Nevada', 'MarianaIslands', 'SinaiMap'");
 
 export function registerReferenceTools(server: McpServer): void {
-  server.registerTool('dcs_list_terrain_sites', {
-    title: 'Find reported terrain SAM infrastructure',
-    description: 'Sourced map-infrastructure candidates, currently four reported SA-3 locations in Cold War Germany. Returns lat/lon, uncertainty and source; these are terrain locations, not active batteries or compatible launcher-pad layouts. Pass lat/lon to placement tools, inspect the existing infrastructure and check each unit footprint with live terrain. An empty result means no bundled candidates, not that the map has no sites. Other theatres can use explicit coordinates and imported mission footprints. No scenery or third-party missions are redistributed.',
-    inputSchema: z.object({ theatre: z.string().min(1).optional(), query: z.string().max(100).optional() }).strict(),
-    annotations: readOnly,
-  }, async a => {
-    try { const sites = listTerrainSites(a.theatre, a.query); return buildResult(JSON.stringify({ sites }), { sites }); }
-    catch (e) { return errorResult(e); }
-  });
+  server.registerTool(
+    "dcs_list_terrain_sites",
+    {
+      title: "Find reported terrain SAM infrastructure",
+      description:
+        "Sourced map-infrastructure candidates, currently four reported SA-3 locations in Cold War Germany. Returns lat/lon, uncertainty and source; these are terrain locations, not active batteries or compatible launcher-pad layouts. Pass lat/lon to placement tools, inspect the existing infrastructure and check each unit footprint with live terrain. An empty result means no bundled candidates, not that the map has no sites. Other theatres can use explicit coordinates and imported mission footprints. No scenery or third-party missions are redistributed.",
+      inputSchema: z.object({ theatre: z.string().min(1).optional(), query: z.string().max(100).optional() }).strict(),
+      annotations: readOnly,
+    },
+    async (a) => {
+      try {
+        const sites = listTerrainSites(a.theatre, a.query);
+        return buildResult(JSON.stringify({ sites }), { sites });
+      } catch (e) {
+        return errorResult(e);
+      }
+    },
+  );
   server.registerTool(
     "dcs_list_unit_types",
     {
@@ -79,7 +85,10 @@ export function registerReferenceTools(server: McpServer): void {
         types = searchUnitTypes(a.category, a.query, a.limit, { country: a.country, includeMods: a.includeMods });
         // Mods/aircraft decides what a human can fly here; CoreMods also holds AI-only definitions.
         const flyable = flyableTypes();
-        if (flyable.size) types = types.map((t) => (t.category === "plane" || t.category === "helicopter") ? { ...t, playerFlyable: flyable.has(t.type) } : t);
+        if (flyable.size)
+          types = types.map((t) =>
+            t.category === "plane" || t.category === "helicopter" ? { ...t, playerFlyable: flyable.has(t.type) } : t,
+          );
       } catch (err) {
         return errorResult(err);
       }
@@ -95,13 +104,13 @@ export function registerReferenceTools(server: McpServer): void {
                     `- \`${t.type}\` (${t.category}${t.group ? `/${t.group}` : ""}${t.source !== "dcs" ? `, ${t.source}` : ""})` +
                     `${t.name && t.name !== t.type ? ` — ${t.name}` : ""}` +
                     `${t.tasks?.length ? ` — tasks: ${t.tasks.join(", ")}` : ""}` +
-                    `${(t as { playerFlyable?: boolean }).playerFlyable === false ? " — AI only here" : ""}`
+                    `${(t as { playerFlyable?: boolean }).playerFlyable === false ? " — AI only here" : ""}`,
                 ),
               ].join("\n")
             : "No matching unit types.",
-        { count: types.length, types }
+        { count: types.length, types },
       );
-    }
+    },
   );
 
   server.registerTool(
@@ -119,15 +128,12 @@ export function registerReferenceTools(server: McpServer): void {
     },
     async (a) => {
       const q = a.query?.toLowerCase();
-      const list = countries().filter(
-        (c) => !q || c.name.toLowerCase().includes(q) || c.short.toLowerCase().includes(q)
-      );
-      return render(
-        a.response_format,
-        () => list.map((c) => `- ${c.id}: ${c.name} (${c.short})`).join("\n") || "No match.",
-        { count: list.length, countries: list as unknown as Record<string, unknown>[] }
-      );
-    }
+      const list = countries().filter((c) => !q || c.name.toLowerCase().includes(q) || c.short.toLowerCase().includes(q));
+      return render(a.response_format, () => list.map((c) => `- ${c.id}: ${c.name} (${c.short})`).join("\n") || "No match.", {
+        count: list.length,
+        countries: list as unknown as Record<string, unknown>[],
+      });
+    },
   );
 
   server.registerTool(
@@ -206,10 +212,10 @@ export function registerReferenceTools(server: McpServer): void {
                   (p) =>
                     `- ${p.name}: ${[p.airplanes && "aeroplane", p.helicopters && "heli", p.large && "large", p.shelter && "shelter"]
                       .filter(Boolean)
-                      .join(", ")} (${p.widthMetres} m wide)`
+                      .join(", ")} (${p.widthMetres} m wide)`,
                 ),
               ].join("\n"),
-            { theatre: id as string, count: 1, airfields: [summary], parking }
+            { theatre: id as string, count: 1, airfields: [summary], parking },
           );
         }
         const q = a.query?.toLowerCase();
@@ -225,16 +231,16 @@ export function registerReferenceTools(server: McpServer): void {
               ...page.map(
                 (ap) =>
                   `- **${ap.name}** (id ${ap.id}) ${ap.lat}, ${ap.lon} — ${ap.slots.airplanes} aeroplane / ` +
-                  `${ap.slots.helicopters} heli slots`
+                  `${ap.slots.helicopters} heli slots`,
               ),
               ...(nextOffset === null ? [] : ["", `More: call again with offset=${nextOffset}.`]),
             ].join("\n"),
-          { theatre: id as string, count: list.length, nextOffset, airfields: page }
+          { theatre: id as string, count: list.length, nextOffset, airfields: page },
         );
       } catch (err) {
         return errorResult(err);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -255,13 +261,15 @@ export function registerReferenceTools(server: McpServer): void {
       render(
         a.response_format,
         () =>
-          allSiteTemplates().map(
-            (t) =>
-              `- **${t.id}** [${t.siteCategory}; geometry=${t.geometry?.kind}; execution=${t.execution?.status}] ${t.description}\n  ` +
-              t.composition.map((c) => `${c.count}× \`${c.type}\``).join(", ")
-          ).join("\n"),
-        { templates: allSiteTemplates() as unknown as Record<string, unknown>[] }
-      )
+          allSiteTemplates()
+            .map(
+              (t) =>
+                `- **${t.id}** [${t.siteCategory}; geometry=${t.geometry?.kind}; execution=${t.execution?.status}] ${t.description}\n  ` +
+                t.composition.map((c) => `${c.count}× \`${c.type}\``).join(", "),
+            )
+            .join("\n"),
+        { templates: allSiteTemplates() as unknown as Record<string, unknown>[] },
+      ),
   );
 
   server.registerTool(
@@ -299,14 +307,13 @@ export function registerReferenceTools(server: McpServer): void {
           throw new Error("Give exactly one pair: lat+lon, or x+y.");
         }
         return buildResult(
-          `${id}: lat ${out.lat.toFixed(6)}, lon ${out.lon.toFixed(6)} = x ${out.x.toFixed(1)} (north), ` +
-            `y ${out.y.toFixed(1)} (east)`,
-          { theatre: id as string, ...out }
+          `${id}: lat ${out.lat.toFixed(6)}, lon ${out.lon.toFixed(6)} = x ${out.x.toFixed(1)} (north), ` + `y ${out.y.toFixed(1)} (east)`,
+          { theatre: id as string, ...out },
         );
       } catch (err) {
         return errorResult(err);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -382,12 +389,12 @@ export function registerReferenceTools(server: McpServer): void {
             pages: inv.pages as Record<string, string>,
             offeredCounts: inv.offeredCounts,
             rows: rows as unknown as Record<string, unknown>[],
-          }
+          },
         );
       } catch (err) {
         return errorResult(err);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -446,14 +453,14 @@ export function registerReferenceTools(server: McpServer): void {
                     .map(
                       (m) =>
                         `- **${m.id}** (${m.kind}, ${m.deployed ? "deployed" : "available only, not loaded by DCS"}): ` +
-                        m.units.map((u) => `\`${u.type}\` (${u.category})`).join(", ")
+                        m.units.map((u) => `\`${u.type}\` (${u.category})`).join(", "),
                     )
                     .join("\n"),
-          { roots, repositories, counts, mods: mods as unknown as Record<string, unknown>[] }
+          { roots, repositories, counts, mods: mods as unknown as Record<string, unknown>[] },
         );
       } catch (err) {
         return errorResult(err);
       }
-    }
+    },
   );
 }

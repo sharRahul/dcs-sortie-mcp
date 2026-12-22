@@ -1,5 +1,5 @@
-import {readFile} from 'node:fs/promises';
-import {packagePath} from '../paths.js';
+import { readFile } from "node:fs/promises";
+import { packagePath } from "../paths.js";
 /**
  * MCP resources (reference material a client can read into context) and
  * prompts (ready-made workflows). Clients that never read CLAUDE.md get the
@@ -21,11 +21,41 @@ const CATEGORIES: UnitCategory[] = ["plane", "helicopter", "vehicle", "ship", "s
 
 export function registerResources(server: McpServer): void {
   for (const [name, uri, relative] of [
-    ['mission-production-skill','dcs://skills/mission-production','SKILL.md'],
-    ['mission-production-contracts','dcs://skills/mission-production/contracts','references/workflow.md'],
-    ['mission-content-checklist','dcs://skills/mission-production/checklist','references/mission-content.md'],
-    ['mission-archetypes','dcs://skills/mission-production/archetypes','references/mission-archetypes.md'],
-  ] as const) server.registerResource(name,uri,{title:name==='mission-production-skill'?'DCS mission production skill':name==='mission-content-checklist'?'Mission build order and toolsets':name==='mission-archetypes'?'Mission archetypes':'Mission production tool contracts',description:name==='mission-content-checklist'?'Mission execution order and complete toolsets: when to call every tool, prerequisites, platforms/flights, ordered Lua, payloads, terrain, scenery, routes/logic, voices and validation.':name==='mission-archetypes'?'Fourteen common mission types (deep interdiction, Fulda Gap, emergency CAS, SEAD, scramble, fleet defense, CAP, escort, convoy/SCUD hunt, helicopter ops, strike package, historical, night) as build recipes with tools and verified status.':'Built-in workflow for planning, generation, validation, revision and flight evidence.',mimeType:'text/markdown'},async address=>({contents:[{uri:address.href,mimeType:'text/markdown',text:await readFile(packagePath('skills','dcs-mission-production',relative),'utf8')}]}));
+    ["mission-production-skill", "dcs://skills/mission-production", "SKILL.md"],
+    ["mission-production-contracts", "dcs://skills/mission-production/contracts", "references/workflow.md"],
+    ["mission-content-checklist", "dcs://skills/mission-production/checklist", "references/mission-content.md"],
+    ["mission-archetypes", "dcs://skills/mission-production/archetypes", "references/mission-archetypes.md"],
+  ] as const)
+    server.registerResource(
+      name,
+      uri,
+      {
+        title:
+          name === "mission-production-skill"
+            ? "DCS mission production skill"
+            : name === "mission-content-checklist"
+              ? "Mission build order and toolsets"
+              : name === "mission-archetypes"
+                ? "Mission archetypes"
+                : "Mission production tool contracts",
+        description:
+          name === "mission-content-checklist"
+            ? "Mission execution order and complete toolsets: when to call every tool, prerequisites, platforms/flights, ordered Lua, payloads, terrain, scenery, routes/logic, voices and validation."
+            : name === "mission-archetypes"
+              ? "Fourteen common mission types (deep interdiction, Fulda Gap, emergency CAS, SEAD, scramble, fleet defense, CAP, escort, convoy/SCUD hunt, helicopter ops, strike package, historical, night) as build recipes with tools and verified status."
+              : "Built-in workflow for planning, generation, validation, revision and flight evidence.",
+        mimeType: "text/markdown",
+      },
+      async (address) => ({
+        contents: [
+          {
+            uri: address.href,
+            mimeType: "text/markdown",
+            text: await readFile(packagePath("skills", "dcs-mission-production", relative), "utf8"),
+          },
+        ],
+      }),
+    );
 
   server.registerResource(
     "conventions",
@@ -35,14 +65,14 @@ export function registerResources(server: McpServer): void {
       description: "Coordinates, headings, SAM sites, triggers, editing safety, live-bridge rules.",
       mimeType: "text/markdown",
     },
-    async (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: CONVENTIONS_GUIDE }] })
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: CONVENTIONS_GUIDE }] }),
   );
 
   server.registerResource(
     "countries",
     "dcs://reference/countries",
     { title: "DCS countries", description: "Every DCS country id and name.", mimeType: "application/json" },
-    async (uri) => json(uri.href, countries())
+    async (uri) => json(uri.href, countries()),
   );
 
   server.registerResource(
@@ -53,7 +83,7 @@ export function registerResources(server: McpServer): void {
       description: "Air-defence site compositions with provenance.",
       mimeType: "application/json",
     },
-    async (uri) => json(uri.href, allSiteTemplates())
+    async (uri) => json(uri.href, allSiteTemplates()),
   );
 
   server.registerResource(
@@ -78,7 +108,7 @@ export function registerResources(server: McpServer): void {
       const c = String(category) as UnitCategory;
       if (!CATEGORIES.includes(c)) throw new Error(`Unknown category '${c}'. Use one of ${CATEGORIES.join(", ")}.`);
       return json(uri.href, unitTypes()[c]);
-    }
+    },
   );
 
   server.registerResource(
@@ -112,17 +142,44 @@ export function registerResources(server: McpServer): void {
           y: a.y,
           ...xyToLatLon(id, a.x, a.y),
           parkingSlots: a.slots.length,
-        }))
+        })),
       );
-    }
+    },
   );
 }
 
 export function registerPrompts(server: McpServer): void {
-  server.registerPrompt('produce_mission',{
-    title:'Produce and verify a mission',description:'Plan, generate, validate, revise and collect revision-specific flight evidence using the built-in mission-production skill.',
-    argsSchema:z.object({projectDir:z.string().describe('New or existing production project directory'),objective:z.string().describe('Mission intent or revision request'),theatre:z.string().optional().describe('Theatre for a new project')}),
-  },({projectDir,objective,theatre})=>({messages:[{role:'user',content:{type:'text',text:'Use the built-in skill at dcs://skills/mission-production and its contracts at dcs://skills/mission-production/contracts. Project: '+projectDir+'. '+(theatre?'Theatre: '+theatre+'. ':'')+'Request: '+objective+'\nStart by checking whether the project exists, then resume its status or create its plan. Track immutable mission revisions, saved-byte validation and flight evidence for the current revision. Preserve existing simulator work and the current authorization boundaries.'}}]}));
+  server.registerPrompt(
+    "produce_mission",
+    {
+      title: "Produce and verify a mission",
+      description:
+        "Plan, generate, validate, revise and collect revision-specific flight evidence using the built-in mission-production skill.",
+      argsSchema: z.object({
+        projectDir: z.string().describe("New or existing production project directory"),
+        objective: z.string().describe("Mission intent or revision request"),
+        theatre: z.string().optional().describe("Theatre for a new project"),
+      }),
+    },
+    ({ projectDir, objective, theatre }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text:
+              "Use the built-in skill at dcs://skills/mission-production and its contracts at dcs://skills/mission-production/contracts. Project: " +
+              projectDir +
+              ". " +
+              (theatre ? "Theatre: " + theatre + ". " : "") +
+              "Request: " +
+              objective +
+              "\nStart by checking whether the project exists, then resume its status or create its plan. Track immutable mission revisions, saved-byte validation and flight evidence for the current revision. Preserve existing simulator work and the current authorization boundaries.",
+          },
+        },
+      ],
+    }),
+  );
 
   server.registerPrompt(
     "build_mission",
@@ -130,10 +187,10 @@ export function registerPrompts(server: McpServer): void {
       title: "Build a mission",
       description: "Author a complete mission offline, validate it and save it to a new .miz.",
       argsSchema: z.object({
-              theatre: z.string().describe("Theatre, e.g. Caucasus, PersianGulf, Syria"),
-              objective: z.string().describe("What the mission is about, e.g. 'SEAD against an SA-6 and SA-2 near Kutaisi'"),
-              outPath: z.string().describe("Where to save the .miz"),
-            }),
+        theatre: z.string().describe("Theatre, e.g. Caucasus, PersianGulf, Syria"),
+        objective: z.string().describe("What the mission is about, e.g. 'SEAD against an SA-6 and SA-2 near Kutaisi'"),
+        outPath: z.string().describe("Where to save the .miz"),
+      }),
     },
     ({ theatre, objective, outPath }) => ({
       messages: [
@@ -157,7 +214,7 @@ export function registerPrompts(server: McpServer): void {
           },
         },
       ],
-    })
+    }),
   );
 
   server.registerPrompt(
@@ -185,7 +242,7 @@ export function registerPrompts(server: McpServer): void {
           },
         },
       ],
-    })
+    }),
   );
 
   server.registerPrompt(
@@ -210,6 +267,6 @@ export function registerPrompts(server: McpServer): void {
           },
         },
       ],
-    })
+    }),
   );
 }

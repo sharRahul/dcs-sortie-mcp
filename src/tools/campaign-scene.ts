@@ -66,7 +66,9 @@ export function registerCampaignSceneTools(server: McpServer) {
     {
       description:
         "Read a DCS campaign file (.cmp) as data and validate it. A .cmp is a plain Lua chunk assigning one `campaign` table, not an archive; it is parsed, never executed. Returns the stages in ladder order with each mission's score interval, the modules it needs, which mission files are present beside it, and findings. An error finding means DCS refuses the campaign (empty stage, missing mission file) or dead-ends inside it (a score no mission in the next stage covers).",
-      inputSchema: z.object({ file: fileField, expand: z.boolean().default(false).describe("Include every mission entry, not just the counts") }).strict(),
+      inputSchema: z
+        .object({ file: fileField, expand: z.boolean().default(false).describe("Include every mission entry, not just the counts") })
+        .strict(),
       annotations: read,
     },
     async (a) => {
@@ -76,7 +78,7 @@ export function registerCampaignSceneTools(server: McpServer) {
         const files = await checkCampaignFiles(campaign, directory);
         const facts = await missionFacts(
           directory,
-          campaign.stages.flatMap((s) => s.missions.map((m) => m.file))
+          campaign.stages.flatMap((s) => s.missions.map((m) => m.file)),
         );
         const report = validateCampaign(campaign, { directory, theatres: facts.theatres });
         return result({
@@ -104,7 +106,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -113,7 +115,11 @@ export function registerCampaignSceneTools(server: McpServer) {
       description:
         "Write a DCS campaign file (.cmp) for missions that already sit in the output folder. Stages are a ladder: after a mission DCS moves up a stage on a score above 50, repeats the stage on exactly 50 and moves down below 50, then picks at random among that stage's missions whose interval contains the score (ED's own chooseNextMission). Every stage therefore needs missions covering 0-100 or the campaign stops with 'no mission chosen', and the start stage wants at least one mission whose interval ends at 100. Mission files are NOT copied: DCS resolves each one as <campaign folder>/<file>. necessaryUnits is derived from each mission's player aircraft unless given. Refuses to write a campaign DCS could not run. Offline: no campaign written here has been run by DCS yet.",
       inputSchema: z
-        .object({ outPath: fileField.describe("Path ending in .cmp, in the folder that holds the missions"), campaign: campaignSpecSchema, overwrite: z.boolean().default(false) })
+        .object({
+          outPath: fileField.describe("Path ending in .cmp, in the folder that holds the missions"),
+          campaign: campaignSpecSchema,
+          overwrite: z.boolean().default(false),
+        })
         .strict(),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -123,7 +129,7 @@ export function registerCampaignSceneTools(server: McpServer) {
         const parsed = campaignSpecSchema.parse(a.campaign);
         const facts = await missionFacts(
           directory,
-          parsed.stages.flatMap((s) => s.missions.map((m) => m.file))
+          parsed.stages.flatMap((s) => s.missions.map((m) => m.file)),
         );
         const written = await writeCampaignFile(a.outPath, a.campaign, {
           overwrite: a.overwrite,
@@ -134,7 +140,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -143,7 +149,12 @@ export function registerCampaignSceneTools(server: McpServer) {
       description:
         "Where a campaign goes after a mission, by ED's own rule: score above 50 (or a skipped mission) advances a stage, exactly 50 repeats it, below 50 retreats, past the last stage is a win and below stage 1 is a loss. Returns every mission in the destination stage whose interval contains the score - DCS picks one of them at random, so they are all returned rather than one being chosen here. Use it to walk a campaign's branches before flying it.",
       inputSchema: z
-        .object({ file: fileField, stage: z.number().int().positive(), result: z.number().min(0).max(100), skipped: z.boolean().default(false) })
+        .object({
+          file: fileField,
+          stage: z.number().int().positive(),
+          result: z.number().min(0).max(100),
+          skipped: z.boolean().default(false),
+        })
         .strict(),
       annotations: read,
     },
@@ -154,7 +165,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   // -------------------------------------------------------------------------
@@ -199,7 +210,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -241,7 +252,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -275,7 +286,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -291,7 +302,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -331,7 +342,7 @@ export function registerCampaignSceneTools(server: McpServer) {
         });
         if (a.zone) addTriggerZone(s.mission, { name: a.name, x: a.x, y: a.y, radius: template.radiusMetres });
         return { ...placed, ...(a.zone ? { zone: a.name } : {}) };
-      })
+      }),
   );
 
   // -------------------------------------------------------------------------
@@ -345,7 +356,7 @@ export function registerCampaignSceneTools(server: McpServer) {
       inputSchema: z.object({ sessionId, spawn: reactiveSpawnSchema }).strict(),
       annotations: writes,
     },
-    async (a) => mutate(a.sessionId, (s) => ({ ...addReactiveSpawn(s.mission, a.spawn, s.dictionary) }))
+    async (a) => mutate(a.sessionId, (s) => ({ ...addReactiveSpawn(s.mission, a.spawn, s.dictionary) })),
   );
 
   server.registerTool(
@@ -356,6 +367,6 @@ export function registerCampaignSceneTools(server: McpServer) {
       inputSchema: z.object({ sessionId, group: z.string().min(1), value: z.boolean() }).strict(),
       annotations: writes,
     },
-    async (a) => mutate(a.sessionId, (s) => setDynamicSpawnTemplate(s.mission, a.group, a.value))
+    async (a) => mutate(a.sessionId, (s) => setDynamicSpawnTemplate(s.mission, a.group, a.value)),
   );
 }

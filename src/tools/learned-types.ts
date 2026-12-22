@@ -59,7 +59,7 @@ export function registerLearnedTypeTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -125,7 +125,7 @@ export function registerLearnedTypeTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 
   server.registerTool(
@@ -143,6 +143,6 @@ export function registerLearnedTypeTools(server: McpServer) {
       } catch (e) {
         return errorResult(e);
       }
-    }
+    },
   );
 }
