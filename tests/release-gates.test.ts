@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 // @ts-ignore Release tooling is JavaScript outside server compilation.
 import { assertReleaseInputs, selectSuccessfulRun } from '../scripts/build/prepare-github-release.mjs';
 
@@ -15,4 +16,11 @@ test('release gates refuse wrong refs, versions and missing exact-commit accepta
   for (const change of [{ headSha: 'b'.repeat(40) }, { headBranch: 'other' }, { event: 'pull_request' }, { status: 'in_progress' }, { conclusion: 'failure' }]) {
     assert.throws(() => selectSuccessfulRun([{ ...run, ...change }], sha));
   }
+});
+
+test('registry metadata names no installable package while the npm name is not ours', () => {
+  const read = (file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+  const pkg = read('package.json'), metadata = read('server.json');
+  assert.equal(metadata.version, pkg.version);
+  if (pkg.private) assert.equal(metadata.packages, undefined);
 });

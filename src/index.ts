@@ -14,7 +14,7 @@ import {registerProductionTools} from './tools/production.js';
  * `dcs-sortie-mcp install-hook [--saved-games <dir>] [--telemetry] [--force] [--dry-run]`
  * installs the live hook instead of starting the server.
  *
- * `dcs-sortie-mcp install-claude-desktop [--published|--local] [--config <file>]
+ * `dcs-sortie-mcp install-claude-desktop [--config <file>]
  * [--name <key>] [--saved-games <dir>] [--dcs-install <dir>] [--bridge-host <host>]
  * [--bridge-port <port>] [--ffmpeg <exe>] [--force] [--dry-run]` registers this
  * server with the Claude Desktop app instead of starting the server.
@@ -49,7 +49,7 @@ import { enableLearnedTypes } from "./dcs/mission-learned.js";
 import { enableCoreModTypes } from "./dcs/coremods.js";
 import { enableInstalledSceneryTypes } from "./dcs/scenery-assets.js";
 import { findSavedGamesDirs, installHook } from "./dcs/install.js";
-import { configureClaudeDesktop, type EntryMode } from "./dcs/claude-desktop.js";
+import { configureClaudeDesktop } from "./dcs/claude-desktop.js";
 import { SERVER_INSTRUCTIONS } from "./guide.js";
 import { PACKAGE_VERSION } from "./paths.js";
 
@@ -131,19 +131,13 @@ async function installHookCli(args: string[]): Promise<number> {
 async function installClaudeDesktopCli(args: string[]): Promise<number> {
   const flag = (name: string) => cliFlag(args, name);
   const value = (name: string) => cliValue(args, name);
-  let mode: EntryMode | undefined;
-  if (flag("--published")) mode = "published";
-  if (flag("--local")) {
-    if (mode) {
-      console.error("Pass either --local or --published, not both.");
-      return 2;
-    }
-    mode = "local";
+  if (flag("--published")) {
+    console.error("--published was removed: this server is not on the npm registry, so npx could run someone else's package. Run without it.");
+    return 2;
   }
   const result = await configureClaudeDesktop({
     configPath: value("--config"),
     serverName: value("--name"),
-    mode,
     overwrite: flag("--force"),
     dryRun: flag("--dry-run"),
     env: {
@@ -155,7 +149,7 @@ async function installClaudeDesktopCli(args: string[]): Promise<number> {
     },
   });
   console.log(`${result.status.padEnd(13)} ${result.serverName} in ${result.configPath}`);
-  console.log(`${"".padEnd(13)} ${result.mode}: ${result.entry.command} ${result.entry.args.join(" ")}`);
+  console.log(`${"".padEnd(13)} ${result.entry.command} ${result.entry.args.join(" ")}`);
   if (result.entry.env) {
     for (const [key, val] of Object.entries(result.entry.env)) {
       console.log(`${"".padEnd(13)} env ${key}=${val}`);

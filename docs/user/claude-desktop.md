@@ -30,8 +30,7 @@ If you already have a clone, start from its root and skip the first two commands
 
 | Flag | Effect |
 |---|---|
-| `--published` | Future npm mode; requires a published package. See the release guide before using it. |
-| `--local` | this install's own `node` and `dist/index.js`, by absolute path |
+| `--local` | accepted for older instructions; this is always what it does: this install's own `node` and `dist/index.js`, by absolute path |
 | `--config <file>` | a config file other than the platform default |
 | `--name <key>` | the key under `mcpServers` (default `dcs`) |
 | `--saved-games <dir>` | `DCS_SAVED_GAMES` for the entry |
@@ -43,9 +42,9 @@ If you already have a clone, start from its root and skip the first two commands
 
 Default config file: `%APPDATA%\Claude\claude_desktop_config.json` on Windows,
 `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS,
-`$XDG_CONFIG_HOME/Claude/…` (else `~/.config/Claude/…`) elsewhere. With no mode flag it uses
-`--local` and says so when `dist/index.js` is missing — it never switches to `--published` on
-your behalf, because that entry cannot start until the package is released.
+`$XDG_CONFIG_HOME/Claude/…` (else `~/.config/Claude/…`) elsewhere. It says so when
+`dist/index.js` is missing. There is no `npx` mode: this project is not on the npm registry, so an
+`npx` entry could run a package published by someone else under the same name.
 
 What it refuses to do, because each of these breaks the app silently:
 
@@ -56,7 +55,7 @@ What it refuses to do, because each of these breaks the app silently:
   start with no MCP servers and no message; the installer reports the parse error and
   changes nothing.
 - **Replace an entry pointing somewhere else** without `--force`.
-- **Pin the app to an `npx` cache path.** `--local` is refused when the entry script sits
+- **Pin the app to an `npx` cache path.** Refused when the entry script sits
   under `_npx`, `.npm-cache` or `_cacache`: npx may clear those at any time.
 
 Local mode writes the running Node executable and the built entry script by absolute path. It does not depend on `npx`, a global npm installation of this package or Claude Desktop's working directory. To inspect the entry without changing your settings, append `--dry-run`. See the [technical reference](../reference/technical-reference.md#client-configuration) for a manual local configuration.

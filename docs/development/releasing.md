@@ -83,5 +83,5 @@ artifacts are useful between releases but expire after their retention period.
 
 Bump package, lockfile and MCP metadata versions together, then repeat the gates
 and draft inspection. npm registry distribution would require a separate explicit
-decision. Unused registry metadata in `server.json` does not mean a package or MCP
-registry entry has been published.
+decision. `server.json` therefore lists no installable package; `tests/release-gates.test.ts`
+keeps it that way until the npm name is actually owned and published.
