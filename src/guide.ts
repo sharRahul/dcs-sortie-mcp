@@ -255,7 +255,7 @@ Which tool:
 - Unit ids: dcs_list_unit_types (never guess; playerFlyable=false means AI-only). Real orders of battle: dcs_country_inventory.
 - Flights: dcs_list_flight_roles -> dcs_miz_create_flight / configure_flight. SAM sites: dcs_list_site_templates. Airfield dressing: dcs_miz_populate_airfield. FARP/targets/naval: dcs_list_scene_templates.
 - Triggers: dcs_miz_add_trigger (dcs_miz_trigger_capabilities lists the surface); scripts: dcs_miz_load_scripts. Audio: dcs_audio_convert (file or speech).
-- Unknown tool? dcs_tool_catalogue query=<words>. Guides through the same tool: guide=archetypes|checklist|scenario.
+- Unknown tool? dcs_tool_catalogue query=<words>. Guides through the same tool: guide=archetypes|checklist|scenario. Outlined argument? guide=schema topic=<tool.argument>. Follow nextOffset; a reply marked _shortened is incomplete.
 
 Never miss:
 - Map x = NORTH, y = EAST metres; headings in DEGREES.

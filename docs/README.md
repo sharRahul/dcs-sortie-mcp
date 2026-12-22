@@ -9,6 +9,7 @@ Available in-server as `dcs://skills/mission-production/checklist` or `dcs_tool_
 | Folder | What you will find |
 | --- | --- |
 | [User guides](user/clients.md) | Connecting your AI app, Claude Desktop setup and mission audio |
+| [Tool list](user/tools.md) | What every tool does, in one sentence each |
 | [Reference](reference/technical-reference.md) | DCS bridge setup, mission authoring, terrain and supported features |
 | [Development](development/releasing.md) | Building releases, data sources and verification records |
 | [Live acceptance tests](testing/live-acceptance/readme.md) | Manual test plans, expected results and known limits |

@@ -90,7 +90,10 @@ export function parseAircraftDefinitions(text: string, module: string, file: str
     const taskBlock = /\bTasks\s*=\s*\{([\s\S]*?)\}/.exec(block)?.[1] ?? '';
     const ids = [...taskBlock.matchAll(/aircraft_task\(\s*([A-Za-z_]\w*)\s*\)/g)].map(m => m[1]);
     const tasks: string[] = [], unknown: string[] = [];
-    for (const id of ids) (tasksTable[id] ? tasks.push(tasksTable[id].name) : unknown.push(id));
+    for (const id of ids) {
+      if (tasksTable[id]) tasks.push(tasksTable[id].name);
+      else unknown.push(id);
+    }
     const defId = /DefaultTask\s*=\s*aircraft_task\(\s*([A-Za-z_]\w*)\s*\)/.exec(block)?.[1];
     const counter = /passivCounterm\s*=\s*\{([\s\S]*?)\n\s*\}/.exec(block)?.[1] ?? '';
     const cm = (kind: string) => { const m = new RegExp(`${kind}\\s*=\\s*\\{[^}]*default\\s*=\\s*(\\d+)`).exec(counter); return m ? Number(m[1]) : null; };

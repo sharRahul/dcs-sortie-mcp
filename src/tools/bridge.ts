@@ -1,9 +1,9 @@
 /** Live DCS control tools (require a running DCS with the bridge/hook installed). */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { bridgeRequest, type BridgeOptions, type BridgeRequest } from "../bridge/client.js";
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
-import { buildResult, errorResult } from "./format.js";
+import { buildResult } from "./format.js";
 
 /**
  * Default port from DCS_BRIDGE_PORT, falling back to the built-in default.
@@ -77,24 +77,10 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Check DCS bridge",
       description:
-        "Check the live DCS bridge. Use before other live tools to confirm DCS is running with the " +
-        "hook installed, and to find out what state it is in.\n\n" +
-        "`phase` is the field that decides what else will work:\n" +
-        "  - menu     — DCS is at the menu/Mission Editor. Mission-environment tools (units, " +
-        "message, spawn, terrain, mission info) have no environment to talk to, and dcs_load_mission " +
-        "is refused: net.load_mission swaps the mission on a RUNNING session and does nothing from a " +
-        "cold menu. The user must fly something first.\n" +
-        "  - loading  — a mission is opening; poll until it turns running.\n" +
-        "  - running  — everything is available.\n\n" +
-        "`missionEnv` is derived from simulation frames, not from a probe, so it is false whenever " +
-        "mission-environment commands would fail. A paused mission produces no frames.\n\n" +
-        "Args: host?, port?\n" +
-        "Returns JSON: { connected, phase, missionEnv, simTicking, mission, response }. With the " +
-        "current hook, response also includes missionFilename, missionGeneration, bridgeSession " +
-        "and loadRequest. loadRequest.status is requested/loading/verified/mismatch/unverified/" +
-        "not_observed/failed. verified requires a new running lifecycle and the actual requested " +
-        "filename; not_observed means no confirmation after 30 seconds, not definite failure. " +
-        "Filename verification does not verify saved-file bytes; use production capture for revision evidence.",
+        "Check whether the live link to DCS works and whether a mission is running. Use before other live tools to confirm DCS is running with the hook installed, and to find out what state it is in.\n\n" +
+        "`phase` is the field that decides what else will work:\n  - menu     — DCS is at the menu/Mission Editor. Mission-environment tools (units, message, spawn, terrain, mission info) have no environment to talk to, and dcs_load_mission is refused: net.load_mission swaps the mission on a RUNNING session and does nothing from a cold menu. The user must fly something first.\n  - loading  — a mission is opening; poll until it turns running.\n  - running  — everything is available.\n\n" +
+        "`missionEnv` is derived from simulation frames, not from a probe, so it is false whenever mission-environment commands would fail. A paused mission produces no frames.\n\n" +
+        "Args: host?, port?\nReturns JSON: { connected, phase, missionEnv, simTicking, mission, response }. With the current hook, response also includes missionFilename, missionGeneration, bridgeSession and loadRequest. loadRequest.status is requested/loading/verified/mismatch/unverified/not_observed/failed. verified requires a new running lifecycle and the actual requested filename; not_observed means no confirmation after 30 seconds, not definite failure. Filename verification does not verify saved-file bytes; use production capture for revision evidence.",
       inputSchema: z.object({ host: hostField, port: portField }).strict(),
       outputSchema: z.object({
         connected: z.boolean(),
@@ -107,31 +93,27 @@ export function registerBridgeTools(server: McpServer): void {
       annotations: liveRead,
     },
     async ({ host, port }) => {
+      // `status` carries phase/missionEnv/simTicking; `ping` only proves the
+      // socket answers. Fall back so an older installed hook still reports
+      // connectivity instead of failing outright.
+      let data: Record<string, unknown>;
       try {
-        // `status` carries phase/missionEnv/simTicking; `ping` only proves the
-        // socket answers. Fall back so an older installed hook still reports
-        // connectivity instead of failing outright.
-        let data: Record<string, unknown>;
-        try {
-          data = (await bridgeRequest({ cmd: "status" }, { host, port })) as Record<string, unknown>;
-        } catch {
-          data = (await bridgeRequest({ cmd: "ping" }, { host, port })) as Record<string, unknown>;
-        }
-        const phase = typeof data.phase === "string" ? data.phase : undefined;
-        return buildResult(
-          `Connected to DCS bridge at ${host}:${port}${phase ? ` (phase: ${phase})` : ""}.`,
-          {
-            connected: true,
-            ...(phase !== undefined ? { phase } : {}),
-            ...(typeof data.missionEnv === "boolean" ? { missionEnv: data.missionEnv } : {}),
-            ...(typeof data.simTicking === "boolean" ? { simTicking: data.simTicking } : {}),
-            ...(typeof data.mission === "string" ? { mission: data.mission } : {}),
-            response: data,
-          }
-        );
-      } catch (err) {
-        return errorResult(err);
+        data = (await bridgeRequest({ cmd: "status" }, { host, port })) as Record<string, unknown>;
+      } catch {
+        data = (await bridgeRequest({ cmd: "ping" }, { host, port })) as Record<string, unknown>;
       }
+      const phase = typeof data.phase === "string" ? data.phase : undefined;
+      return buildResult(
+        `Connected to DCS bridge at ${host}:${port}${phase ? ` (phase: ${phase})` : ""}.`,
+        {
+          connected: true,
+          ...(phase !== undefined ? { phase } : {}),
+          ...(typeof data.missionEnv === "boolean" ? { missionEnv: data.missionEnv } : {}),
+          ...(typeof data.simTicking === "boolean" ? { simTicking: data.simTicking } : {}),
+          ...(typeof data.mission === "string" ? { mission: data.mission } : {}),
+          response: data,
+        }
+      );
     }
   );
 
@@ -140,18 +122,14 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Get ownship telemetry",
       description:
-        "Return live ownship (player aircraft) telemetry: name, lat/long/alt, attitude, and speeds.\n\n" +
+        "Show the player's own aircraft in the running mission: name, position, altitude, attitude and speed. Needs DCS running with the live hook and a player in a cockpit; check with dcs_bridge_status first. Read-only.\n\n" +
         "Args: host?, port?",
       inputSchema: z.object({ host: hostField, port: portField }).strict(),
       outputSchema: z.object({ self: z.unknown() }),
       annotations: liveRead,
     },
     async ({ host, port }) => {
-      try {
-        return await call({ cmd: "self" }, { host, port }, "self");
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call({ cmd: "self" }, { host, port }, "self");
     }
   );
 
@@ -160,18 +138,14 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Get live mission info",
       description:
-        "Return metadata about the mission currently running in DCS: model time, theatre, and date.\n\n" +
+        "Show which mission DCS is running now: its map, date and elapsed time. Needs DCS running with the live hook; check with dcs_bridge_status first. Read-only.\n\n" +
         "Args: host?, port?",
       inputSchema: z.object({ host: hostField, port: portField }).strict(),
       outputSchema: z.object({ mission: z.unknown() }),
       annotations: liveRead,
     },
     async ({ host, port }) => {
-      try {
-        return await call({ cmd: "mission" }, { host, port }, "mission");
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call({ cmd: "mission" }, { host, port }, "mission");
     }
   );
 
@@ -180,19 +154,14 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "List live units",
       description:
-        "List all units currently in the running mission, optionally filtered by coalition. Each unit " +
-        "includes name, type, group, coalition, DCS x/y, lat/long, altitude, and heading.\n\n" +
+        "List every unit in the running mission, optionally for one side. Each unit includes name, type, group, coalition, DCS x/y, lat/long, altitude, and heading.\n\n" +
         "Args: coalition ('red'|'blue'|'neutral'|'all'), host?, port?",
       inputSchema: z.object({ coalition: coalitionField, host: hostField, port: portField }).strict(),
       outputSchema: z.object({ units: z.unknown() }),
       annotations: liveRead,
     },
     async ({ coalition, host, port }) => {
-      try {
-        return await call({ cmd: "units", args: { coalition } }, { host, port }, "units");
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call({ cmd: "units", args: { coalition } }, { host, port }, "units");
     }
   );
 
@@ -201,18 +170,14 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "List airborne aircraft",
       description:
-        "List airborne aircraft in the running mission, optionally filtered by coalition.\n\n" +
+        "List the aircraft now flying in the running mission, optionally for one side. Needs DCS running with the live hook; check with dcs_bridge_status first. Read-only. For ground units and ships too use dcs_get_all_units.\n\n" +
         "Args: coalition ('red'|'blue'|'neutral'|'all'), host?, port?",
       inputSchema: z.object({ coalition: coalitionField, host: hostField, port: portField }).strict(),
       outputSchema: z.object({ aircraft: z.unknown() }),
       annotations: liveRead,
     },
     async ({ coalition, host, port }) => {
-      try {
-        return await call({ cmd: "aircraft", args: { coalition } }, { host, port }, "aircraft");
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call({ cmd: "aircraft", args: { coalition } }, { host, port }, "aircraft");
     }
   );
 
@@ -221,9 +186,8 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Send in-mission message",
       description:
-        "Display a text message to players in the running mission (trigger.action.outText).\n\n" +
-        "Args:\n  - text (string): message to display\n  - seconds (number): display duration (default 20)\n" +
-        "  - host?, port?",
+        "Show a text message to the players in the running mission.\n\n" +
+        "Args:\n  - text (string): message to display\n  - seconds (number): display duration (default 20)\n  - host?, port?",
       inputSchema: z
         .object({
           text: z.string().min(1).max(1000).describe("Message text to display"),
@@ -236,11 +200,7 @@ export function registerBridgeTools(server: McpServer): void {
       annotations: liveWrite,
     },
     async ({ text, seconds, host, port }) => {
-      try {
-        return await call({ cmd: "message", args: { text, seconds } }, { host, port }, "message");
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call({ cmd: "message", args: { text, seconds } }, { host, port }, "message");
     }
   );
 
@@ -249,11 +209,8 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Spawn a ground unit",
       description:
-        "Spawn a ground unit/group at a lat/long in the running mission (coalition.addGroup). The unit " +
-        "type must be a valid DCS ground-vehicle type id (e.g. 'M-1 Abrams', 'T-90').\n\n" +
-        "Args:\n  - name (string): group name\n  - type (string): DCS vehicle type id\n" +
-        "  - lat (number), lon (number): spawn position\n  - heading (number): degrees (default 0)\n" +
-        "  - country (number): DCS country id (default 2 = USA)\n  - host?, port?",
+        "Add a ground unit or group to the running mission at a latitude and longitude. The unit type must be a valid DCS ground-vehicle type id (e.g. 'M-1 Abrams', 'T-90').\n\n" +
+        "Args:\n  - name (string): group name\n  - type (string): DCS vehicle type id\n  - lat (number), lon (number): spawn position\n  - heading (number): degrees (default 0)\n  - country (number): DCS country id (default 2 = USA)\n  - host?, port?",
       inputSchema: z
         .object({
           name: z.string().min(1).max(64).describe("Group name"),
@@ -270,15 +227,11 @@ export function registerBridgeTools(server: McpServer): void {
       annotations: liveWrite,
     },
     async ({ name, type, lat, lon, heading, country, host, port }) => {
-      try {
-        return await call(
-          { cmd: "spawn", args: { name, type, lat, lon, heading, country } },
-          { host, port },
-          "spawn"
-        );
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call(
+        { cmd: "spawn", args: { name, type, lat, lon, heading, country } },
+        { host, port },
+        "spawn"
+      );
     }
   );
 
@@ -287,6 +240,7 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Convert coordinates",
       description:
+        "Convert between latitude/longitude and DCS map coordinates in the running mission. " +
         "Convert between geographic (lat/long) and DCS map (x/y) coordinates for the current theatre, " +
         "using the running mission's projection.\n\n" +
         "Args (one direction):\n  - direction ('ll2xz' | 'xz2ll')\n" +
@@ -317,12 +271,8 @@ export function registerBridgeTools(server: McpServer): void {
       annotations: liveRead,
     },
     async ({ direction, lat, lon, x, y, alt, host, port }) => {
-      try {
-        const args = direction === "ll2xz" ? { lat, lon, alt } : { x, y, alt };
-        return await call({ cmd: direction, args }, { host, port }, "coords");
-      } catch (err) {
-        return errorResult(err);
-      }
+      const args = direction === "ll2xz" ? { lat, lon, alt } : { x, y, alt };
+      return await call({ cmd: direction, args }, { host, port }, "coords");
     }
   );
 
@@ -331,14 +281,9 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Check terrain under points",
       description:
-        "Ask the RUNNING mission what surface is under a list of map points: LAND, SHALLOW_WATER, " +
-        "WATER, ROAD or RUNWAY, plus terrain height.\n\n" +
-        "This is the authoritative land/water check — DCS's own terrain query against the loaded " +
-        "theatre. Ground groups placed on water do not error when the mission loads; the vehicles " +
-        "just sit there inert, which looks like broken AI rather than a bad placement. Verify ground " +
-        "positions with this before committing them.\n\n" +
-        "Requires a mission to be running (the terrain API lives in the mission environment). Up to " +
-        "500 points per call.\n\n" +
+        "Check whether map points are on land, water, road or runway in the running mission, and how high the ground is. Surfaces: LAND, SHALLOW_WATER, WATER, ROAD or RUNWAY.\n\n" +
+        "This is the authoritative land/water check — DCS's own terrain query against the loaded theatre. Ground groups placed on water do not error when the mission loads; the vehicles just sit there inert, which looks like broken AI rather than a bad placement. Verify ground positions with this before committing them.\n\n" +
+        "Requires a mission to be running (the terrain API lives in the mission environment). Up to 500 points per call.\n\n" +
         "Args:\n  - points: [{ x, y }] DCS map metres (x = north, y = east)\n  - host?, port?\n\n" +
         "Returns JSON: { count, points: [{ x, y, surface, name, height, land }] }.",
       inputSchema: z
@@ -356,11 +301,7 @@ export function registerBridgeTools(server: McpServer): void {
       annotations: liveRead,
     },
     async ({ points, host, port }) => {
-      try {
-        return await call({ cmd: "land", args: { points } }, { host, port }, "terrain");
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call({ cmd: "land", args: { points } }, { host, port }, "terrain");
     }
   );
 
@@ -369,20 +310,9 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Load a mission in DCS",
       description:
-        "Swap the mission on an ALREADY-RUNNING DCS session, so an authored mission can go from " +
-        "dcs_miz_save_as to flying without the user touching the UI.\n\n" +
-        "REQUIRES a mission to already be running. This calls net.load_mission, which is DCS's " +
-        "server mission-rotation call; from a cold menu it returns nil and does nothing, so the " +
-        "hook refuses the request with 'no mission is running' rather than reporting a phantom " +
-        "success. Check dcs_bridge_status first: if phase is 'menu', ask the user to fly any " +
-        "mission, then call this to swap in the authored one.\n\n" +
-        "Loading is ASYNCHRONOUS: this returns as soon as DCS accepts the request, not when the " +
-        "mission is up. Poll dcs_bridge_status and verify the running mission identity against " +
-        "the requested saved revision; a running phase or accepted request alone does not prove " +
-        "the mission changed. Check dcs_get_log_errors afterwards. If the old identity remains, " +
-        "report the load as unverified rather than testing the wrong revision. With the current hook, " +
-        "poll dcs_bridge_status response.loadRequest.status for requested/loading/verified or an " +
-        "unconfirmed/failed outcome; older hooks cannot provide this verification.\n\n" +
+        "Switch a DCS session that is already running a mission to another mission file, without touching the DCS menus.\n\n" +
+        "REQUIRES a mission to already be running. This calls net.load_mission, which is DCS's server mission-rotation call; from a cold menu it returns nil and does nothing, so the hook refuses the request with 'no mission is running' rather than reporting a phantom success. Check dcs_bridge_status first: if phase is 'menu', ask the user to fly any mission, then call this to swap in the authored one.\n\n" +
+        "Loading is ASYNCHRONOUS: this returns as soon as DCS accepts the request, not when the mission is up. Poll dcs_bridge_status and verify the running mission identity against the requested saved revision; a running phase or accepted request alone does not prove the mission changed. Check dcs_get_log_errors afterwards. If the old identity remains, report the load as unverified rather than testing the wrong revision. With the current hook, poll dcs_bridge_status response.loadRequest.status for requested/loading/verified or an unconfirmed/failed outcome; older hooks cannot provide this verification.\n\n" +
         "This takes over the user's DCS client; confirm with them before calling it.\n\n" +
         "Args:\n  - path (string): absolute path to a .miz\n  - host?, port?",
       inputSchema: z
@@ -396,11 +326,7 @@ export function registerBridgeTools(server: McpServer): void {
       annotations: { ...liveWrite, destructiveHint: true },
     },
     async ({ path, host, port }) => {
-      try {
-        return await call({ cmd: "loadmission", args: { path } }, { host, port }, "load");
-      } catch (err) {
-        return errorResult(err);
-      }
+      return await call({ cmd: "loadmission", args: { path } }, { host, port }, "load");
     }
   );
 
@@ -427,11 +353,7 @@ export function registerBridgeTools(server: McpServer): void {
         annotations: { ...liveWrite, destructiveHint: true },
       },
       async ({ code, env, host, port }) => {
-        try {
-          return await call({ cmd: "exec", args: { code, env } }, { host, port }, "exec");
-        } catch (err) {
-          return errorResult(err);
-        }
+        return await call({ cmd: "exec", args: { code, env } }, { host, port }, "exec");
       }
     );
   }

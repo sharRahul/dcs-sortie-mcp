@@ -17,8 +17,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { Client } from "@modelcontextprotocol/client";
 import { MANIFEST_VERSION } from '../build/claude-bundle-manifest.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -77,6 +77,7 @@ try {
   }));
 
   const tools = (await client.listTools()).tools;
+  assert.deepEqual(manifest.tools.map((t) => t.name).sort(), tools.map((t) => t.name).sort(), 'the extension page must list every tool');
   for (const name of ['dcs_miz_new', 'dcs_miz_validate', 'dcs_miz_save_as', 'dcs_list_airfields', 'dcs_bridge_status']) {
     assert.ok(tools.some((t) => t.name === name), `Missing ${name}`);
   }

@@ -28,7 +28,7 @@ function temp(): string {
   return mkdtempSync(path.join(tmpdir(), 'dcs-desktop-'));
 }
 
-/** A real file to point `local` mode at; the module refuses a missing one. */
+/** A real file to point the entry at; the module refuses a missing one. */
 function fakeEntry(dir: string): string {
   const file = path.join(dir, 'index.js');
   writeFileSync(file, '// entry\n');
@@ -55,17 +55,18 @@ test('config path follows each platform', () => {
   assert.throws(() => claudeDesktopConfigPath('win32', {}), /APPDATA/);
 });
 
-test('published mode goes through cmd on Windows, where the app spawns without a shell', () => {
-  const win = serverEntry({ mode: 'published', platform: 'win32' });
-  assert.deepEqual(win, { command: 'cmd', args: ['/c', 'npx', '-y', 'dcs-sortie-mcp'] });
-  const mac = serverEntry({ mode: 'published', platform: 'darwin' });
-  assert.deepEqual(mac, { command: 'npx', args: ['-y', 'dcs-sortie-mcp'] });
+/** An install that exists, so the tests exercise the merge and not the build check. */
+const install = { nodePath: '/usr/bin/node', entryScript: fakeEntry(temp()) };
+const expected = { command: install.nodePath, args: [install.entryScript] };
+
+test('no entry ever goes through npx: the name is not ours on the registry', () => {
+  for (const platform of ['win32', 'darwin', 'linux'] as const)
+    assert.doesNotMatch(JSON.stringify(serverEntry({ platform })), /npx/);
 });
 
 test('local mode names this Node and this script, and drops empty env values', () => {
   const dir = temp();
   const entry = serverEntry({
-    mode: 'local',
     nodePath: 'C:\\Program Files\\nodejs\\node.exe',
     entryScript: fakeEntry(dir),
     env: { DCS_SAVED_GAMES: ' C:\\Saved Games\\DCS ', DCS_BRIDGE_HOST: '', DCS_INSTALL_DIR: undefined },
@@ -86,13 +87,13 @@ test('a new config file is created with the entry', async () => {
   const configPath = path.join(dir, 'nested', 'claude_desktop_config.json');
   const result = await configureClaudeDesktop({
     configPath,
-    mode: 'published',
+    ...install,
     platform: 'darwin',
   });
   assert.equal(result.status, 'added');
   assert.equal(result.backup, undefined);
   const written = JSON.parse(readFileSync(configPath, 'utf8'));
-  assert.deepEqual(written, { mcpServers: { dcs: { command: 'npx', args: ['-y', 'dcs-sortie-mcp'] } } });
+  assert.deepEqual(written, { mcpServers: { dcs: expected } });
   assert.ok(result.notes.some((n) => /start it again/i.test(n)));
 });
 
@@ -107,13 +108,13 @@ test('everything else in the file survives: other servers and the app preference
       preferences: { sidebarMode: 'epitaxy', nested: { keep: [1, 2] } },
     })
   );
-  const result = await configureClaudeDesktop({ configPath, mode: 'published', platform: 'win32' });
+  const result = await configureClaudeDesktop({ configPath, ...install, platform: 'win32' });
   assert.equal(result.status, 'added');
   const written = JSON.parse(readFileSync(configPath, 'utf8'));
   assert.deepEqual(written.mcpServers.blender, { command: 'blender-mcp.exe' });
   assert.equal(written.coworkUserFilesPath, 'C:\\Users\\p\\Documents\\Claude');
   assert.deepEqual(written.preferences, { sidebarMode: 'epitaxy', nested: { keep: [1, 2] } });
-  assert.deepEqual(written.mcpServers.dcs.args, ['/c', 'npx', '-y', 'dcs-sortie-mcp']);
+  assert.deepEqual(written.mcpServers.dcs, expected);
   assert.ok(existsSync(result.backup!), 'the previous config is kept');
 });
 
@@ -123,25 +124,22 @@ test('an existing dcs entry pointing elsewhere is left alone until forced', asyn
   const original = { mcpServers: { dcs: { command: 'node', args: ['C:\\old\\index.js'] } } };
   writeFileSync(configPath, JSON.stringify(original));
 
-  const refused = await configureClaudeDesktop({ configPath, mode: 'published', platform: 'darwin' });
+  const refused = await configureClaudeDesktop({ configPath, ...install, platform: 'darwin' });
   assert.equal(refused.status, 'differs');
   assert.deepEqual(JSON.parse(readFileSync(configPath, 'utf8')), original);
   assert.ok(refused.notes.some((n) => /--force/.test(n)));
 
   const forced = await configureClaudeDesktop({
     configPath,
-    mode: 'published',
+    ...install,
     platform: 'darwin',
     overwrite: true,
   });
   assert.equal(forced.status, 'replaced');
   assert.ok(forced.backup && readdirSync(dir).some((f) => f.includes('.bak-')));
-  assert.deepEqual(JSON.parse(readFileSync(configPath, 'utf8')).mcpServers.dcs, {
-    command: 'npx',
-    args: ['-y', 'dcs-sortie-mcp'],
-  });
+  assert.deepEqual(JSON.parse(readFileSync(configPath, 'utf8')).mcpServers.dcs, expected);
 
-  const again = await configureClaudeDesktop({ configPath, mode: 'published', platform: 'darwin' });
+  const again = await configureClaudeDesktop({ configPath, ...install, platform: 'darwin' });
   assert.equal(again.status, 'unchanged');
   assert.equal(again.backup, undefined);
 });
@@ -149,8 +147,8 @@ test('an existing dcs entry pointing elsewhere is left alone until forced', asyn
 test('a second server name can be added alongside', async () => {
   const dir = temp();
   const configPath = path.join(dir, 'claude_desktop_config.json');
-  await configureClaudeDesktop({ configPath, mode: 'published', platform: 'darwin' });
-  await configureClaudeDesktop({ configPath, mode: 'published', platform: 'darwin', serverName: 'dcs-dev' });
+  await configureClaudeDesktop({ configPath, ...install, platform: 'darwin' });
+  await configureClaudeDesktop({ configPath, ...install, platform: 'darwin', serverName: 'dcs-dev' });
   const written = JSON.parse(readFileSync(configPath, 'utf8'));
   assert.deepEqual(Object.keys(written.mcpServers).sort(), ['dcs', 'dcs-dev']);
 });
@@ -161,14 +159,14 @@ test('a config we cannot parse is never overwritten', async () => {
   const broken = '{ "mcpServers": { "blender": {} }, }';
   writeFileSync(configPath, broken);
   await assert.rejects(
-    configureClaudeDesktop({ configPath, mode: 'published', platform: 'darwin' }),
+    configureClaudeDesktop({ configPath, ...install, platform: 'darwin' }),
     /not valid JSON/
   );
   assert.equal(readFileSync(configPath, 'utf8'), broken);
 
   writeFileSync(configPath, JSON.stringify({ mcpServers: [] }));
   await assert.rejects(
-    configureClaudeDesktop({ configPath, mode: 'published', platform: 'darwin' }),
+    configureClaudeDesktop({ configPath, ...install, platform: 'darwin' }),
     /not an object/
   );
 });
@@ -177,7 +175,7 @@ test('an empty file is treated as a fresh config', async () => {
   const dir = temp();
   const configPath = path.join(dir, 'claude_desktop_config.json');
   writeFileSync(configPath, '\n');
-  const result = await configureClaudeDesktop({ configPath, mode: 'published', platform: 'darwin' });
+  const result = await configureClaudeDesktop({ configPath, ...install, platform: 'darwin' });
   assert.equal(result.status, 'added');
   assert.ok(JSON.parse(readFileSync(configPath, 'utf8')).mcpServers.dcs);
 });
@@ -187,7 +185,7 @@ test('dry run reports the entry and writes nothing', async () => {
   const configPath = path.join(dir, 'claude_desktop_config.json');
   const result = await configureClaudeDesktop({
     configPath,
-    mode: 'published',
+    ...install,
     platform: 'win32',
     dryRun: true,
   });
@@ -199,13 +197,13 @@ test('local mode refuses a missing script and an npx cache path', async () => {
   const dir = temp();
   const configPath = path.join(dir, 'claude_desktop_config.json');
   await assert.rejects(
-    configureClaudeDesktop({ configPath, mode: 'local', entryScript: path.join(dir, 'nope.js') }),
+    configureClaudeDesktop({ configPath, entryScript: path.join(dir, 'nope.js') }),
     /does not exist/
   );
   const cached = path.join(dir, '_npx', 'abc');
   mkdirSync(cached, { recursive: true });
   await assert.rejects(
-    configureClaudeDesktop({ configPath, mode: 'local', entryScript: fakeEntry(cached) }),
+    configureClaudeDesktop({ configPath, entryScript: fakeEntry(cached) }),
     /cache/
   );
   assert.equal(existsSync(configPath), false);
@@ -225,14 +223,14 @@ test('default installer uses local paths and never falls back to an unavailable 
   assert.equal(existsSync(configPath), false);
   const entryScript = fakeEntry(dir);
   const result = await configureClaudeDesktop({ configPath, entryScript });
-  assert.equal(result.mode, 'local');
   assert.equal(result.entry.command, process.execPath);
   assert.deepEqual(result.entry.args, [entryScript]);
 });
 
 test('the MCPB manifest carries every required field and only optional user config', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  const manifest = buildManifest(pkg) as Record<string, any>;
+  const tools = [{ name: 'dcs_status', description: 'Check DCS.' }];
+  const manifest = buildManifest(pkg, tools) as Record<string, any>;
   for (const field of ['manifest_version', 'name', 'version', 'description', 'author', 'server']) {
     assert.ok(manifest[field] !== undefined, `missing ${field}`);
   }
@@ -242,6 +240,7 @@ test('the MCPB manifest carries every required field and only optional user conf
   assert.match(manifest.$schema, new RegExp(`-v${MANIFEST_VERSION}\\.schema\\.json$`));
   assert.equal(manifest.version, pkg.version, 'the bundle version must track package.json');
   assert.ok(manifest.author.name);
+  assert.deepEqual(manifest.tools, tools);
   assert.equal(manifest.server.type, 'node');
   assert.equal(manifest.server.entry_point, SERVER_ENTRY_POINT);
   assert.deepEqual(manifest.server.mcp_config.args, [`\${__dirname}/${SERVER_ENTRY_POINT}`]);

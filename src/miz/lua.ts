@@ -58,9 +58,10 @@ function evalNode(node: any, constants?: Readonly<Record<string, number | string
 function evalTable(node: any, constants?: Readonly<Record<string, number | string>>): LuaTable {
   const table: LuaTable = {};
   // Lua keys are data: assigning __proto__ must not invoke a JavaScript setter.
-  const setOwn = (key: string | number, value: LuaValue) => Object.defineProperty(table, key, {
-    value, writable: true, enumerable: true, configurable: true,
-  });
+  const setOwn = (key: string | number, value: LuaValue) => {
+    if (key === "__proto__") Object.defineProperty(table, key, { value, writable: true, enumerable: true, configurable: true });
+    else table[key] = value;
+  };
   let arrayIndex = 1;
   for (const field of node.fields) {
     switch (field.type) {
@@ -110,11 +111,12 @@ const SIMPLE_ESCAPES: Record<string, string> = {
 function unquote(raw: string): string {
   // Long-bracket strings ([[...]], [==[...]==]) are raw: no escape processing,
   // and Lua drops a newline immediately following the opening bracket.
-  const long = /^\[(=*)\[([\s\S]*)\]\1\]$/.exec(raw);
+  const long = raw[0] === "[" && /^\[(=*)\[([\s\S]*)\]\1\]$/.exec(raw);
   if (long) return long[2].replace(/^\r\n|^\n/, "");
 
   if (raw.length < 2 || (raw[0] !== '"' && raw[0] !== "'")) return raw;
   const body = raw.slice(1, -1);
+  if (!body.includes("\\")) return body;
 
   let out = "";
   for (let i = 0; i < body.length; i++) {

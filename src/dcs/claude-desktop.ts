@@ -4,18 +4,13 @@
  *
  * Hand-editing that file is the most common setup failure: it also holds the
  * app's own `preferences` block, so a rewrite loses settings; a trailing comma
- * makes Claude Desktop start with no MCP servers at all and say nothing; and on
- * Windows the app spawns the command WITHOUT a shell, so a bare `npx` (which is
- * `npx.cmd`) fails with ENOENT. This merges into the existing JSON, keeps a
- * backup, and writes a command shape that works on each platform.
+ * makes Claude Desktop start with no MCP servers at all and say nothing. This merges
+ * into the existing JSON, keeps a backup, and names this Node and script by absolute path.
  */
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PACKAGE_ROOT } from "../paths.js";
-
-/** `local` runs this checkout/install; `published` runs the npm package through npx. */
-export type EntryMode = "local" | "published";
 
 export interface ServerEntry {
   command: string;
@@ -34,8 +29,6 @@ export type ConfigureStatus =
 export interface ConfigureOptions {
   /** Explicit config file; otherwise the platform default. */
   configPath?: string;
-  /** Default `local`; `published` is never chosen for you (see resolveMode). */
-  mode?: EntryMode;
   /** Key under `mcpServers`. */
   serverName?: string;
   /** Environment variables to write into the entry (empty values are dropped). */
@@ -45,16 +38,15 @@ export interface ConfigureOptions {
   overwrite?: boolean;
   platform?: NodeJS.Platform;
   processEnv?: NodeJS.ProcessEnv;
-  /** Node executable for `local` mode. Defaults to the running one. */
+  /** Node executable. Defaults to the running one. */
   nodePath?: string;
-  /** Entry script for `local` mode. Defaults to this package's dist/index.js. */
+  /** Entry script. Defaults to this package's dist/index.js. */
   entryScript?: string;
 }
 
 export interface ConfigureResult {
   configPath: string;
   serverName: string;
-  mode: EntryMode;
   status: ConfigureStatus;
   entry: ServerEntry;
   /** Where the previous config was copied when one was replaced. */
@@ -106,32 +98,17 @@ function cleanEnv(env: Record<string, string | undefined> | undefined): Record<s
 }
 
 /**
- * `local` unless `published` was asked for explicitly. There is deliberately no
- * fallback: the npm package has no release yet, so quietly writing the `npx`
- * entry because `dist/` was missing would leave the app with a server it cannot
- * start and no explanation. An unusable local script is reported instead.
+ * The `mcpServers` entry: this Node running this install's dist/index.js. There is
+ * deliberately no npx route. The name is not registered on npm, so an npx entry would
+ * run whatever a stranger later published under it.
  */
-function resolveMode(options: ConfigureOptions): EntryMode {
-  return options.mode ?? "local";
-}
-
-/** The `mcpServers` entry for a mode. Windows gets `cmd /c` so `npx.cmd` resolves. */
 export function serverEntry(options: ConfigureOptions = {}): ServerEntry {
-  const platform = options.platform ?? process.platform;
   const env = cleanEnv(options.env);
-  const mode = resolveMode(options);
-  if (mode === "published") {
-    const published: ServerEntry =
-      platform === "win32"
-        ? { command: "cmd", args: ["/c", "npx", "-y", "dcs-sortie-mcp"] }
-        : { command: "npx", args: ["-y", "dcs-sortie-mcp"] };
-    return env ? { ...published, env } : published;
-  }
-  const local: ServerEntry = {
+  return {
     command: options.nodePath ?? process.execPath,
     args: [options.entryScript ?? defaultEntryScript()],
+    ...(env ? { env } : {}),
   };
-  return env ? { ...local, env } : local;
 }
 
 function sameEntry(a: unknown, b: ServerEntry): boolean {
@@ -144,22 +121,18 @@ export async function configureClaudeDesktop(options: ConfigureOptions = {}): Pr
   const configPath =
     options.configPath ?? claudeDesktopConfigPath(platform, options.processEnv ?? process.env);
   const serverName = options.serverName ?? "dcs";
-  const mode = resolveMode(options);
-  const entry = serverEntry({ ...options, mode });
+  const entry = serverEntry(options);
   const notes: string[] = [];
 
-  if (mode === "local") {
-    const script = options.entryScript ?? defaultEntryScript();
-    // Shape first, existence second: an npx-cache path usually DOES exist right now.
-    if (isEphemeralPath(script)) {
-      throw new Error(
-        `'${script}' is inside a package cache that may be cleared. Build a permanent clone ` +
-          "and run its installer with --local. Use --published only after the npm package is released."
-      );
-    }
-    if (!existsSync(script)) {
-      throw new Error(`'${script}' does not exist. Run 'npm ci' and 'npm run build' in your permanent clone first; nothing was changed.`);
-    }
+  const script = options.entryScript ?? defaultEntryScript();
+  // Shape first, existence second: an npx-cache path usually DOES exist right now.
+  if (isEphemeralPath(script)) {
+    throw new Error(
+      `'${script}' is inside a package cache that may be cleared. Build a permanent clone and run its installer instead.`
+    );
+  }
+  if (!existsSync(script)) {
+    throw new Error(`'${script}' does not exist. Run 'npm ci' and 'npm run build' in your permanent clone first; nothing was changed.`);
   }
 
   let raw: string | undefined;
@@ -181,7 +154,8 @@ export async function configureClaudeDesktop(options: ConfigureOptions = {}): Pr
       // Never overwrite a file we cannot read: it holds the user's own app settings.
       throw new Error(
         `'${configPath}' is not valid JSON (${(error as Error).message}). Fix or move it, then re-run; ` +
-          "nothing was changed."
+          "nothing was changed.",
+        { cause: error }
       );
     }
   }
@@ -195,20 +169,19 @@ export async function configureClaudeDesktop(options: ConfigureOptions = {}): Pr
 
   const previous = existingServers[serverName];
   if (previous !== undefined && sameEntry(previous, entry)) {
-    return { configPath, serverName, mode, status: "unchanged", entry, notes };
+    return { configPath, serverName, status: "unchanged", entry, notes };
   }
   if (previous !== undefined && !options.overwrite) {
     notes.push(
       `'${serverName}' already exists in ${configPath} and points somewhere else. Nothing was changed. ` +
         "Re-run with --force to replace it (the old file is kept as a .bak), or pass --name <other>."
     );
-    return { configPath, serverName, mode, status: "differs", entry, notes };
+    return { configPath, serverName, status: "differs", entry, notes };
   }
   if (options.dryRun) {
     return {
       configPath,
       serverName,
-      mode,
       status: previous === undefined ? "would-add" : "would-replace",
       entry,
       notes,
@@ -232,13 +205,9 @@ export async function configureClaudeDesktop(options: ConfigureOptions = {}): Pr
     "Then ask it to list the DCS tools, or call dcs_status. For live control of a running DCS, " +
       "install the hook as well: ask the connected assistant to run dcs_install_hook."
   );
-  if (mode === "published") {
-    notes.push("The first start downloads the published package, so it needs internet access.");
-  }
   return {
     configPath,
     serverName,
-    mode,
     status: previous === undefined ? "added" : "replaced",
     entry,
     backup,

@@ -13,8 +13,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { Client } from "@modelcontextprotocol/client";
 
 const HOME = os.homedir();
 const APPDATA = process.env.APPDATA ?? path.join(HOME, "AppData", "Roaming");
@@ -85,7 +85,7 @@ async function session(entry) {
   res.tools = (await client.listTools()).tools.length;
   const call = async (name, args) => {
     res.calls++;
-    const r = await client.callTool({ name, arguments: args }, undefined, { timeout: 120000 });
+    const r = await client.callTool({ name, arguments: args }, { timeout: 120000 });
     if (r.isError) { res.failures.push(`${name}: ${text(r).slice(0, 200)}`); return undefined; }
     return r;
   };

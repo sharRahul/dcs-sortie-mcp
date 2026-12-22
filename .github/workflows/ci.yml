@@ -27,6 +27,8 @@ jobs:
       - name: Dependency security acceptance
         run: npm audit --audit-level=low
       - run: npm run check
+      - run: npm run lint
+        if: matrix.node == 22
       - run: npm run build
       # Tests that need DCS's own Lua (luae.exe) skip themselves unless DCS_LUA is set.
       - run: npm test

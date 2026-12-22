@@ -99,7 +99,7 @@ const BENIGN_MESSAGES = [
   // DCS-gRPC's own hook fails to init when its native DLL isn't loaded, and it
   // does so once per frame — a flood unrelated to anything here. Path-anchored so
   // it never hides our own Hooks/dcs-mcp-hook.lua, which is a different file.
-  /\bDCS-gRPC[\/\\]grpc\.lua/i,
+  /\bDCS-gRPC[/\\]grpc\.lua/i,
 ];
 
 export interface LogProblem extends LogEntry {

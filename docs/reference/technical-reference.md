@@ -31,7 +31,7 @@ node dist/index.js --version
 
 ## Client configuration
 
-For installation instructions for Claude Desktop, ChatGPT, Codex and Others, see the [app connection guide](../user/clients.md). Clients with small catalogue limits can pass `--tools name1,name2` to expose only an explicit selection. Omit the flag for the complete catalogue. Unknown names and empty selections fail rather than silently changing the available tools; this selection is not a filesystem sandbox.
+For installation instructions for Claude Desktop, ChatGPT, Codex and Others, see the [app connection guide](../user/clients.md). Clients with small catalogue limits can pass `--toolsets id1,id2` (whole checklist toolsets) and/or `--tools name1,name2` to expose only an explicit selection. Omit the flag for the complete catalogue. Unknown names and empty selections fail rather than silently changing the available tools; this selection is not a filesystem sandbox.
 
 **Claude Desktop extension:** run `npm run bundle:build`, `npm run bundle:validate` and `npm run bundle:verify`, then double-click the `dcs-mcp-<version>.mcpb` it writes. See [Claude Desktop setup](../user/claude-desktop.md) for the manifest, its five optional settings and verification limits.
 
@@ -686,8 +686,7 @@ interpreted automatically.
 Dependencies use patched Zod 4 and SDK releases; unsafe integer inputs are now
 rejected and validation error wording may differ. See the single
 [verification record](../development/verification.md) for schema review and remaining gaps.
-Use the cloned server path to test these unreleased changes; npm still serves the
-published version. No paid AI or voice service is required.
+Use the cloned server path to test unreleased changes; the project is not on npm. No paid AI or voice service is required.
 
 ## Runtime events and expanded authoring
 

@@ -3,7 +3,7 @@
  * `verticies` (DCS's own spelling), x/y at the centroid, radius 0 as pydcs notes the editor
  * writes for new ones. Exactly four vertices: the editor's zone type is a quad. Offline only.
  */
-import { asTable, luaArray, type LuaTable } from './lua.js';
+import { luaArray, type LuaTable } from './lua.js';
 import { maxZoneId } from './authoring.js';
 
 export interface QuadZoneArgs { name: string; vertices: { x: number; y: number }[]; hidden?: boolean; color?: [number, number, number, number] }

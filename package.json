@@ -57,7 +57,9 @@
     "prepublishOnly": "npm run clean && npm run build && npm test",
     "install-hook": "node dist/index.js install-hook",
     "install-claude-desktop": "node dist/index.js install-claude-desktop",
-    "acceptance:collect": "node scripts/dev/collect-acceptance.mjs"
+    "acceptance:collect": "node scripts/dev/collect-acceptance.mjs",
+    "lint": "eslint src",
+    "docs:tools": "node scripts/build/tool-list.mjs"
   },
   "keywords": [
     "mcp",
@@ -82,18 +84,23 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.6.0",
     "adm-zip": "^0.6.1",
     "luaparse": "^0.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@types/adm-zip": "^0.5.7",
     "@types/luaparse": "^0.2.12",
     "@types/node": "^22.10.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.77.0"
   }
 }

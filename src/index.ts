@@ -14,13 +14,16 @@ import {registerProductionTools} from './tools/production.js';
  * `dcs-sortie-mcp install-hook [--saved-games <dir>] [--telemetry] [--force] [--dry-run]`
  * installs the live hook instead of starting the server.
  *
- * `dcs-sortie-mcp install-claude-desktop [--published|--local] [--config <file>]
+ * `--toolsets <id,id>` and `--tools <name,name>` limit which tools the client sees; they add up.
+ *
+ * `dcs-sortie-mcp install-claude-desktop [--config <file>]
  * [--name <key>] [--saved-games <dir>] [--dcs-install <dir>] [--bridge-host <host>]
  * [--bridge-port <port>] [--ffmpeg <exe>] [--force] [--dry-run]` registers this
  * server with the Claude Desktop app instead of starting the server.
  */
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { GuardedStdioTransport } from "./security/transport.js";
+import { toolsInSets } from "./tools/toolsets.js";
 import { captureCatalogue, registerCatalogueTool } from "./tools/catalogue.js";
 import { registerMissionDesignTools } from "./tools/mission-design.js";
 import { registerAdvancedAuthoringTools } from "./tools/advanced-authoring.js";
@@ -49,11 +52,11 @@ import { enableLearnedTypes } from "./dcs/mission-learned.js";
 import { enableCoreModTypes } from "./dcs/coremods.js";
 import { enableInstalledSceneryTypes } from "./dcs/scenery-assets.js";
 import { findSavedGamesDirs, installHook } from "./dcs/install.js";
-import { configureClaudeDesktop, type EntryMode } from "./dcs/claude-desktop.js";
+import { configureClaudeDesktop } from "./dcs/claude-desktop.js";
 import { SERVER_INSTRUCTIONS } from "./guide.js";
 import { PACKAGE_VERSION } from "./paths.js";
 
-function createServer(selected?: Set<string>) {
+function createServer(selected?: Set<string>): McpServer {
   const server = new McpServer(
     { name: "dcs-sortie-mcp", version: PACKAGE_VERSION },
     { instructions: selected
@@ -87,7 +90,7 @@ function createServer(selected?: Set<string>) {
   registerCatalogueTool(server, catalogue.entries);
   const unknown = [...(selected ?? [])].filter(name => !catalogue.known.has(name));
   if (unknown.length) throw new Error(`Unknown --tools names: ${unknown.join(', ')}`);
-  return { server, schemas: catalogue.schemas };
+  return server;
 }
 
 function cliFlag(args: string[], name: string): boolean {
@@ -131,19 +134,13 @@ async function installHookCli(args: string[]): Promise<number> {
 async function installClaudeDesktopCli(args: string[]): Promise<number> {
   const flag = (name: string) => cliFlag(args, name);
   const value = (name: string) => cliValue(args, name);
-  let mode: EntryMode | undefined;
-  if (flag("--published")) mode = "published";
-  if (flag("--local")) {
-    if (mode) {
-      console.error("Pass either --local or --published, not both.");
-      return 2;
-    }
-    mode = "local";
+  if (flag("--published")) {
+    console.error("--published was removed: this server is not on the npm registry, so npx could run someone else's package. Run without it.");
+    return 2;
   }
   const result = await configureClaudeDesktop({
     configPath: value("--config"),
     serverName: value("--name"),
-    mode,
     overwrite: flag("--force"),
     dryRun: flag("--dry-run"),
     env: {
@@ -155,7 +152,7 @@ async function installClaudeDesktopCli(args: string[]): Promise<number> {
     },
   });
   console.log(`${result.status.padEnd(13)} ${result.serverName} in ${result.configPath}`);
-  console.log(`${"".padEnd(13)} ${result.mode}: ${result.entry.command} ${result.entry.args.join(" ")}`);
+  console.log(`${"".padEnd(13)} ${result.entry.command} ${result.entry.args.join(" ")}`);
   if (result.entry.env) {
     for (const [key, val] of Object.entries(result.entry.env)) {
       console.log(`${"".padEnd(13)} env ${key}=${val}`);
@@ -164,6 +161,18 @@ async function installClaudeDesktopCli(args: string[]): Promise<number> {
   if (result.backup) console.log(`${"".padEnd(13)} previous config kept at ${result.backup}`);
   for (const note of result.notes) console.log(`\n${note}`);
   return result.status === "differs" ? 1 : 0;
+}
+
+/** Tools chosen with --toolsets and --tools together; undefined = all of them. */
+function selectedTools(args: string[]): Set<string> | undefined {
+  const list = (flag: string, example: string): string[] => {
+    if (!args.includes(flag)) return [];
+    const items = (cliValue(args, flag) ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+    if (!items.length) throw new Error(`Pass ${flag} followed by comma-separated ${example}. Omit it to expose all tools.`);
+    return items;
+  };
+  const names = [...toolsInSets(list("--toolsets", "toolset ids such as terrain-placement,voice-comms")), ...list("--tools", "DCS tool names")];
+  return names.length ? new Set(names) : undefined;
 }
 
 async function main(): Promise<void> {
@@ -190,13 +199,7 @@ async function main(): Promise<void> {
   try { enableCoreModTypes(); } catch (e) { console.error(`CoreMods scan failed: ${(e as Error).message}`); }
   enableInstalledSceneryTypes();
   const args = process.argv.slice(2);
-  let selected: Set<string> | undefined;
-  if (args.includes('--tools')) {
-    const value = cliValue(args, '--tools');
-    selected = new Set(value?.split(',').map(name => name.trim()).filter(Boolean));
-    if (!selected.size) throw new Error('Pass --tools followed by comma-separated DCS tool names. Omit --tools to expose all tools.');
-  }
-  const { server } = createServer(selected);
+  const server = createServer(selectedTools(args));
   await server.connect(new GuardedStdioTransport());
   console.error(
     `dcs-sortie-mcp ${PACKAGE_VERSION} running on stdio` +

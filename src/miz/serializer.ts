@@ -32,6 +32,7 @@ const NEEDS_ESCAPE = /[\\"\x00-\x1f\x7f]/g;
  * character is itself a digit.
  */
 function quote(s: string): string {
+  if (s.search(NEEDS_ESCAPE) < 0) return `"${s}"`;
   const escaped = s.replace(
     NEEDS_ESCAPE,
     (c) => STRING_ESCAPES[c] ?? `\\${c.charCodeAt(0).toString().padStart(3, "0")}`
@@ -49,24 +50,26 @@ export function quoteLuaString(s: string): string {
   return quote(s);
 }
 
-function serializeNumber(n: number): string {
-  if (!Number.isFinite(n)) return "0";
-  if (Number.isInteger(n)) return n.toString();
-  return n.toString();
+const isNumericKey = (key: string) => {
+  const first = key.charCodeAt(0);
+  return first >= 48 && first <= 57 && /^\d+$/.test(key);
+};
+
+/** `["key"] = ` for the few hundred field names every group and unit repeats. */
+const keyText = new Map<string, string>();
+const KEY_CACHE_LIMIT = 4096;
+
+function stringKey(key: string): string {
+  let text = keyText.get(key);
+  if (text === undefined) {
+    text = `[${quote(key)}] = `;
+    if (keyText.size < KEY_CACHE_LIMIT) keyText.set(key, text);
+  }
+  return text;
 }
 
-function serializeKey(key: string): string {
-  // Numeric-looking keys become [n]; everything else is ["key"].
-  if (/^\d+$/.test(key)) return `[${key}]`;
-  return `[${quote(key)}]`;
-}
-
-function orderedKeys(table: LuaTable): string[] {
-  const keys = Object.keys(table);
-  const numeric = keys.filter((k) => /^\d+$/.test(k)).sort((a, b) => Number(a) - Number(b));
-  const strings = keys.filter((k) => !/^\d+$/.test(k)).sort();
-  return [...numeric, ...strings];
-}
+const TABS: string[] = [""];
+const tabs = (depth: number) => (TABS[depth] ??= "\t".repeat(depth));
 
 function serializeValue(value: LuaValue, indent: number): string {
   if (value === null) return "nil";
@@ -74,7 +77,7 @@ function serializeValue(value: LuaValue, indent: number): string {
     case "string":
       return quote(value);
     case "number":
-      return serializeNumber(value);
+      return Number.isFinite(value) ? String(value) : "0";
     case "boolean":
       return value ? "true" : "false";
     case "object":
@@ -84,19 +87,26 @@ function serializeValue(value: LuaValue, indent: number): string {
   }
 }
 
+/** Runs over the whole mission after every edit, so it appends to one string and formats each key once. */
 function serializeTable(table: LuaTable, indent: number): string {
-  const keys = orderedKeys(table);
-  if (keys.length === 0) return "{}";
-  const pad = "\t".repeat(indent + 1);
-  const closePad = "\t".repeat(indent);
-  const lines: string[] = ["{"];
-  for (const key of keys) {
+  const numeric: string[] = [];
+  const strings: string[] = [];
+  for (const key of Object.keys(table)) (isNumericKey(key) ? numeric : strings).push(key);
+  if (!numeric.length && !strings.length) return "{}";
+  // JavaScript already lists plain array indices in ascending order; only odd keys ("007", over 2^32) need sorting.
+  if (numeric.some((key) => key.length > 9 || (key.length > 1 && key[0] === "0"))) numeric.sort((a, b) => Number(a) - Number(b));
+  if (strings.length > 1) strings.sort();
+  const pad = `\n${tabs(indent + 1)}`;
+  let out = "{";
+  for (const key of numeric) {
     const value = table[key];
-    if (value === undefined) continue;
-    lines.push(`${pad}${serializeKey(key)} = ${serializeValue(value, indent + 1)},`);
+    if (value !== undefined) out += `${pad}[${key}] = ${serializeValue(value, indent + 1)},`;
   }
-  lines.push(`${closePad}}`);
-  return lines.join("\n");
+  for (const key of strings) {
+    const value = table[key];
+    if (value !== undefined) out += pad + stringKey(key) + serializeValue(value, indent + 1) + ",";
+  }
+  return `${out}\n${tabs(indent)}}`;
 }
 
 /** Serialize a global assignment: `name = \n{ ... }` in DCS mission-file style. */

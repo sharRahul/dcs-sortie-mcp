@@ -23,11 +23,12 @@
  * built-in - a footprint belongs to whoever built the mission it came from, so
  * imported templates stay in the user's own template folder.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { jsonFiles } from '../json-files.js';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { readMizArchive } from "./archive.js";
-import { asTable, luaArray, parseLuaAssignment, type LuaTable } from "./lua.js";
+import { asTable, luaArray, parseLuaAssignment } from "./lua.js";
 import { templateDir } from "./site-import.js";
 import { findUnitType } from "../data/reference.js";
 
@@ -82,12 +83,7 @@ const fileFor = (dir: string, id: string) => path.join(dir, `${PREFIX}${safeId(i
 
 /** Imported scene templates on disk; an unreadable file is skipped, never fatal. */
 export function loadSceneTemplates(dir = templateDir()): SceneTemplate[] {
-  let files: string[] = [];
-  try {
-    files = existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith(PREFIX) && f.endsWith(".json")) : [];
-  } catch {
-    return [];
-  }
+  const files = jsonFiles(dir).filter((f) => f.startsWith(PREFIX));
   const out: SceneTemplate[] = [];
   for (const f of files) {
     try {

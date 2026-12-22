@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildManifest } from './claude-bundle-manifest.mjs';
 import { stagePackage } from './stage-package.mjs';
+import { listTools, summary } from './tool-list.mjs';
 
 /**
  * Files the published npm package carries that an extension has no use for.
@@ -60,7 +61,8 @@ await stagePackage(root, server, npmCli);
 npm(['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], server);
 const pruned = await prune(server);
 
-const manifest = buildManifest(pkg);
+const tools = await listTools([path.join(root, 'dist', 'index.js')]);
+const manifest = buildManifest(pkg, tools.map((t) => ({ name: t.name, description: summary(t.description) })));
 await writeFile(path.join(bundleDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 await cp(path.join(root, 'LICENSE'), path.join(bundleDir, 'LICENSE'));
 

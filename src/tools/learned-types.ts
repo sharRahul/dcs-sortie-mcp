@@ -7,7 +7,7 @@
  * type id is there, the category is wherever DCS filed it, and the CLSIDs on its
  * pylons are what that airframe was actually flown with.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   enableLearnedTypes,
@@ -18,7 +18,6 @@ import {
   removeLearnedPack,
 } from "../dcs/mission-learned.js";
 import { findUnitType } from "../data/reference.js";
-import { errorResult } from "./format.js";
 import { read, result } from "./miz-extended.js";
 
 export function registerLearnedTypeTools(server: McpServer) {
@@ -26,6 +25,7 @@ export function registerLearnedTypeTools(server: McpServer) {
     "dcs_learn_mission_types",
     {
       description:
+        "Learn unit types from a folder of your own missions, so units newer than the bundled data, or from mods, can be placed. " +
         "Read a folder of missions YOU supply and report every unit type in them, with the stores each airframe actually carries. This is how to cover three gaps the bundled catalogue cannot: DCS types newer than the pinned pydcs (the carrier deck crew, Oil rig, FARP_SINGLE_01), mods whose type ids live in compiled Lua that no text scan can read (the Su-35 mod registers from encrypted bytecode), and mods that are not installed on this machine but that someone's mission names anyway (Su-30MKI, J-20X, Rafale_C). Pass a name to save it as a pack, which then makes those ids placeable by dcs_miz_add_* after a server restart (or call this with name and then use them in this session). A learned type carries NO catalogue facts - no maximum fuel, no parking footprint, no task list, no pylon validation - so anything needing those treats it as unknown rather than defaulting. 'missions' is the confidence: a type in one mission may be a typo, a type in ten is real. The missions are only read.",
       inputSchema: z
         .object({
@@ -40,32 +40,29 @@ export function registerLearnedTypeTools(server: McpServer) {
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     async (a) => {
-      try {
-        const { pack, storedAt, unreadable } = await learnFromMissions(a);
-        // Re-register so the ids are usable immediately, not after a restart.
-        const enabled = storedAt ? enableLearnedTypes() : undefined;
-        const withStores = pack.types.filter((t) => t.stores?.length).length;
-        return result({
-          missionsRead: pack.sources.length,
-          unreadable,
-          typesFound: pack.types.length,
-          typesWithStores: withStores,
-          fingerprint: learnedFingerprint(pack),
-          ...(storedAt ? { storedAt, nowPlaceable: enabled?.types } : {}),
-          types: pack.types.slice(0, a.limit),
-          truncated: pack.types.length > a.limit,
-          notes: pack.notes,
-        });
-      } catch (e) {
-        return errorResult(e);
-      }
-    }
+      const { pack, storedAt, unreadable } = await learnFromMissions(a);
+      // Re-register so the ids are usable immediately, not after a restart.
+      const enabled = storedAt ? enableLearnedTypes() : undefined;
+      const withStores = pack.types.filter((t) => t.stores?.length).length;
+      return result({
+        missionsRead: pack.sources.length,
+        unreadable,
+        typesFound: pack.types.length,
+        typesWithStores: withStores,
+        fingerprint: learnedFingerprint(pack),
+        ...(storedAt ? { storedAt, nowPlaceable: enabled?.types } : {}),
+        types: pack.types.slice(0, a.limit),
+        truncated: pack.types.length > a.limit,
+        notes: pack.notes,
+      });
+    },
   );
 
   server.registerTool(
     "dcs_list_learned_types",
     {
       description:
+        "List the unit types learned from your missions, or the evidence for one type. " +
         "Learned type packs stored on this machine, or one type's evidence. Every entry says how many missions it came from, which local mod (if any) declares the same id, and the CLSIDs it was flown with. These are measured from missions, not catalogued: treat them as 'this id exists and this is what it carried', nothing more.",
       inputSchema: z
         .object({
@@ -78,71 +75,63 @@ export function registerLearnedTypeTools(server: McpServer) {
       annotations: read,
     },
     async (a) => {
-      try {
-        const all = learnedTypes();
-        if (a.type) {
-          const hit = all.get(a.type);
-          if (!hit) {
-            const bundled = findUnitType(a.type);
-            return result({
-              type: a.type,
-              learned: false,
-              bundled: bundled ? { category: bundled.category, source: bundled.source } : null,
-              note: bundled
-                ? "Already in the bundled catalogue; nothing was learned for it."
-                : "Not learned and not catalogued. Run dcs_learn_mission_types over a folder that contains it.",
-            });
-          }
-          return result({ learned: true, ...hit });
+      const all = learnedTypes();
+      if (a.type) {
+        const hit = all.get(a.type);
+        if (!hit) {
+          const bundled = findUnitType(a.type);
+          return result({
+            type: a.type,
+            learned: false,
+            bundled: bundled ? { category: bundled.category, source: bundled.source } : null,
+            note: bundled
+              ? "Already in the bundled catalogue; nothing was learned for it."
+              : "Not learned and not catalogued. Run dcs_learn_mission_types over a folder that contains it.",
+          });
         }
-        let types = [...all.values()];
-        if (a.category) types = types.filter((t) => t.category === a.category);
-        if (a.withStoresOnly) types = types.filter((t) => t.stores?.length);
-        const packs = loadLearnedPacks().map((p) => ({
-          name: p.name,
-          createdAt: p.createdAt,
-          missions: p.sources.length,
-          types: p.types.length,
-          fingerprint: learnedFingerprint(p),
-        }));
-        return result({
-          packs,
-          total: types.length,
-          types: types
-            .sort((x, y) => y.missions - x.missions)
-            .slice(0, a.limit)
-            .map((t) => ({
-              type: t.type,
-              category: t.category,
-              missions: t.missions,
-              units: t.units,
-              storeCount: t.stores?.length ?? 0,
-              declaredByMod: t.declaredByMod ?? null,
-              pack: t.pack,
-            })),
-          truncated: types.length > a.limit,
-        });
-      } catch (e) {
-        return errorResult(e);
+        return result({ learned: true, ...hit });
       }
-    }
+      let types = [...all.values()];
+      if (a.category) types = types.filter((t) => t.category === a.category);
+      if (a.withStoresOnly) types = types.filter((t) => t.stores?.length);
+      const packs = loadLearnedPacks().map((p) => ({
+        name: p.name,
+        createdAt: p.createdAt,
+        missions: p.sources.length,
+        types: p.types.length,
+        fingerprint: learnedFingerprint(p),
+      }));
+      return result({
+        packs,
+        total: types.length,
+        types: types
+          .sort((x, y) => y.missions - x.missions)
+          .slice(0, a.limit)
+          .map((t) => ({
+            type: t.type,
+            category: t.category,
+            missions: t.missions,
+            units: t.units,
+            storeCount: t.stores?.length ?? 0,
+            declaredByMod: t.declaredByMod ?? null,
+            pack: t.pack,
+          })),
+        truncated: types.length > a.limit,
+      });
+    },
   );
 
   server.registerTool(
     "dcs_remove_learned_types",
     {
-      description: "Delete one learned type pack. The ids in it stop being placeable after the next server start.",
+      description: "Delete one set of unit types learned from missions, chosen by name (see dcs_list_learned_types). Its types can no longer be looked up or placed unless another source knows them; missions that already use them are not changed. To get it back, run dcs_learn_mission_types again.",
       inputSchema: z.object({ name: z.string().min(1).max(48) }).strict(),
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (a) => {
-      try {
-        const out = removeLearnedPack(a.name);
-        enableLearnedTypes();
-        return result(out);
-      } catch (e) {
-        return errorResult(e);
-      }
-    }
+      const out = removeLearnedPack(a.name);
+      enableLearnedTypes();
+      return result(out);
+    },
   );
 }
