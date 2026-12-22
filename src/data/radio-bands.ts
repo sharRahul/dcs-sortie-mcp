@@ -13,4 +13,3 @@ export function radioBand(type: string, radio: number | string): (Band & { page:
   const band = entry?.radios[String(radio)];
   return band ? { ...band, page: entry.page } : undefined;
 }
-export function bandedTypes(): string[] { return Object.keys(data().aircraft); }

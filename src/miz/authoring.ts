@@ -914,11 +914,6 @@ export function newMissionTable(theatre: string, startTime: number): LuaTable {
   } as unknown as LuaTable;
 }
 
-/** Read a top-level table for null-safety in tools. */
-export function missionSection(mission: LuaTable, key: string): LuaValue | undefined {
-  return asTable(mission[key]);
-}
-
 /** Validate known physical limits without executing Lua or assuming mod capabilities. */
 /**
  * Payload values above the BUNDLED limit, which is not the same as above the aircraft's.

@@ -232,10 +232,14 @@ export function theatre(name: string): Theatre {
   return t;
 }
 
+let countryIndex: Map<string, Country> | undefined;
 /** Find a country by name (case-insensitive) or short code. */
 export function findCountry(name: string): Country | undefined {
-  const key = normalize(name);
-  return countries().find((c) => normalize(c.name) === key || normalize(c.short) === key);
+  if (!countryIndex) {
+    countryIndex = new Map();
+    for (const c of countries()) for (const key of [normalize(c.name), normalize(c.short)]) if (!countryIndex.has(key)) countryIndex.set(key, c);
+  }
+  return countryIndex.get(normalize(name));
 }
 
 export function findCountryById(id: number): Country | undefined {
@@ -277,6 +281,20 @@ export function registerTypeSource(source: ExtraTypeSource | undefined, append =
   } : source;
 }
 
+type TypeHit = { category: UnitCategory; entry: NamedType | FlyingType | StaticType; source: "bundled" | "install" | "learned" };
+
+let bundledIndex: Map<string, TypeHit> | undefined;
+/** The catalogue by type id: heliports first, then each category in file order; the first one listed wins. */
+function bundledTypes(): Map<string, TypeHit> {
+  if (!bundledIndex) {
+    bundledIndex = new Map();
+    const lists: [UnitCategory, NamedType[]][] = [["static", HELIPORT_STATICS], ...(Object.entries(unitTypes()) as [UnitCategory, NamedType[]][])];
+    for (const [category, list] of lists)
+      for (const entry of list) if (!bundledIndex.has(entry.type)) bundledIndex.set(entry.type, { category, entry, source: "bundled" });
+  }
+  return bundledIndex;
+}
+
 /**
  * Find a unit type in any category (exact type id).
  *
@@ -285,39 +303,14 @@ export function registerTypeSource(source: ExtraTypeSource | undefined, append =
  * null, so anything needing a maximum fuel, a parking footprint or a task list
  * must treat it as unknown instead of defaulting.
  */
-export function findUnitType(
-  type: string
-): { category: UnitCategory; entry: NamedType | FlyingType | StaticType; source: "bundled" | "install" | "learned" } | undefined {
-  const heliport = HELIPORT_STATICS.find((h) => h.type === type);
-  if (heliport) return { category: "static", entry: heliport, source: "bundled" };
-  const all = unitTypes();
-  for (const category of Object.keys(all) as UnitCategory[]) {
-    const entry = (all[category] as { type: string }[]).find((t) => t.type === type);
-    if (entry) return { category, entry: entry as NamedType, source: "bundled" };
-  }
+export function findUnitType(type: string): TypeHit | undefined {
+  const bundled = bundledTypes().get(type);
+  if (bundled) return bundled;
   // The bundled catalogue always wins, so a learned entry can never shadow it.
   const installed = installTypes?.find(type);
   if (installed) return { ...installed, source: "install" };
   const extra = extraTypes?.find(type);
   return extra ? { ...extra, source: "learned" } : undefined;
-}
-
-/** Type ids an extra source contributes, for listings that say what is placeable. */
-export function extraTypeList(): { type: string; category: UnitCategory }[] {
-  return [...new Map([...(installTypes?.list() ?? []), ...(extraTypes?.list() ?? [])].map(t => [t.type, t])).values()];
-}
-
-/** Suggest near matches for a type id that is not in the catalogue. */
-export function suggestUnitTypes(type: string, limit = 5): string[] {
-  const key = normalize(type);
-  const all = unitTypes();
-  const hits: string[] = [];
-  for (const category of Object.keys(all) as UnitCategory[]) {
-    for (const t of all[category] as { type: string; name?: string }[]) {
-      if (normalize(t.type).includes(key) || (t.name && normalize(t.name).includes(key))) hits.push(t.type);
-    }
-  }
-  return hits.slice(0, limit);
 }
 
 /**

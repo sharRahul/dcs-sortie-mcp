@@ -13,7 +13,7 @@
  * future version — cross-check one point with the live `dcs_convert_coords`
  * when a placement matters.
  */
-import { theatre as theatreData, resolveTheatreName, type Projection } from "../data/reference.js";
+import { theatre as theatreData, type Projection } from "../data/reference.js";
 
 const A_WGS84 = 6378137;
 const F_WGS84 = 1 / 298.257223563;
@@ -103,6 +103,3 @@ export function xyToLatLon(theatreName: string, x: number, y: number): { lat: nu
   return unprojectXY(theatreData(theatreName).projection, x, y);
 }
 
-export function supportsTheatre(name: string): boolean {
-  return resolveTheatreName(name) !== undefined;
-}

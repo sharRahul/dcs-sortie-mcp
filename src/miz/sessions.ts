@@ -56,14 +56,14 @@ function newId(): string {
   return `miz-${randomUUID().slice(0, 8)}`;
 }
 
-function digestOf(mission: LuaTable): string {
-  return createHash("sha256").update(serializeLuaAssignment("mission", mission)).digest("hex");
-}
+const missionBytes = (mission: LuaTable) => Buffer.from(serializeLuaAssignment("mission", mission), "utf8");
+const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
 /** Recompute the derived document after a mutation, and snapshot the session. */
 export function refresh(session: MissionSession): void {
-  session.document = buildMissionDocument(session.mission, session.dictionary, digestOf(session.mission));
-  snapshot(session);
+  const bytes = missionBytes(session.mission);
+  session.document = buildMissionDocument(session.mission, session.dictionary, sha256(bytes));
+  snapshot(session, bytes);
 }
 
 // ---------------------------------------------------------------------------
@@ -111,27 +111,49 @@ export function enableSessionPersistence(dir?: string): string | undefined {
   return stateDir;
 }
 
-export function sessionStateDir(): string | undefined {
-  return stateDir;
-}
-
 function snapshotDir(id: string): string | undefined {
   if (!stateDir || !/^miz-[0-9a-f]{8}$/.test(id)) return undefined;
   return path.join(stateDir, id);
 }
 
+/** What this process last wrote for a session, so an edit rewrites only what it changed. */
+interface Written {
+  files: Map<string, { content: string | Buffer; size: number; mtimeMs: number }>;
+  baseline: string;
+  /** The embedded archive files and removals behind archive-edits.json. */
+  edits: unknown[];
+}
+const written = new WeakMap<MissionSession, Written>();
+
+/** Write unless the file still is exactly what this process last put there. */
+function writeIfChanged(record: Written, file: string, content: string | Buffer): void {
+  const last = record.files.get(file);
+  const same = last && (last.content === content || (Buffer.isBuffer(content) && Buffer.isBuffer(last.content) && content.equals(last.content)));
+  if (same) {
+    // Another process may share the state folder.
+    const now = statSync(file, { throwIfNoEntry: false });
+    if (now && now.size === last.size && now.mtimeMs === last.mtimeMs) return;
+  }
+  writeFileSync(file, content);
+  const { size, mtimeMs } = statSync(file);
+  record.files.set(file, { content, size, mtimeMs });
+}
+
 /** Write the session's current state. Never throws: persistence is best effort. */
-function snapshot(session: MissionSession): void {
+function snapshot(session: MissionSession, mission: Buffer = missionBytes(session.mission)): void {
   const dir = snapshotDir(session.id);
   if (!dir) return;
+  let record = written.get(session);
+  if (!record) written.set(session, (record = { files: new Map(), baseline: JSON.stringify(session.baseline), edits: [] }));
+  const write = (name: string, content: string | Buffer) => writeIfChanged(record, path.join(dir, name), content);
   try {
     mkdirSync(path.join(dir, "files"), { recursive: true });
     const source = path.join(dir, "source.miz");
     if (!existsSync(source)) writeFileSync(source, session.sourceBytes);
-    writeFileSync(path.join(dir, "mission.lua"), serializeLuaAssignment("mission", session.mission));
-    if (session.warehouses) writeFileSync(path.join(dir, "warehouses.lua"), serializeLuaAssignment("warehouses", session.warehouses));
-    writeFileSync(path.join(dir, "dictionary.lua"), serializeLuaAssignment("dictionary", session.dictionary));
-    writeFileSync(path.join(dir, "mapResource.lua"), serializeLuaAssignment("mapResource", session.mapResource));
+    write("mission.lua", mission);
+    if (session.warehouses) write("warehouses.lua", serializeLuaAssignment("warehouses", session.warehouses));
+    write("dictionary.lua", serializeLuaAssignment("dictionary", session.dictionary));
+    write("mapResource.lua", serializeLuaAssignment("mapResource", session.mapResource));
     for (const name of readdirSync(path.join(dir, 'files'))) {
       assertSafeResourceName(name);
       const previous = path.join(dir, 'files', name);
@@ -139,10 +161,9 @@ function snapshot(session: MissionSession): void {
     }
     for (const [name, bytes] of session.files) {
       assertSafeResourceName(name);
-      const target = path.join(dir, "files", name);
-      if (!existsSync(target) || statSync(target).size !== bytes.length || !readFileSync(target).equals(bytes)) writeFileSync(target, bytes);
+      write(path.join("files", name), bytes);
     }
-    const meta: SnapshotMeta = {
+    const meta: Omit<SnapshotMeta, "baseline"> = {
       id: session.id,
       sourcePath: session.sourcePath,
       openedAt: session.openedAt,
@@ -150,13 +171,23 @@ function snapshot(session: MissionSession): void {
       dirty: session.dirty,
       theatre: session.document.theatre,
       groupCount: session.document.summary.groupCount,
-      baseline: session.baseline,
     };
-    if (session.archiveFiles || session.removedEntries) writeFileSync(path.join(dir, "archive-edits.json"), JSON.stringify({
-      files: [...(session.archiveFiles ?? [])].map(([name, bytes]) => [name, bytes.toString('base64')]),
-      removed: [...(session.removedEntries ?? [])],
-    }));
-    writeFileSync(path.join(dir, "meta.json"), JSON.stringify(meta));
+    if (session.archiveFiles || session.removedEntries) {
+      const edits = [...(session.archiveFiles ?? [])].flat().concat("", ...(session.removedEntries ?? []));
+      const editsFile = path.join(dir, "archive-edits.json");
+      if (edits.length !== record.edits.length || edits.some((part, i) => part !== record.edits[i]) || !existsSync(editsFile)) {
+        writeFileSync(
+          editsFile,
+          JSON.stringify({
+            files: [...(session.archiveFiles ?? [])].map(([name, bytes]) => [name, bytes.toString("base64")]),
+            removed: [...(session.removedEntries ?? [])],
+          })
+        );
+        record.edits = edits;
+      }
+    }
+    // The baseline never changes, so it is turned into JSON once.
+    writeFileSync(path.join(dir, "meta.json"), `${JSON.stringify(meta).slice(0, -1)},"baseline":${record.baseline}}`);
   } catch (err) {
     console.error(`dcs-mcp: could not snapshot session ${session.id}: ${(err as Error).message}`);
   }
@@ -221,7 +252,7 @@ export function restoreSession(id: string): MissionSession {
     mapResource,
     files,
     sourceBytes: readFileSync(path.join(dir, "source.miz")),
-    document: buildMissionDocument(mission, dictionary, digestOf(mission)),
+    document: buildMissionDocument(mission, dictionary, sha256(missionBytes(mission))),
     baseline: meta.baseline,
     dirty: meta.dirty,
   };
@@ -241,6 +272,7 @@ export function restoreSession(id: string): MissionSession {
 export async function openSession(sourcePath: string): Promise<MissionSession> {
   const archive = await readMizArchive(sourcePath);
   const { mission, dictionary, mapResource } = parseMissionTables(archive);
+  const document = buildMissionDocument(mission, dictionary, archive.digest);
   const session: MissionSession = {
     id: newId(),
     sourcePath,
@@ -250,8 +282,8 @@ export async function openSession(sourcePath: string): Promise<MissionSession> {
     mapResource: mapResource ?? {},
     files: new Map(),
     sourceBytes: archive.bytes,
-    document: buildMissionDocument(mission, dictionary, archive.digest),
-    baseline: buildMissionDocument(mission, dictionary, archive.digest),
+    document,
+    baseline: document, // refresh() replaces the document, never edits it
     dirty: false,
   };
   sessions.set(session.id, session);
@@ -262,8 +294,10 @@ export async function openSession(sourcePath: string): Promise<MissionSession> {
 /** Create a new, empty mission session from the built-in template. */
 export function newSession(theatre: string, startTime: number): MissionSession {
   const mission = newMissionTable(theatre, startTime);
+  const bytes = missionBytes(mission);
+  const document = buildMissionDocument(mission, {}, sha256(bytes));
   const zip = new AdmZip();
-  zip.addFile("mission", Buffer.from(serializeLuaAssignment("mission", mission), "utf8"));
+  zip.addFile("mission", bytes);
   zip.addFile("theatre", Buffer.from(theatre, "utf8"));
   zip.addFile("options", Buffer.from(serializeLuaAssignment("options", {}), "utf8"));
   zip.addFile("warehouses", Buffer.from(serializeLuaAssignment("warehouses", {}), "utf8"));
@@ -281,8 +315,8 @@ export function newSession(theatre: string, startTime: number): MissionSession {
     mapResource: {},
     files: new Map(),
     sourceBytes: zip.toBuffer(),
-    document: buildMissionDocument(mission, {}, digestOf(mission)),
-    baseline: buildMissionDocument(mission, {}, digestOf(mission)),
+    document,
+    baseline: document,
     dirty: true,
   };
   sessions.set(session.id, session);
@@ -296,9 +330,10 @@ export async function saveSessionAs(
   outPath: string,
   overwrite = false
 ): Promise<{ digest: string; outPath: string }> {
+  const mission = missionBytes(session.mission);
   const replacements = new Map<string, string | Buffer>();
   if (session.warehouses) replacements.set("warehouses", serializeLuaAssignment("warehouses", session.warehouses));
-  replacements.set("mission", serializeLuaAssignment("mission", session.mission));
+  replacements.set("mission", mission);
   replacements.set("l10n/DEFAULT/dictionary", serializeLuaAssignment("dictionary", session.dictionary));
   replacements.set("l10n/DEFAULT/mapResource", serializeLuaAssignment("mapResource", session.mapResource));
   // Embedded resources (framework scripts, sounds, pictures) live beside the
@@ -318,7 +353,7 @@ export async function saveSessionAs(
     session.removedEntries
   );
   session.dirty = false;
-  snapshot(session);
+  snapshot(session, mission);
   return result;
 }
 

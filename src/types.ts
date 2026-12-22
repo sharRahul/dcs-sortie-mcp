@@ -4,13 +4,6 @@ export type Coalition = "red" | "blue" | "neutrals";
 
 export type GroupCategory = "plane" | "helicopter" | "ship" | "vehicle" | "static";
 
-export interface LatLon {
-  /** DCS internal metres east on the map grid (x in DCS is north). */
-  x: number;
-  /** DCS internal metres north/east on the map grid (y in DCS is east). */
-  y: number;
-}
-
 export interface MissionUnit {
   name: string;
   /** DCS `unitId`. Triggers reference units by this, never by name. */

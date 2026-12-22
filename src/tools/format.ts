@@ -43,15 +43,23 @@ export const weatherSchema = z.object({
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-/** The longest list in `value` by serialized size, with where it is. */
-function largestList(value: Json, path = ""): { list: Json[]; path: string; size: number } | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const own = Array.isArray(value) && value.length > 1 ? { list: value, path: path || "(root)", size: JSON.stringify(value).length } : undefined;
-  const inner = Object.entries(value)
-    .map(([key, child]) => largestList(child, Array.isArray(value) ? `${path}[${key}]` : path ? `${path}.${key}` : key))
-    .reduce((best, found) => (found && (!best || found.size > best.size) ? found : best), undefined);
+type Found = { list: Json[]; path: string; size: number };
+
+/** The JSON length of `value` and the longest list inside it, measured in one pass from the leaves up. */
+function measure(value: Json, path = ""): { size: number; largest?: Found } {
+  if (!value || typeof value !== "object") return { size: JSON.stringify(value).length };
+  const isArray = Array.isArray(value);
+  const entries = Object.entries(value);
+  let size = 2 + Math.max(0, entries.length - 1); // brackets and commas
+  let inner: Found | undefined;
+  for (const [key, child] of entries) {
+    const found = measure(child, isArray ? `${path}[${key}]` : path ? `${path}.${key}` : key);
+    size += found.size + (isArray ? 0 : JSON.stringify(key).length + 1);
+    if (found.largest && (!inner || found.largest.size > inner.size)) inner = found.largest;
+  }
+  const own = isArray && value.length > 1 ? { list: value, path: path || "(root)", size } : undefined;
   // Prefer the inner list only when it holds most of the bulk: shortening the outer one loses whole records.
-  return own && inner && inner.size > own.size / 2 ? inner : own ?? inner;
+  return { size, largest: own && inner && inner.size > own.size / 2 ? inner : own ?? inner };
 }
 
 /**
@@ -70,7 +78,7 @@ function shortenJson(value: Json, limit: number): string {
   };
   for (let text = wrap(); ; text = wrap()) {
     if (text.length <= limit) return text;
-    const found = largestList(value);
+    const found = measure(value).largest;
     if (!found) return text;
     if (!totals.has(found.list)) totals.set(found.list, { path: found.path, total: found.list.length });
     // Aim straight for the target size, but always make progress.

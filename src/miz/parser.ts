@@ -86,7 +86,7 @@ function parseGroup(
   };
 }
 
-function parseGroups(mission: LuaTable, resolve: (v: LuaValue | undefined) => string | undefined) {
+function parseGroups(mission: LuaTable, resolve: (v: LuaValue | undefined) => string | undefined, raw?: LuaTable[]) {
   const groups: MissionGroup[] = [];
   const countriesByCoalition: Record<string, string[]> = {};
   const coalitionRoot = asTable(mission["coalition"]);
@@ -102,6 +102,7 @@ function parseGroups(mission: LuaTable, resolve: (v: LuaValue | undefined) => st
         const catTable = asTable(country[category]);
         for (const group of luaArray(catTable?.["group"])) {
           groups.push(parseGroup(group, category, coalition, countryName, resolve));
+          raw?.push(group);
         }
       }
     }
@@ -225,17 +226,21 @@ function parseTriggers(mission: LuaTable): MissionTrigger[] {
   });
 }
 
-/** Build the canonical MissionDocument from already-parsed mission/dictionary tables. */
+/**
+ * Build the canonical MissionDocument from already-parsed mission/dictionary tables.
+ * `rawGroups`, when given, receives the raw table behind each entry of `groups`, in the same order.
+ */
 export function buildMissionDocument(
   mission: LuaTable,
   dictionary: LuaTable | undefined,
-  sourceDigest: string
+  sourceDigest: string,
+  rawGroups?: LuaTable[]
 ): MissionDocument {
   const resolve = makeResolver(dictionary);
 
   const theatre = str(mission["theatre"]) ?? "unknown";
   const weather = parseWeather(asTable(mission["weather"]));
-  const { groups, countriesByCoalition } = parseGroups(mission, resolve);
+  const { groups, countriesByCoalition } = parseGroups(mission, resolve, rawGroups);
   const zones = parseZones(mission, resolve);
   const triggers = parseTriggers(mission);
   const triggerCount = triggers.length;

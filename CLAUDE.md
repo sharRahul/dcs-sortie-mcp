@@ -1249,3 +1249,14 @@ with tests. The rules they leave behind:
 - `.mcp.json` starts `scripts/dev/start-from-source.mjs`, which installs and builds a fresh clone when needed.
 - SDK v2 closes the moment stdin ends and drops replies still in progress. `src/security/transport.ts` holds the end
   back until every request is answered; batch clients (the Raiker launcher) depend on it (tests/stdio-batch.test.ts).
+
+## Edit hot path (2026-12-22) — offline only
+
+- `refresh()` serialises the mission ONCE; the same bytes give the digest and the snapshot. Do not add a second
+  `serializeLuaAssignment("mission", ...)` to a per-edit path: it dominates edit time on large missions.
+- Snapshots rewrite only what changed. `writeIfChanged` compares content with what this process last wrote and checks
+  size + mtime on disk; the baseline is turned into JSON once. Replace embedded file Buffers, never edit them in place.
+- `session.baseline` and `session.document` start as the same object, and `findUnitType` returns shared catalogue
+  hits: treat all of them as read-only.
+- Walk groups with `allGroups` (`src/miz/lookup.ts`). `assertNamesFree` reads the names in one pass.
+- `tests/session-performance.test.ts` pins behaviour, not timings.
