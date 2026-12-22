@@ -7,7 +7,8 @@
  * coverage. It is bare-earth (DCS's height field, no buildings or trees) and only as
  * fine as its spacing. Nothing is invented: no flat fallback, no data from elsewhere.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { jsonFiles } from '../json-files.js';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { resolveTheatreName } from '../data/reference.js';
@@ -30,8 +31,7 @@ const safeName = (n: string) => { if (!/^[A-Za-z0-9_-]{1,64}$/.test(n)) throw ne
 const fileFor = (dir: string, theatre: string, name: string) => path.join(dir, `${canon(theatre)}__${safeName(name)}.json`);
 
 export function loadPacks(theatre?: string, dir = packDir()): TerrainPack[] {
-  let files: string[] = [];
-  try { files = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.json')) : []; } catch { return []; }
+  const files = jsonFiles(dir);
   const packs: TerrainPack[] = [];
   for (const f of files) {
     try {

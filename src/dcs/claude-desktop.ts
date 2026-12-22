@@ -154,7 +154,8 @@ export async function configureClaudeDesktop(options: ConfigureOptions = {}): Pr
       // Never overwrite a file we cannot read: it holds the user's own app settings.
       throw new Error(
         `'${configPath}' is not valid JSON (${(error as Error).message}). Fix or move it, then re-run; ` +
-          "nothing was changed."
+          "nothing was changed.",
+        { cause: error }
       );
     }
   }

@@ -73,10 +73,10 @@ export async function convertAudio(input: AudioConversionInput) {
       ], { timeout: 60_000, maxBuffer: 1024 * 1024, windowsHide: true });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        throw new Error('FFmpeg was not found. Install FFmpeg on PATH or set DCS_FFMPEG_PATH to its executable.');
+        throw new Error('FFmpeg was not found. Install FFmpeg on PATH or set DCS_FFMPEG_PATH to its executable.', { cause: error });
       }
       const failure = error as Error & { stderr?: string; killed?: boolean };
-      throw new Error('Audio conversion failed' + (failure.killed ? ' (60-second timeout or process output limit)' : '') + ': ' + (failure.stderr || failure.message).slice(-2000));
+      throw new Error('Audio conversion failed' + (failure.killed ? ' (60-second timeout or process output limit)' : '') + ': ' + (failure.stderr || failure.message).slice(-2000), { cause: error });
     }
     const info = await stat(stagedOutput);
     // -fs may produce a truncated file with exit status zero. Never publish it.

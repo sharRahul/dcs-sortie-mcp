@@ -5,8 +5,6 @@ import { fuelInfo, fuelReport, listFuel } from '../miz/fuel.js';
 import { provenanceReport } from '../data/provenance.js';
 import { coverageReport, installInfo } from '../dcs/install-info.js';
 import { installAirfieldData } from '../dcs/terrain-files.js';
-import { coreModAircraft, compareWithCatalogue } from '../dcs/coremods.js';
-import { flyableTypes } from '../dcs/mods.js';
 import { addStockFromDonor, importDonor, listDonors, loadDonor } from '../miz/warehouse-donor.js';
 import { errorResult } from './format.js';
 import { inspect, mutate, read, result, sessionId } from './miz-extended.js';

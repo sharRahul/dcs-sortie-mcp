@@ -28,6 +28,7 @@
  * that needs those must treat a learned type as unknown rather than assume a
  * default, and `learnedTypeSource` marks every entry so callers can.
  */
+import { jsonFiles } from '../json-files.js';
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, type Dirent } from "node:fs";
 import { homedir } from "node:os";
@@ -259,12 +260,7 @@ export async function learnFromMissions(args: LearnArgs): Promise<{ pack: Learne
 // --- storage ---------------------------------------------------------------
 
 export function loadLearnedPacks(dir = learnedDir()): LearnedPack[] {
-  let files: string[] = [];
-  try {
-    files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")) : [];
-  } catch {
-    return [];
-  }
+  const files = jsonFiles(dir);
   const out: LearnedPack[] = [];
   for (const file of files) {
     try {

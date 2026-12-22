@@ -81,7 +81,7 @@ export function coverageAudit(types?:string[]){
 export function historicalReport(mission:LuaTable){
  const year=Number(asTable(mission.date)?.Year);
  const units:{group:string;unit:string;check:ReturnType<typeof serviceDateCheck>}[]=[];
- for(const [side,c] of Object.entries(asTable(mission.coalition)??{}))for(const country of luaArray(asTable(c as LuaTable)?.country))
+ for(const c of Object.values(asTable(mission.coalition)??{}))for(const country of luaArray(asTable(c as LuaTable)?.country))
  for(const category of ['plane','helicopter','vehicle','ship'] as const)for(const group of luaArray(asTable(country[category])?.group))for(const unit of luaArray(group.units))
  units.push({group:String(group.name),unit:String(unit.name),check:serviceDateCheck(String(unit.type),year,String(country.name))});
  return {year,units,unknown:units.filter(u=>u.check.status==='unknown').length,beforeService:units.filter(u=>u.check.status==='before_service').length};

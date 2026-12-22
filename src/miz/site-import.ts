@@ -9,11 +9,12 @@
  * ME-saved. Per-unit headings relative to the lead are not kept (placement gives every unit
  * the group heading, as the rest of the authoring API does) and the result says so.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { jsonFiles } from '../json-files.js';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { readMizArchive } from './archive.js';
-import { asTable, luaArray, parseLuaAssignment, type LuaTable } from './lua.js';
+import { luaArray, parseLuaAssignment } from './lua.js';
 import { findGroup } from './authoring.js';
 import { findUnitType } from '../data/reference.js';
 import type { SiteTemplate } from './templates.js';
@@ -27,8 +28,7 @@ const fileFor = (dir: string, id: string) => path.join(dir, `${safeId(id).replac
 
 /** Imported templates on disk; an unreadable file is skipped, never fatal. */
 export function loadImportedTemplates(dir = templateDir()): SiteTemplate[] {
-  let files: string[] = [];
-  try { files = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.json')) : []; } catch { return []; }
+  const files = jsonFiles(dir);
   const out: SiteTemplate[] = [];
   for (const f of files) {
     try {

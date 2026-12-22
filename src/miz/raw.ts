@@ -161,7 +161,7 @@ export function setMissionValue(mission: LuaTable, args: SetArgs) {
   } catch (error) {
     if (had) parent[leaf as keyof typeof parent] = previous as never;
     else delete parent[leaf as keyof typeof parent];
-    throw new Error(`Rolled back: the mission no longer serializes and reparses after that write (${(error as Error).message})`);
+    throw new Error(`Rolled back: the mission no longer serializes and reparses after that write (${(error as Error).message})`, { cause: error });
   }
 
   return {

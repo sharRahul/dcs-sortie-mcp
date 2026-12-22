@@ -4,7 +4,7 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {mkdir,rm} from 'node:fs/promises';
 import {productionPlanSchema,type Revision} from './schema.js';
-import {appendRecord,sha256,directory,missionFile,projectAt,readJson,recordsAt,revisionAt,revisionsAt,stagedRevision,withProjectLock,writeJson} from './store.js';
+import { appendRecord, sha256, missionFile, projectAt, recordsAt, revisionAt, revisionsAt, stagedRevision, withProjectLock, writeJson } from './store.js';
 import {collectFlightObservation,type CaptureOptions,type EvidenceQuery} from './evidence.js';
 import {generateScenario,validateScenario} from '../scenario/engine.js';
 import {checkMission} from '../acceptance/checks.js';

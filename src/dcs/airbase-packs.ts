@@ -24,7 +24,8 @@
  *   - lat/lon is per sampled airbase only. A pack does NOT give a theatre projection, so
  *     arbitrary lat/lon <-> x/y conversion stays unavailable for an unbundled theatre.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { jsonFiles } from '../json-files.js';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { bridgeRequest, type BridgeOptions } from '../bridge/client.js';
@@ -59,8 +60,7 @@ const safeName = (n: string) => { if (!/^[A-Za-z0-9_-]{1,64}$/.test(n)) throw ne
 const fileFor = (dir: string, theatre: string, name: string) => path.join(dir, `${canon(theatre)}__${safeName(name)}.json`);
 
 export function loadAirbasePacks(theatre?: string, dir = airbasePackDir()): AirbasePack[] {
-  let files: string[] = [];
-  try { files = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.json')) : []; } catch { return []; }
+  const files = jsonFiles(dir);
   const packs: AirbasePack[] = [];
   for (const f of files) {
     try {

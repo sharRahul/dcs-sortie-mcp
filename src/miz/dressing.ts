@@ -8,7 +8,7 @@
  */
 import { asTable, luaArray, type LuaTable } from "./lua.js";
 import { findModUnit } from "../dcs/mods.js";
-import { addAircraftGroup, addGroundGroup, chooseParking, countryId, ensureCountry, findGroup, maxIds, occupiedParking, type Side } from "./authoring.js";
+import { addAircraftGroup, addGroundGroup, chooseParking, countryId, ensureCountry, maxIds, occupiedParking, type Side } from "./authoring.js";
 import { addStatic } from "./editing.js";
 import { addRectanglePerimeter, perimeterSpecSchema, type PerimeterSpec, type PerimeterResult } from './perimeter.js';
 import type { SceneTemplate } from "./scene-import.js";

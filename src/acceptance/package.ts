@@ -1,10 +1,10 @@
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { acceptanceCases } from './cases.js';
 import { checkMission } from './checks.js';
 import { generateScenario } from '../scenario/engine.js';
-import { addTrigger, setPayload, findGroup, type ActionSpec } from '../miz/authoring.js';
+import { addTrigger, findGroup } from '../miz/authoring.js';
 import { addFarp, populateAirfield } from '../miz/dressing.js';
 import { findAirport } from '../data/reference.js';
 import { asTable, luaArray } from '../miz/lua.js';

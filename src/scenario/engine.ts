@@ -1,7 +1,7 @@
 /** Deterministic, independently validated mission generation. No AI API dependency. */
 import { z } from 'zod';
 import { configurationSchema, configureMission, sideSchema, xySchema } from '../miz/configuration.js';
-import { actionSchema, conditionSchema, triggerSchema } from '../miz/trigger-schema.js';
+import { conditionSchema, triggerSchema } from '../miz/trigger-schema.js';
 import { addAircraftGroup, addGroundGroup, addTrigger, addTriggerZone, addWaypoint, findGroup, findUnit, setPayload, type AircraftStart, type ConditionSpec, type ActionSpec } from '../miz/authoring.js';
 import { configureFlight, createFlight, flyingReference, orbitSchema, ROLES, appendWaypointTask } from '../miz/flight.js';
 import { addFlightAtc, atcSchema } from '../miz/atc.js';

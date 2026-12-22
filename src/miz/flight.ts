@@ -2,12 +2,11 @@
  * All additions are offline-verified only. Role aliases are authoring conventions.
  */
 import { z } from 'zod';
-import { authoringData } from '../data/authoring.js';
 import { countries, countryOffers, findCountryById, findUnitType, type FlyingType } from '../data/reference.js';
 import { liveryStatus } from '../dcs/liveries.js';
 import { resolveFamily } from './callsigns.js';
 import { asTable, luaArray, type LuaTable } from './lua.js';
-import { addAircraftGroup, addWaypoint, eachGroup, findGroup, findUnit, setPayload, type AddGroupArgs, type AirCategory } from './authoring.js';
+import { addAircraftGroup, addWaypoint, eachGroup, findGroup, type AddGroupArgs, type AirCategory } from './authoring.js';
 
 export const ROLES = ['CAP', 'BARCAP', 'TARCAP', 'SEAD', 'DEAD', 'CAS', 'strike', 'escort', 'interception', 'reconnaissance', 'transport', 'AWACS', 'tanker'] as const;
 export type Role = typeof ROLES[number];

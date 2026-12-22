@@ -10,7 +10,8 @@
  * user data folder) with the source file's name and sha256. Offline only; DCS behaviour of added
  * stock is unverified.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { jsonFiles } from '../json-files.js';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
@@ -94,8 +95,7 @@ export function loadDonor(id: string, dir = donorDir()): Donor {
 }
 
 export function listDonors(dir = donorDir()) {
-  let files: string[] = [];
-  try { files = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.json')) : []; } catch { return []; }
+  const files = jsonFiles(dir);
   return files.flatMap(f => { try { const d = JSON.parse(readFileSync(path.join(dir, f), 'utf8')) as Donor;
     return [{ id: d.id, source: d.source, planes: Object.keys(d.aircraft.planes), helicopters: Object.keys(d.aircraft.helicopters), weapons: d.weapons.map(w => w.key) }]; } catch { return []; } });
 }

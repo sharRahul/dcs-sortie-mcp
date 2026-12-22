@@ -17,7 +17,6 @@ import { applyLoadout } from '../miz/loadouts.js';
 import { makeTroopTransport, troopTransportSchema } from '../miz/transport.js';
 import { addTrain, trainSchema } from '../miz/trains.js';
 import { getMissionValue, setMissionValue } from '../miz/raw.js';
-import { requireSession, refresh } from '../miz/sessions.js';
 import { errorResult } from './format.js';
 import { destructive, inspect, mutate, read, result, sessionId, writes } from './miz-extended.js';
 
