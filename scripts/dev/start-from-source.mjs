@@ -25,8 +25,9 @@ const modified = (file) => (existsSync(file) ? statSync(file).mtimeMs : 0);
 const newestSource = () =>
   Math.max(...readdirSync(at("src"), { recursive: true }).map((file) => modified(at("src", file))), modified(at("package-lock.json")));
 
-// npm writes node_modules/.package-lock.json at the end of an install.
-if (modified(at("node_modules", ".package-lock.json")) === 0) {
+// npm writes node_modules/.package-lock.json when it installs: missing means never installed, and
+// older than package-lock.json means a pull changed the dependencies.
+if (modified(at("node_modules", ".package-lock.json")) < modified(at("package-lock.json"))) {
   run("npm", ["ci", "--no-audit", "--no-fund"], { shell: process.platform === "win32" });
 }
 if (modified(at("dist", "index.js")) < newestSource()) run(process.execPath, [at("node_modules", "typescript", "bin", "tsc")]);

@@ -331,6 +331,7 @@ export async function saveSessionAs(
   overwrite = false
 ): Promise<{ digest: string; outPath: string }> {
   const mission = missionBytes(session.mission);
+  const savedDocument = session.document;
   const replacements = new Map<string, string | Buffer>();
   if (session.warehouses) replacements.set("warehouses", serializeLuaAssignment("warehouses", session.warehouses));
   replacements.set("mission", mission);
@@ -352,8 +353,12 @@ export async function saveSessionAs(
     overwrite,
     session.removedEntries
   );
-  session.dirty = false;
-  snapshot(session, mission);
+  // Another call may have edited the session during the await: refresh() replaces the document.
+  // That edit is not in the saved file, so it stays dirty and its newer snapshot must survive.
+  if (session.document === savedDocument) {
+    session.dirty = false;
+    snapshot(session, mission);
+  }
   return result;
 }
 

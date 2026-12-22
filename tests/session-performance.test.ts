@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseLuaAssignment, type LuaTable } from "../src/miz/lua.js";
 import { serializeLuaAssignment } from "../src/miz/serializer.js";
-import { closeSession, enableSessionPersistence, newSession, refresh } from "../src/miz/sessions.js";
+import { closeSession, enableSessionPersistence, newSession, refresh, saveSessionAs } from "../src/miz/sessions.js";
 import { addGroundGroup, assertNamesFree, findGroup } from "../src/miz/authoring.js";
 import { missionReport } from "../src/miz/report.js";
 
@@ -77,4 +77,19 @@ test("the mission report reads the right group when its name is a dictionary key
   assert.deepEqual(missionReport(s).forces.map((f) => [f.name, f.lateActivation]), [["One", false], ["Two", true]]);
   assert.throws(() => assertNamesFree(s.mission, "One"), /already exists/);
   assert.throws(() => assertNamesFree(s.mission, "Three", [String(findGroup(s.mission, "One")!.group.units && "One-1")]), /already exists/);
+});
+
+test("an edit made while a save is running survives in the snapshot and stays unsaved", async () => {
+  enableSessionPersistence(state);
+  const s = newSession("Caucasus", 0);
+  const saving = saveSessionAs(s, path.join(state, "racing.miz"));
+  addGroundGroup(s.mission, "vehicle", group("Late"));
+  s.dirty = true;
+  refresh(s);
+  await saving;
+  assert.match(readFileSync(path.join(state, s.id, "mission.lua"), "utf8"), /"Late"/);
+  assert.equal(s.dirty, true);
+  await saveSessionAs(s, path.join(state, "after.miz"));
+  assert.equal(s.dirty, false);
+  closeSession(s.id);
 });
