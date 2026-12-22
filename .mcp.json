@@ -2,7 +2,7 @@
   "mcpServers": {
     "dcs": {
       "command": "node",
-      "args": ["dist/index.js"],
+      "args": ["scripts/dev/start-from-source.mjs"],
       "env": {
         "DCS_BRIDGE_HOST": "127.0.0.1",
         "DCS_BRIDGE_PORT": "8899"
