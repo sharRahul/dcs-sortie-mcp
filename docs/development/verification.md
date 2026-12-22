@@ -1564,3 +1564,12 @@ cancellations. Type checking, build, whitespace checks and the mocked Lua 5.1
 advanced-runtime check passed. These are code-level checks, not a fresh live DCS
 acceptance run. Reinstall the hook and restart DCS before using the new status
 fields in the simulator. No release was created.
+
+## 2026-12-22 — SDK v2 and a smaller tool surface (offline only)
+
+The server moved to MCP SDK v2. A v1 client still connects, lists 198 tools and calls
+them. The tool list went from about 646,000 to 355,000 characters, with every top-level
+argument described (579 of 834 were not). `npm audit` reports no vulnerabilities; it
+reported one critical before. Ten evaluation questions were answered 10/10 by a
+real model through the Claude Code CLI in one run. Nothing here was run in DCS or in the desktop apps,
+and the checks ran on Linux without DCS's Lua.

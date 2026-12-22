@@ -1058,10 +1058,6 @@ user-facing page.
   the old file to `<config>.bak-<timestamp>` first. It REFUSES a file it cannot parse, an
   `mcpServers` that is not an object, and an existing entry of that name that differs (until
   `--force`). A rewrite would silently cost the user their app settings.
-- **Windows needs `cmd /c`.** Claude Desktop spawns the command with no shell and `npx` on
-  Windows is `npx.cmd`, so `"command": "npx"` fails ENOENT and the app says only that the
-  server did not start. `serverEntry` emits `cmd /c npx -y dcs-sortie-mcp` on win32 and plain
-  `npx` elsewhere. The README's hand-edit block was updated to match.
 - **`--local` refuses an npx cache path** (`_npx`, `.npm-cache`, `_cacache`): pinning the app
   to a directory npx may clear produces a server that works today and is gone later.
 - **MCPB facts** (spec `modelcontextprotocol/mcpb` MANIFEST.md, plus Anthropic's own
@@ -1087,10 +1083,9 @@ user-facing page.
   package publishes and an extension has no use for. `PRUNE` in `build-claude-bundle.mjs`
   removes them from the staging tree (1579 files), so staging equals what ships: 3264 entries,
   5.1 MB. adm-zip still does the zipping, which keeps the build offline.
-- **The installer never picks `published` for you.** `resolveMode` returns `local` unless
-  `--published` was passed. The old "local when dist exists, else published" fallback wrote
-  the `npx` entry whenever `dist/` was missing — an entry that cannot start at all while the
-  package is unreleased, with nothing said about it.
+- **There is no `--published` mode.** The npm name is unowned, so an `npx` entry could run a stranger's
+  package. The installer always writes local Node + `dist/index.js`; `--published` is refused and
+  `server.json` lists no packages while package.json is private (tests/release-gates.test.ts).
 - **Every `user_config` field is optional and must stay that way.** An unanswered field expands
   to an empty string, and the server's env reads (`?.trim() || default`, `if (explicit)`) treat
   that as unset. `bundle:verify` launches the unpacked bundle with all five empty for exactly
@@ -1235,3 +1230,22 @@ with tests. The rules they leave behind:
 - FARP: authored FARPs are DCS airbases (`Airbase.getByName` -> helipad); AI lands on them via linked or plain
   `Land` points. Keep FARPs away from airfields: one 3 km from Kutaisi made AI return landings hover near Kutaisi.
   AI parked by the support group is NOT refuelled (10 min observed). `UH-1H` has no internal gun.
+
+## Tool surface, SDK v2, evals, lint (2026-12-22) — offline only
+
+- MCP SDK v2: `@modelcontextprotocol/server` at runtime, `/client` as a dev dependency. A disabled tool is a
+  protocol error in v2 (the client call rejects), not an `isError` result.
+- `src/tools/published-schema.ts` decides what clients SEE; the Zod schemas still decide what is ACCEPTED. Six huge
+  arguments (`OUTLINED`) are listed as outlines pointing at `dcs_tool_catalogue guide=schema topic=<tool.argument>`.
+  Every argument needs a description: `.describe()` or `src/tools/param-docs.ts`. tests/published-schema.test.ts
+  enforces that, and a size budget for tools/list (it was 646k characters, now about 355k).
+- `src/tools/format.ts` never cuts JSON mid-value: it drops whole list entries and adds `_shortened`. Prefer
+  limit/offset/nextOffset for a list that can outgrow CHARACTER_LIMIT.
+- `src/tools/search.ts` ranks catalogue queries; add a phrase to REQUESTS in tests/evals.test.ts when one misses.
+- `evals/questions.mjs`: ten questions whose answers the tests recompute. `scripts/dev/run-evals.mjs` asks a real
+  model through the `claude` CLI (costs usage).
+- `src/miz/authoring.ts` re-exports `lookup.ts` (find groups/units) and `triggers.ts` (trigger rules and compiler).
+- `npm run lint` runs in CI. Prettier (140 columns) is configured but not enforced.
+- `.mcp.json` starts `scripts/dev/start-from-source.mjs`, which installs and builds a fresh clone when needed.
+- SDK v2 closes the moment stdin ends and drops replies still in progress. `src/security/transport.ts` holds the end
+  back until every request is answered; batch clients (the Raiker launcher) depend on it (tests/stdio-batch.test.ts).

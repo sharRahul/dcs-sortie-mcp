@@ -66,7 +66,12 @@ Set the command to the absolute path of Node.js and add the installed server ent
 
 Replace both paths with the actual locations on your computer. Your app may use a different configuration format; use the same command and argument in its local MCP settings. Restart the connection and open a new chat.
 
-Some apps limit the number of tools or response size. The server's `--tools name1,name2` option can limit discovery to selected tools. Keep session persistence enabled if your app starts a new server process for each request.
+Some apps limit the number of tools or response size. Two server options limit what it lists, and they add up:
+
+- `--toolsets mission-session,terrain-placement` exposes whole purpose groups. The group names are the toolset ids in the [mission checklist](../../skills/dcs-mission-production/references/mission-content.md). `dcs_tool_catalogue` is always included.
+- `--tools name1,name2` exposes individual tools.
+
+ Keep session persistence enabled if your app starts a new server process for each request.
 
 The server must run on the computer that owns the mission files and optional DCS connection. An app that only supports remote HTTP MCP connections needs a separate transport setup.
 
