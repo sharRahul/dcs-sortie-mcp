@@ -14,6 +14,7 @@
  *    resources that mention the old name, because we cannot rewrite those safely.
  */
 import { asTable, luaArray, type LuaTable, type LuaValue } from "./lua.js";
+import { checkPoint } from "./editor-fields.js";
 import {
   countryId,
   ensureCountry,
@@ -320,6 +321,8 @@ export interface UpdateWaypointArgs {
   altitudeMetres?: number;
   speedMps?: number;
   name?: string;
+  type?: string;
+  action?: string;
 }
 
 export function updateWaypoint(mission: LuaTable, groupName: string, index: number, args: UpdateWaypointArgs): void {
@@ -328,6 +331,13 @@ export function updateWaypoint(mission: LuaTable, groupName: string, index: numb
   if (!point) throw new Error(`Group '${groupName}' has no waypoint ${index}`);
   if (index === 1 && (args.x !== undefined || args.y !== undefined)) {
     throw new Error(`Waypoint 1 is the spawn point and moves with the group; use dcs_miz_move_group.`);
+  }
+  if (args.type !== undefined || args.action !== undefined) {
+    const type = args.type ?? String(point["type"]), action = args.action ?? String(point["action"]);
+    checkPoint(requireGroup(mission, groupName).category, type, action);
+    // A start from or a landing at a base also needs the base, which the flight tools fill in.
+    if (/^TakeOff|^Land/.test(type) && type !== point["type"]) throw new Error("Set a base start or landing with dcs_miz_configure_flight or dcs_miz_add_airfield_landing");
+    Object.assign(point, { type, action });
   }
   if (args.x !== undefined) point["x"] = args.x;
   if (args.y !== undefined) point["y"] = args.y;

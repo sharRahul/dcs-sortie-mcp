@@ -96,7 +96,7 @@ const whenSchema = z
     on: z.enum(["coalition_in_zone", "group_in_zone", "unit_in_zone", "group_dead", "unit_dead", "group_damaged", "flag", "time"]).describe("The event; it needs only the fields it names"),
     zone: z.string().min(1).optional().describe("For the _in_zone events"),
     coalition: z.enum(["red", "blue", "neutrals"]).optional(),
-    unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND_UNIT", "SHIP"]).optional().describe("With coalition_in_zone"),
+    unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND", "GROUND_UNIT", "SHIP"]).optional().describe("With coalition_in_zone"),
     group: z.string().min(1).optional(),
     unit: z.string().min(1).optional(),
     percent: z.number().int().min(1).max(100).optional().describe("group_damaged: life left, in percent"),

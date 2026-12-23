@@ -22,6 +22,8 @@ import {
 import { ALL_CATEGORIES, assertNamesFree, eachGroup, findGroup, findGroupOfUnit, findUnit, nextIndex, type Side } from "./lookup.js";
 
 export * from "./lookup.js";
+import { EDITOR_COUNTRY_NAMES } from "../data/reference.js";
+import { toMissionValue } from "./editor-fields.js";
 export * from "./triggers.js";
 
 export type AirCategory = "plane" | "helicopter";
@@ -46,7 +48,7 @@ export function countryId(name: string, override?: number): number {
 
 /** The name DCS writes for a country: canonical when we know the id. */
 function canonicalCountryName(name: string, id: number): string {
-  return findCountryById(id)?.name ?? name;
+  return EDITOR_COUNTRY_NAMES[id] ?? findCountryById(id)?.name ?? name;
 }
 
 /**
@@ -140,7 +142,7 @@ export function maxIds(mission: LuaTable): { groupId: number; unitId: number } {
  * Per-category defaults for a route point, taken from Mission-Editor-saved
  * missions (ground units cruise at 5.5556 m/s = 20 km/h, and so on).
  */
-const ROUTE_DEFAULTS: Record<string, { type: string; action: string; speed: number; alt: number }> = {
+export const ROUTE_DEFAULTS: Record<string, { type: string; action: string; speed: number; alt: number }> = {
   plane: { type: "Turning Point", action: "Turning Point", speed: 220, alt: 6096 },
   helicopter: { type: "Turning Point", action: "Turning Point", speed: 46.25, alt: 500 },
   vehicle: { type: "Turning Point", action: "Off Road", speed: 5.5555555555556, alt: 0 },
@@ -165,7 +167,7 @@ export interface RoutePointSpec {
 }
 
 /** Build one route point in the shape the Mission Editor writes. */
-function routePoint(spec: RoutePointSpec): LuaTable {
+export function routePoint(spec: RoutePointSpec): LuaTable {
   return {
     x: spec.x,
     y: spec.y,
@@ -838,14 +840,25 @@ export interface PayloadArgs {
   flare?: number;
   chaff?: number;
   gun?: number;
-  pylons?: { pylon: number; CLSID: string }[];
+  /** Gun ammunition mix, as the editor numbers it for this aircraft. */
+  ammoType?: number;
+  /** `settings` holds a store's own options (fuze, laser code), as the editor saves them. */
+  pylons?: { pylon: number; CLSID: string; settings?: Record<string, unknown> }[];
 }
 
 /** Set a unit's payload/loadout. Throws if the unit is not found. */
-export function setPayload(mission: LuaTable, unitName: string, args: PayloadArgs): void {
+export function setPayload(mission: LuaTable, unitName: string, args: PayloadArgs, exact = false): string[] {
   const unit = findUnit(mission, unitName);
   if (!unit) throw new Error(`No unit named '${unitName}' in this mission`);
-  validatePayload(unit, args);
+  const notes: string[] = [];
+  if (exact) {
+    // Copied from a mission DCS flies: the bundled list of stores and tank sizes is older than DCS, so it only warns.
+    const { pylons, ...rest } = args;
+    validatePayload(unit, rest, { enforceCatalogueFuel: false });
+    const known = authoringData().aircraft[String(unit.type)]?.pylons;
+    const strange = (pylons ?? []).filter((p) => known && Object.keys(known).length && !known[String(p.pylon)]?.includes(p.CLSID));
+    if (strange.length) notes.push(`${String(unit.type)}: ${strange.length} store(s) are not in the bundled list for their pylon; check them in the Mission Editor`);
+  } else validatePayload(unit, args);
   const payload = (unit["payload"] ??= { pylons: {}, fuel: "0", flare: 0, chaff: 0, gun: 100 }) as LuaTable;
   if (args.fuel !== undefined) payload["fuel"] = String(args.fuel); // DCS stores fuel as a string
   if (args.flare !== undefined) payload["flare"] = args.flare;
@@ -853,9 +866,11 @@ export function setPayload(mission: LuaTable, unitName: string, args: PayloadArg
   if (args.gun !== undefined) payload["gun"] = args.gun;
   if (args.pylons) {
     const pylons: LuaTable = {};
-    for (const p of args.pylons) pylons[p.pylon] = { CLSID: p.CLSID };
+    for (const p of args.pylons) pylons[p.pylon] = { CLSID: p.CLSID, ...(p.settings ? { settings: toMissionValue(mission, p.settings, `pylon ${p.pylon} settings`) } : {}) };
     payload["pylons"] = pylons;
   }
+  if (args.ammoType !== undefined) payload["ammo_type"] = args.ammoType;
+  return notes;
 }
 
 /** Set a group's primary task string (e.g. 'CAP', 'CAS', 'SEAD'). */

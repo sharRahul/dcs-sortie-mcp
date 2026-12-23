@@ -1573,3 +1573,22 @@ argument described (579 of 834 were not). `npm audit` reports no vulnerabilities
 reported one critical before. Ten evaluation questions were answered 10/10 by a
 real model through the Claude Code CLI in one run. Nothing here was run in DCS or in the desktop apps,
 and the checks ran on Linux without DCS's Lua.
+
+## 2026-12-23 — rebuilding real missions through the tools (offline only)
+
+`scripts/dev/replicate-missions.ts` read a sample of missions saved by the Mission Editor, built each one again from
+nothing through ordinary MCP calls, and compared the files field by field. Of 171 files tried, 163 were rebuilt;
+the other 8 were not valid mission archives, had a start time the tools refuse, or ran out of the 50 seconds allowed.
+
+| Source | Rebuilt | Mission content the same | Median mission | Lowest mission | Without any refusal |
+|---|---|---|---|---|---|
+| Local mission folder | 26 | 99.6% | 100% | 92.4% | 24 |
+| DCS, `Mods/aircraft` | 69 | 99.8% | 100% | 88.9% | 60 |
+| DCS, `Mods/campaigns` (stored without triggers) | 68 | 99.8% | 100% | 92.0% | 59 |
+
+"Mission content" leaves out what the editor works out for itself: arrival times, road shapes, the failures list, the map
+view and role settings. Of that bookkeeping 4-26% came out the same. Repeated names were made unique first, because the tools refuse
+duplicates. Before this work one mission was measured with an earlier script: 58%, with 216 calls.
+
+Trigger sweep: 2,788 missions, 43,032 of 43,594 triggers compiled (98.7%, 74% before), 96.8% of the compiled strings
+identical. Validator sweep: 2,790 missions, no errors. No rebuilt mission was opened in the Mission Editor or flown.

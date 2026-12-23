@@ -46,6 +46,7 @@ import { registerRuntimeTools } from "./tools/runtime.js";
 import { registerAircraftRuntimeTools } from "./tools/aircraft-runtime.js";
 import { hostField, portField, registerBridgeTools } from "./tools/bridge.js";
 import { registerMizExtendedTools } from "./tools/miz-extended.js";
+import { registerMizExactTools } from "./tools/miz-exact.js";
 import { registerMizInspectEditTools } from "./tools/miz-inspect-edit.js";
 import { registerDataQualityTools } from "./tools/data-quality.js";
 import { registerCampaignSceneTools } from "./tools/campaign-scene.js";
@@ -90,6 +91,7 @@ function createServer({ names: selected, expandable }: Selection): { server: Mcp
   registerMizEditingTools(server);
   registerMizDressingTools(server);
   registerMizExtendedTools(server);
+  registerMizExactTools(server);
   registerMizInspectEditTools(server);
   registerDataQualityTools(server);
   registerCampaignSceneTools(server);

@@ -5,6 +5,7 @@ import { asTable, luaArray, type LuaTable } from "./lua.js";
 import { quoteLuaString } from "./serializer.js";
 import { nextDictId } from "./resources.js";
 import { findGroup, findUnit, nextIndex, type Side } from "./lookup.js";
+import { ROW_BY_KIND, TABLE_ACTIONS, TABLE_CONDITIONS, type TableAction, type TableCondition, type TableRow, type TriggerArg } from "./trigger-table.js";
 
 // ---------------------------------------------------------------------------
 // Triggers
@@ -23,15 +24,19 @@ import { findGroup, findUnit, nextIndex, type Side } from "./lookup.js";
 export type TriggerType = "start" | "once" | "continuous" | "change";
 
 /** Unit-category filter used by the coalition-in-zone conditions. */
-export type UnitTypeFilter = "ALL" | "AIRPLANE" | "HELICOPTER" | "GROUND_UNIT" | "SHIP";
+export type UnitTypeFilter = "ALL" | "AIRPLANE" | "HELICOPTER" | "GROUND" | "GROUND_UNIT" | "SHIP";
+
+/** A flag is a number, or a name as some editor-saved missions have it. */
+export type Flag = number | string;
 
 export type ConditionSpec =
+  | TableCondition
   | { kind: "time_after"; seconds: number }
-  | { kind: "time_since_flag"; flag: number; seconds: number }
-  | { kind: "flag_is_true"; flag: number }
-  | { kind: "flag_is_false"; flag: number }
-  | { kind: "flag_equals"; flag: number; value: number }
-  | { kind: "flag_more"; flag: number; value: number }
+  | { kind: "time_since_flag"; flag: Flag; seconds: number }
+  | { kind: "flag_is_true"; flag: Flag }
+  | { kind: "flag_is_false"; flag: Flag }
+  | { kind: "flag_equals"; flag: Flag; value: number }
+  | { kind: "flag_more"; flag: Flag; value: number }
   | { kind: "unit_in_zone"; unit: string; zone: string }
   | { kind: "unit_out_zone"; unit: string; zone: string }
   | { kind: "unit_dead"; unit: string }
@@ -60,6 +65,7 @@ export type ConditionSpec =
   | { kind: "or" };
 
 export type ActionSpec =
+  | TableAction
   | { kind: "message"; text: string; seconds?: number; clearview?: boolean; delaySeconds?: number }
   | {
       kind: "message_to_coalition";
@@ -71,8 +77,8 @@ export type ActionSpec =
     }
   // The per-group message has no delay parameter in DCS.
   | { kind: "message_to_group"; group: string; text: string; seconds?: number; clearview?: boolean; delaySeconds?: number }
-  | { kind: "set_flag"; flag: number; value?: number }
-  | { kind: "clear_flag"; flag: number }
+  | { kind: "set_flag"; flag: Flag; value?: number }
+  | { kind: "clear_flag"; flag: Flag }
   | { kind: "activate_group"; group: string }
   | { kind: "deactivate_group"; group: string }
   | { kind: "group_on"; group: string }
@@ -80,23 +86,24 @@ export type ActionSpec =
   | { kind: "message_to_unit"; unit: string; text: string; seconds?: number; clearview?: boolean; delaySeconds?: number }
   | { kind: "message_to_country"; countryId: number; text: string; seconds?: number; clearview?: boolean; delaySeconds?: number }
   | { kind: "explode"; zone: string; power?: number; altitudeMetres?: number }
-  | { kind: "smoke"; zone: string; preset?: number; density?: number }
+  | { kind: "smoke"; zone: string; preset?: number; density?: number; name?: string }
   | { kind: "signal_flare"; zone: string; color?: number; altitudeMetres?: number; bearing?: number }
-  | { kind: "set_flag_random"; flag: number; min: number; max: number }
+  | { kind: "set_flag_random"; flag: Flag; min: number; max: number }
   | { kind: "group_resume"; group: string }
-  | { kind: "end_mission"; winner: Side; delaySeconds?: number }
+  | { kind: "end_mission"; winner: Side; text?: string; delaySeconds?: number }
   // --- radio menu (F10 "Other") ---
   // An item sets `flag` to `value` when the player picks it; pair it with a
   // `flag_is_true`/`flag_equals` condition on another trigger to react.
-  | { kind: "add_radio_item"; text: string; flag: number; value?: number }
-  | { kind: "add_radio_item_for_group"; group: string; text: string; flag: number; value?: number }
+  | { kind: "add_radio_item"; text: string; flag: Flag; value?: number }
+  | { kind: "add_radio_item_for_group"; group: string; text: string; flag: Flag; value?: number }
   | { kind: "remove_radio_item"; text: string }
   | { kind: "remove_radio_item_for_group"; group: string; text: string }
   // --- resources: `resourceKey` comes from addResource() ---
   | { kind: "sound"; resourceKey: string; delaySeconds?: number }
   // The Mission Editor's START WAIT FOR USER action: holds the trigger until a
   // player raises `flag`, which is what a radio menu item does when picked.
-  | { kind: "wait_for_user_flag"; flag: number; flagBack?: number }
+  | { kind: "wait_for_user_flag"; flag: Flag; flagBack?: Flag }
+  | { kind: "stop_wait_for_user" }
   | { kind: "sound_to_coalition"; coalition: Side; resourceKey: string; delaySeconds?: number }
   | { kind: "sound_to_unit"; unit: string; resourceKey: string; delaySeconds?: number }
   | { kind: "sound_to_group"; group: string; resourceKey: string; delaySeconds?: number }
@@ -135,13 +142,15 @@ export type ActionSpec =
       sizeUnits?: number;
     }
   | { kind: "mark_to_all"; id: number; text: string; zone: string; readonly?: boolean; comment?: string }
-  | { kind: "add_radio_item_for_coalition"; coalition: Side; text: string; flag: number; value?: number }
+  | { kind: "add_radio_item_for_coalition"; coalition: Side; text: string; flag: Flag; value?: number }
   | { kind: "set_atc_silent_mode"; airdromeId: number; silent?: boolean }
   | { kind: "shelling_zone"; zone: string; tnt: number; shells: number }
   | { kind: "resize_zone"; zone: string; metres: number }
   // Runs the group's n-th stored trigger task (the editor's "AI TASK PUSH"
   // list on the group, not a route waypoint task).
-  | { kind: "ai_task"; group: string; taskNumber: number };
+  | { kind: "ai_task"; group: string; taskNumber: number }
+  // The editor's AI TASK SET: the stored task replaces what the group is doing.
+  | { kind: "set_ai_task"; group: string; taskNumber: number };
 
 const TRIGGER_PREDICATE: Record<TriggerType, string> = {
   start: "triggerStart",
@@ -191,7 +200,7 @@ function resolveZoneId(mission: LuaTable, name: string): number {
 
 // --- structured rule builders ---------------------------------------------
 
-function conditionRule(mission: LuaTable, c: ConditionSpec): LuaTable {
+function conditionRule(mission: LuaTable, c: ConditionSpec, dictionary?: LuaTable): LuaTable {
   switch (c.kind) {
     case "time_after":
       return { predicate: "c_time_after", seconds: c.seconds };
@@ -238,7 +247,8 @@ function conditionRule(mission: LuaTable, c: ConditionSpec): LuaTable {
         predicate: "c_part_of_coalition_in_zone",
         coalitionlist: c.coalition,
         zone: resolveZoneId(mission, c.zone),
-        unitType: c.unitType ?? "ALL",
+        // The editor writes GROUND; GROUND_UNIT is the scripting name for the same thing.
+        unitType: c.unitType === "GROUND_UNIT" ? "GROUND" : c.unitType ?? "ALL",
       };
     case "random_less":
       return { predicate: "c_random_less", percent: c.percent };
@@ -305,6 +315,8 @@ function conditionRule(mission: LuaTable, c: ConditionSpec): LuaTable {
       };
     case "or":
       return { predicate: "or" };
+    default:
+      return tableRule(mission, c, dictionary);
   }
 }
 
@@ -332,7 +344,7 @@ function weaponSelector(types: number[], kind: string): LuaTable {
  * as the Mission Editor writes it. `maxDictId` is one shared counter across every
  * DictKey prefix in the mission, so allocation just increments it.
  */
-function allocateDictKey(
+export function allocateDictKey(
   mission: LuaTable,
   dictionary: LuaTable,
   text: string,
@@ -443,7 +455,7 @@ function actionRule(mission: LuaTable, a: ActionSpec, dictionary?: LuaTable): Lu
         zone: resolveZoneId(mission, a.zone),
         preset: a.preset ?? 1,
         density: a.density ?? 1,
-        name: "",
+        name: a.name ?? "",
       };
     case "signal_flare":
       return {
@@ -470,14 +482,16 @@ function actionRule(mission: LuaTable, a: ActionSpec, dictionary?: LuaTable): Lu
       return { predicate: "a_set_flag_random", flag: a.flag, min_value: a.min, max_value: a.max };
     case "group_resume":
       return { predicate: "a_group_resume", group: resolveGroupId(mission, a.group) };
-    case "end_mission":
+    case "end_mission": {
+      const key = a.text ? messageText(mission, dictionary, a.text) : "";
       return {
         predicate: "a_end_mission",
         winner: COALITION_SIDE[a.winner],
-        text: "",
-        KeyDict_text: "",
+        text: key,
+        KeyDict_text: key,
         start_delay: a.delaySeconds ?? 0,
       };
+    }
 
     // --- radio menu ---
     case "add_radio_item":
@@ -525,6 +539,8 @@ function actionRule(mission: LuaTable, a: ActionSpec, dictionary?: LuaTable): Lu
       };
     case "stop_sound":
       return { predicate: "a_out_sound_stop" };
+    case "stop_wait_for_user":
+      return { predicate: "c_stop_wait_for_user" };
     case "wait_for_user_flag":
       // 999 is the Mission Editor's default "flag back" slot.
       return { predicate: "c_start_wait_for_user", flag: a.flag, flag_back: a.flagBack ?? 999 };
@@ -627,6 +643,7 @@ function actionRule(mission: LuaTable, a: ActionSpec, dictionary?: LuaTable): Lu
       };
     case "resize_zone":
       return { predicate: "a_zone_increment_resize", zone: resolveZoneId(mission, a.zone), meters: a.metres };
+    case "set_ai_task":
     case "ai_task": {
       // Every AI TASK PUSH in ~1500 editor-saved missions points at a task stored in the group. Without one it does nothing.
       if (!asTable(asTable(findGroup(mission, a.group)?.group.tasks)?.[a.taskNumber]))
@@ -634,9 +651,74 @@ function actionRule(mission: LuaTable, a: ActionSpec, dictionary?: LuaTable): Lu
       const task: LuaTable = {};
       task[1] = resolveGroupId(mission, a.group);
       task[2] = a.taskNumber;
-      return { predicate: "a_ai_task", ai_task: task };
+      return a.kind === "ai_task" ? { predicate: "a_ai_task", ai_task: task } : { predicate: "a_set_ai_task", set_ai_task: task };
     }
+    default:
+      return tableRule(mission, a, dictionary);
   }
+}
+
+const SIDE_NUMBER: Record<Side, number> = { neutrals: 0, red: 1, blue: 2 };
+
+/** The rule for a condition or action listed in trigger-table.ts. */
+function tableRule(mission: LuaTable, spec: TableCondition | TableAction, dictionary?: LuaTable): LuaTable {
+  const row = ROW_BY_KIND.get(spec.kind);
+  if (!row) throw new Error(`Unknown trigger condition or action '${spec.kind}'`);
+  const rule: LuaTable = { predicate: row.predicate };
+  for (const arg of row.args) {
+    const given = spec[arg.name] ?? arg.fallback;
+    if (given === undefined) throw new Error(`${spec.kind} needs '${arg.name}'`);
+    Object.assign(rule, storedArg(mission, arg, given as string | number | boolean, dictionary));
+  }
+  return rule;
+}
+
+function storedArg(mission: LuaTable, arg: TriggerArg, given: string | number | boolean, dictionary?: LuaTable): LuaTable {
+  switch (arg.type) {
+    case "unit": return { [arg.field]: resolveUnitId(mission, String(given)) };
+    case "group": return { [arg.field]: resolveGroupId(mission, String(given)) };
+    case "zone": return { [arg.field]: resolveZoneId(mission, String(given)) };
+    case "sideId": return { [arg.field]: SIDE_NUMBER[given as Side] };
+    case "numberText": return { [arg.field]: String(given) };
+    case "radio": return radioText(mission, dictionary, String(given));
+    case "text":
+    case "comment": {
+      const prefix = arg.type === "text" ? "DictKey_ActionText_" : "DictKey_ActionComment_";
+      const key = dictionary ? allocateDictKey(mission, dictionary, String(given), prefix) : String(given);
+      return { [arg.field]: key, [`KeyDict_${arg.field}`]: key };
+    }
+    default: return { [arg.field]: given };
+  }
+}
+
+function compiledArg(rule: LuaTable, arg: TriggerArg): string {
+  const { field, fallback } = arg;
+  switch (arg.type) {
+    case "flag": return argFlag(rule, field);
+    case "text":
+    case "comment": return argText(rule, field);
+    case "radio": return argRadioText(rule);
+    case "resource": return argResource(rule, field);
+    case "boolean": return argBool(rule, field, fallback === true);
+    case "numberText": return fallback !== undefined && !has(rule, field) ? quoteLuaString(String(fallback)) : argValue(rule, field);
+    case "side":
+    case "unitType":
+    case "string": return typeof fallback === "string" ? argStringOr(rule, field, fallback) : argString(rule, field);
+    // The editor quotes a number it stored as text, so the stored type decides.
+    case "number": return fallback !== undefined && !has(rule, field) ? String(fallback) : argValue(rule, field);
+    default: return argNumber(rule, field);
+  }
+}
+
+/** The unit-type filter is the one argument the editor leaves out of the call when the rule lacks the field. */
+const tableCompilers = (rows: readonly TableRow[]) =>
+  Object.fromEntries(rows.map((row) => [row.predicate, (rule: LuaTable) => `${row.predicate}(${row.args.filter((arg) => arg.type !== "unitType" || has(rule, arg.field)).map((arg) => compiledArg(rule, arg)).join(", ")})`]));
+
+/** The pair {groupId, taskNumber} that both AI task actions carry. */
+function argTaskPair(rule: LuaTable, field: string): string {
+  const pair = asTable(rule[field]);
+  if (typeof pair?.[1] !== "number" || typeof pair[2] !== "number") throw new UncompilablePredicate(`'${field}' is not a {groupId, taskNumber} pair`);
+  return `${pair[1]}, ${pair[2]}`;
 }
 
 // --- compiled `mission.trig` emission --------------------------------------
@@ -752,6 +834,7 @@ function argText(rule: LuaTable, field: string): string {
  * Mission-Editor-saved missions.
  */
 const CONDITION_COMPILERS: Record<string, (r: LuaTable) => string> = {
+  ...tableCompilers(TABLE_CONDITIONS),
   c_time_after: (r) => `c_time_after(${argNumber(r, "seconds")})`,
   c_time_since_flag: (r) => `c_time_since_flag(${argFlag(r, "flag")}, ${argNumber(r, "seconds")})`,
   c_flag_is_true: (r) => `c_flag_is_true(${argFlag(r, "flag")})`,
@@ -838,6 +921,7 @@ function argRadioText(rule: LuaTable): string {
 
 /** Action predicate -> runtime call. Same provenance as the conditions above. */
 const ACTION_COMPILERS: Record<string, (a: LuaTable) => string> = {
+  ...tableCompilers(TABLE_ACTIONS),
   a_out_text_delay: (a) =>
     `a_out_text_delay(${argText(a, "text")}, ${argNumber(a, "seconds")}, ${argBool(a, "clearview", false)}${optionalDelay(a)})`,
   a_out_text_delay_s: (a) =>
@@ -953,15 +1037,8 @@ const ACTION_COMPILERS: Record<string, (a: LuaTable) => string> = {
     `a_shelling_zone(${argNumber(a, "zone")}, ${argNumber(a, "TNT")}, ${argNumber(a, "shells_count")})`,
   a_zone_increment_resize: (a) =>
     `a_zone_increment_resize(${argNumber(a, "zone")}, ${argNumber(a, "meters")})`,
-  a_ai_task: (a) => {
-    const pair = asTable(a["ai_task"]);
-    const group = pair?.[1];
-    const number = pair?.[2];
-    if (typeof group !== "number" || typeof number !== "number") {
-      throw new UncompilablePredicate("'ai_task' is not a {groupId, taskNumber} pair");
-    }
-    return `a_ai_task(${group}, ${number})`;
-  },
+  a_ai_task: (a) => `a_ai_task(${argTaskPair(a, "ai_task")})`,
+  a_set_ai_task: (a) => `a_set_ai_task(${argTaskPair(a, "set_ai_task")})`,
 };
 
 /** `a_radio_transmission` stores MHz in the rule but takes Hz in the compiled call. */
@@ -1098,7 +1175,7 @@ export function addTrigger(mission: LuaTable, args: TriggerArgs, dictionary?: Lu
   const trigrules = (mission["trigrules"] ??= {}) as LuaTable;
   const rules: LuaTable = {};
   args.conditions.forEach((c, i) => {
-    rules[i + 1] = conditionRule(mission, c);
+    rules[i + 1] = conditionRule(mission, c, dictionary);
   });
   const actions: LuaTable = {};
   args.actions.forEach((a, i) => {

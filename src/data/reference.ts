@@ -234,10 +234,13 @@ export function theatre(name: string): Theatre {
 
 let countryIndex: Map<string, Country> | undefined;
 /** Find a country by name (case-insensitive) or short code. */
+/** The Mission Editor's own names in a mission file, where pydcs has another (measured in editor-saved missions). */
+export const EDITOR_COUNTRY_NAMES: Record<number, string> = { 80: "CJTF Blue", 81: "CJTF Red", 82: "UN" };
+
 export function findCountry(name: string): Country | undefined {
   if (!countryIndex) {
     countryIndex = new Map();
-    for (const c of countries()) for (const key of [normalize(c.name), normalize(c.short)]) if (!countryIndex.has(key)) countryIndex.set(key, c);
+    for (const c of countries()) for (const key of [c.name, c.short, EDITOR_COUNTRY_NAMES[c.id] ?? c.name].map(normalize)) if (!countryIndex.has(key)) countryIndex.set(key, c);
   }
   return countryIndex.get(normalize(name));
 }

@@ -14,6 +14,7 @@ import { packagePath } from '../paths.js';
 import { asTable, luaArray, type LuaTable, type LuaValue } from './lua.js';
 import { findGroup, findUnit, type FoundGroup } from './authoring.js';
 import { resolveFamily } from './callsigns.js';
+import { editorFields, toMissionValue } from './editor-fields.js';
 
 type Category = 'plane' | 'helicopter' | 'vehicle' | 'ship';
 type Domain = 'Air' | 'Ground' | 'Naval';
@@ -96,6 +97,9 @@ function checkType(name: string, declared: string, v: unknown): void {
   if (t === 'string' && typeof v !== 'string') throw new Error(`${name} must be a string`);
   if (/^(number|distance|radians|azimuth|time)\b/.test(t) && !(typeof v === 'number' && Number.isFinite(v))) throw new Error(`${name} must be a number`);
   if (t === 'vec2' && !isVec2(v)) throw new Error(`${name} must be {x, y} in DCS metres`);
+  checkEnum(name, v);
+}
+function checkEnum(name: string, v: unknown): void {
   const allowed = enumFor(name);
   if (allowed && !allowed.includes(v as string | number)) throw new Error(`${name} must be one of ${allowed.join(', ')}`);
 }
@@ -156,33 +160,88 @@ function optionValue(entry: ActionEntry, key: string, category: Category, value:
   }
 }
 
-export interface ActionRequest { action: string; params?: Record<string, unknown>; value?: unknown }
+/** When the editor's CONDITION or STOP CONDITION window lets a task start or ends it. */
+export interface TaskWindow { flag?: number | string; flagValue?: boolean; timeSeconds?: number; probability?: number; durationSeconds?: number; lastWaypoint?: number; lua?: string }
+export interface ActionRequest {
+  action: string; params?: Record<string, unknown>; value?: unknown;
+  /** The task is skipped unless this holds when the group gets to it. */
+  startWhen?: TaskWindow;
+  /** The task ends as soon as this holds. */
+  stopWhen?: TaskWindow;
+  /** Label shown in the editor. */
+  name?: string;
+  enabled?: boolean;
+  /** Marks a task the editor adds by itself for the group's role. */
+  auto?: boolean;
+  /** The role task the editor files this entry under, e.g. CAP. */
+  key?: string;
+}
+
+const WINDOW: Record<keyof TaskWindow, string> = { flag: 'userFlag', flagValue: 'userFlagValue', timeSeconds: 'time', probability: 'probability', durationSeconds: 'duration', lastWaypoint: 'lastWaypoint', lua: 'condition' };
+function windowTable(window: TaskWindow, what: string, allowed: (keyof TaskWindow)[]): LuaTable {
+  const out: LuaTable = {};
+  for (const [key, value] of Object.entries(window) as [keyof TaskWindow, string | number | boolean | undefined][]) {
+    if (value === undefined) continue;
+    if (!allowed.includes(key)) throw new Error(`${what} takes ${allowed.join(', ')}; not ${key}`);
+    // The editor stores the flag as text.
+    out[WINDOW[key]] = key === 'flag' ? String(value) : value;
+  }
+  if (!Object.keys(out).length) throw new Error(`${what} is empty`);
+  return out;
+}
+
+/** Put a built task inside the editor's ControlledTask when it has a start or stop condition, and add its list settings. */
+export function wrapTask(task: LuaTable, req: ActionRequest): LuaTable {
+  const controlled = req.startWhen || req.stopWhen;
+  return {
+    ...(controlled ? { id: 'ControlledTask', params: { task,
+      ...(req.startWhen ? { condition: windowTable(req.startWhen, 'startWhen', ['flag', 'flagValue', 'timeSeconds', 'probability', 'lua']) } : {}),
+      ...(req.stopWhen ? { stopCondition: windowTable(req.stopWhen, 'stopWhen', ['flag', 'flagValue', 'timeSeconds', 'durationSeconds', 'lastWaypoint', 'lua']) } : {}) } } : task),
+    ...(req.name === undefined ? {} : { name: req.name }),
+    ...(req.enabled === undefined ? {} : { enabled: req.enabled }),
+    ...(req.auto === undefined ? {} : { auto: req.auto }),
+    ...(req.key === undefined ? {} : { key: req.key }),
+  };
+}
 
 /** Build the mission-file task table for one catalogue action, refusing anything undocumented. */
-export function buildWaypointAction(mission: LuaTable, found: FoundGroup, req: ActionRequest) {
+export function buildWaypointAction(mission: LuaTable, found: FoundGroup, given: ActionRequest) {
   const category = found.category as Category;
+  // An option may be given by the number the mission file has for it.
+  const optionId = /^option:(-?\d+)$/.exec(given.action)?.[1];
+  const req = optionId === undefined ? given : { ...given, action: Object.entries(hoggitData().actions).find(([, a]) => a.kind === 'option' && a.optionIds?.[DOMAIN[category]] === Number(optionId))?.[0] ?? given.action };
   if (!CATEGORIES.has(category)) throw new Error(`Group category '${found.category}' has no waypoint actions`);
-  const entry = hoggitData().actions[req.action];
+  const seen = editorFields().actions[req.action.replace(/^(task|command):/, '')];
+  // Not on the wiki but written by the editor: what it writes is all that is known, so that is the entry.
+  const editorOption = /^option:/.test(req.action) && optionId !== undefined && editorFields().options[`${DOMAIN[category]} ${optionId}`];
+  const entry: ActionEntry | undefined = hoggitData().actions[req.action] ?? (editorOption ? { page: 'data/editor-fields.json', revid: null, kind: 'option', taskType: 'editor', categories: [category], since: '', optionIds: { [DOMAIN[category]]: Number(optionId) } } as ActionEntry : undefined) ?? (seen && { page: 'data/editor-fields.json', revid: null, kind: seen.kind, taskType: 'editor',
+    categories: seen.categories as Category[], since: '', id: req.action.replace(/^(task|command):/, ''), params: {}, required: Object.keys(seen.params).filter(k => seen.params[k].always) });
   if (!entry) throw new Error(`Unknown action '${req.action}'. Use dcs_list_waypoint_actions.`);
-  const cats = categoriesOf(req.action, entry);
+  const editor = entry.id ? editorFields().actions[entry.id] : undefined;
+  const cats = [...new Set([...categoriesOf(req.action, entry), ...(editor?.categories ?? []) as Category[]])].sort();
   if (!cats.includes(category)) throw new Error(`'${req.action}' is documented for ${cats.join(', ')}, not ${category} groups`);
   const warnings: string[] = [];
   const label = editorLabel(req.action, category);
   if (!label) warnings.push(`Not linked to an entry in the DCS User Manual (2022) editor menu for ${manualGroup(category)} groups; the manual may predate it, name it differently, or it may be scripting-only.`);
   else if (!entry.categories.includes(category)) warnings.push(`Offered for ${category} groups by the DCS User Manual editor menu ("${label}"); the Hoggit wiki does not list it for them.`);
   if (entry.kind === 'option') {
-    if (req.params && Object.keys(req.params).length) throw new Error('Options take value, not params');
     const id = entry.optionIds?.[DOMAIN[category]];
+    const real = editorFields().options[`${DOMAIN[category]} ${id}`];
+    for (const [k, v] of Object.entries(req.params ?? {})) if (!real?.params[k]?.includes(v && typeof v === 'object' ? 'table' : typeof v))
+      throw new Error(`Options take value, not params${real && Object.keys(real.params).length ? ` (beside it the editor writes ${Object.keys(real.params).join(', ')})` : ''}`);
     if (id === undefined) throw new Error(`'${req.action}' has no documented option id for ${DOMAIN[category]} groups`);
-    const value = optionValue(entry, req.action, category, req.value);
-    const params: LuaTable = { name: id, value };
+    // What the editor itself writes counts too: a formation code, target types as text, or no value at all.
+    const written = real && (real.codes ? real.codes.includes(req.value as number) : (editorOption || !['number', 'object'].includes(typeof req.value)) && real.types.includes(typeof req.value));
+    const value = written ? req.value as LuaValue | undefined : optionValue(entry, req.action, category, req.value);
+    const params: LuaTable = { name: id, ...(value === undefined ? {} : { value }) };
     if (req.action === 'option:roe' && value === 2 && DOMAIN[category] !== 'Air') warnings.push('OPEN_FIRE (2) is the scripting value; the Mission Editor writes WEAPON_FREE (0) for vehicles and ships. Use WEAPON_FREE.');
     // Same extra fields flight.ts writes for the fixed-wing formation option.
     if (req.action === 'option:formation' && typeof value === 'number') Object.assign(params, { formationIndex: Math.floor(value / 65536), variantIndex: value % 65536 });
+    Object.assign(params, toMissionValue(mission, req.params ?? {}, req.action));
     return { task: { id: 'WrappedAction', params: { action: { id: 'Option', params } } } as LuaTable, warnings, page: entry.page };
   }
   if (req.value !== undefined) throw new Error(`'${req.action}' takes params, not value`);
-  const declared = entry.params ?? {};
+  const declared = entry.params ?? {}, written = editor?.params ?? {};
   const params = resolveIds(mission, req.params ?? {});
   if (entry.id === 'SetCallsign' && params.callname !== undefined && params.number !== undefined) {
     if (!Number.isInteger(params.number) || (params.number as number) < 1 || (params.number as number) > 9) throw new Error('SetCallsign number must be 1-9');
@@ -191,14 +250,21 @@ export function buildWaypointAction(mission: LuaTable, found: FoundGroup, req: A
       params.callname = resolveFamily(String(lead?.type), String(found.group.task ?? ''), params.callname as number | string).family;
     } else if (!Number.isInteger(params.callname)) throw new Error('SetCallsign callname must be a number for ground groups');
   }
-  for (const k of Object.keys(params)) if (!(k in declared)) throw new Error(`'${req.action}' has no documented parameter '${k}' (documented: ${Object.keys(declared).join(', ') || 'none'})`);
-  for (const k of entry.required ?? []) if (params[k] === undefined) throw new Error(`'${req.action}' requires '${k}'`);
-  for (const [k, v] of Object.entries(params)) checkType(k, declared[k], v);
+  const all = [...new Set([...Object.keys(declared), ...Object.keys(written)])];
+  for (const k of Object.keys(params)) if (!all.includes(k)) throw new Error(`'${req.action}' has no documented parameter '${k}' (documented: ${all.join(', ') || 'none'})`);
+  // The wiki calls some parameters required that the editor itself leaves out; a position it writes as x and y.
+  const complete = (k: string) => params[k] !== undefined || written[k]?.always === false || (k === 'point' && written.x && params.x !== undefined && params.y !== undefined);
+  for (const k of entry.required ?? []) if (!complete(k)) throw new Error(`'${req.action}' requires '${k}'`);
+  for (const [k, v] of Object.entries(params)) {
+    if (written[k]?.types.includes(v && typeof v === 'object' ? 'table' : typeof v)) { if (declared[k]) checkEnum(k, v); }
+    else if (declared[k]) checkType(k, declared[k], v);
+    else throw new Error(`${k} must be a ${written[k].types.join(' or ')}`);
+  }
   if (typeof params.groupId === 'number' && params.groupId === found.group.groupId && /Attack|Engage|Escort|Follow/.test(entry.id!))
     throw new Error(`'${req.action}' cannot target its own group`);
   if (entry.id === 'Script') warnings.push('Script is embedded mission Lua run by DCS; this server never executes it.');
-  if (entry.id === 'TransmitMessage') warnings.push('TransmitMessage needs the audio file embedded in the mission (dcs_miz_embed_asset); its file reference format is not ME-verified.');
-  const inner: LuaTable = { id: entry.id!, params: toLua(params, req.action) as LuaTable };
+  if (entry.id === 'TransmitMessage' && !/^ResKey_/.test(String(params.file))) warnings.push('TransmitMessage has no embedded sound: file must be a resource key.');
+  const inner: LuaTable = { id: entry.id!, params: toMissionValue(mission, params, req.action) as LuaTable };
   const task = entry.kind === 'command' ? { id: 'WrappedAction', params: { action: inner } } as LuaTable : inner;
   return { task, warnings, page: entry.page };
 }
@@ -218,7 +284,7 @@ export function appendTaskTable(group: LuaTable, index: number, task: LuaTable):
   if (combo && combo.id !== 'ComboTask') throw new Error('Existing non-ComboTask waypoint task cannot be safely appended');
   const tasks = asTable(asTable(combo?.params)?.tasks) ?? {};
   const next = Math.max(0, ...Object.keys(tasks).map(Number).filter(Number.isFinite)) + 1;
-  tasks[next] = { ...task, enabled: true, auto: false, number: next };
+  tasks[next] = { enabled: true, auto: false, ...task, number: next };
   if (!combo) wp.task = { id: 'ComboTask', params: { tasks } };
   else { const params = (combo.params ??= {}) as LuaTable; params.tasks = tasks; }
   return next;
@@ -228,7 +294,7 @@ export function appendTaskTable(group: LuaTable, index: number, task: LuaTable):
 export function storeTask(group: LuaTable, task: LuaTable): number {
   const tasks = (group.tasks ??= {}) as LuaTable;
   const number = Math.max(0, ...Object.keys(tasks).map(Number).filter(Number.isFinite)) + 1;
-  tasks[number] = { ...task, enabled: true, auto: false, number };
+  tasks[number] = { enabled: true, auto: false, ...task, number };
   return number;
 }
 
@@ -236,7 +302,8 @@ export function addWaypointAction(mission: LuaTable, groupName: string, index: n
   if (!triggered && index === undefined) throw new Error('Give waypointIndex, or triggered=true to store the action for a trigger');
   const found = findGroup(mission, groupName);
   if (!found) throw new Error(`No group named '${groupName}' in this mission`);
-  const { task, warnings, page } = buildWaypointAction(mission, found, req);
+  const { task: built, warnings, page } = buildWaypointAction(mission, found, req);
+  const task = wrapTask(built, req);
   if (triggered) return { group: groupName, taskNumber: storeTask(found.group, task as LuaTable), action: req.action, source: page,
     warnings: [...warnings, 'Stored, not active: set it off with a trigger action {kind: "ai_task", group, taskNumber}.'] };
   const next = appendTaskTable(found.group, index!, task as LuaTable);

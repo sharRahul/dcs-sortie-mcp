@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { conditionSchema } from './trigger-schema.js';
 import { addTrigger, type ConditionSpec } from './authoring.js';
 import { asTable, type LuaTable } from './lua.js';
-export const goalSchema = z.object({ side: z.enum(['blue', 'red', 'offline']), comment: z.string().min(1).max(200), score: z.number().int().min(-1000).max(1000), conditions: z.array(conditionSchema).min(1).max(100) }).strict();
+export const goalSchema = z.object({ side: z.enum(['blue', 'red', 'offline']), comment: z.string().max(200), score: z.number().int().min(-1000).max(1000), conditions: z.array(conditionSchema).min(1).max(100) }).strict();
 export function addGoal(mission: LuaTable, input: z.input<typeof goalSchema>) {
   const spec = goalSchema.parse(input);
   // Compile on an isolated copy: no helper trigger is added to the real mission.

@@ -39,15 +39,15 @@ const ARROW_POINTS = [[976.01054900139, 0], [976.01054900139, 5205.3895946741], 
 const colour = z.string().regex(/^0x[0-9a-fA-F]{8}$/);
 const common = { name: z.string().min(1).max(128), layer: z.enum(STANDARD_LAYERS).default('Author'),
   origin: xySchema, color: colour.default('0xffffffff'), fill: colour.default('0x00000000'),
-  thickness: z.number().positive().max(50).default(2), visible: z.boolean().default(true),
+  thickness: z.number().nonnegative().max(50).default(2), visible: z.boolean().default(true),
   style: z.enum(LINE_STYLES).default('solid') };
 const angle = z.number().finite().min(-360).max(360).default(0)
   .describe('Rotation as the editor stores it (pydcs passes it through unconverted; degrees by its usage). Not ME-verified.');
 const size = z.number().positive().max(1000000);
 export const drawingSchema = z.discriminatedUnion('kind', [
-  z.object({ ...common, kind: z.literal('line'), points: z.array(xySchema).min(2).max(1000), closed: z.boolean().default(false),
+  z.object({ ...common, kind: z.literal('line'), points: z.array(xySchema).min(2).max(5000), closed: z.boolean().default(false),
     mode: z.enum(['segment', 'segments', 'free']).optional().describe('Default: segment for 2 points, segments otherwise. free = freehand line.') }).strict(),
-  z.object({ ...common, kind: z.literal('polygon'), points: z.array(xySchema).min(3).max(1000) }).strict(),
+  z.object({ ...common, kind: z.literal('polygon'), points: z.array(xySchema).min(3).max(5000) }).strict(),
   z.object({ ...common, kind: z.literal('circle'), radiusMetres: size }).strict(),
   z.object({ ...common, kind: z.literal('oval'), radius1Metres: size, radius2Metres: size, angle }).strict(),
   z.object({ ...common, kind: z.literal('rectangle'), widthMetres: size, heightMetres: size, angle }).strict(),
@@ -55,7 +55,7 @@ export const drawingSchema = z.discriminatedUnion('kind', [
   z.object({ ...common, kind: z.literal('oblong'), end: xySchema, radiusMetres: size,
     resolution: z.number().int().min(4).max(90).default(20) }).strict()
     .describe('A stadium shape (e.g. a corridor) from origin to end; written as a free polygon like pydcs add_oblong.'),
-  z.object({ ...common, kind: z.literal('text'), text: z.string().min(1).max(10000), fontSize: z.number().int().min(6).max(144).default(14), angle }).strict(),
+  z.object({ ...common, kind: z.literal('text'), text: z.string().min(1).max(10000), fontSize: z.number().int().min(1).max(144).default(14), angle }).strict(),
   z.object({ ...common, kind: z.literal('icon'), icon: z.enum(ICON_NAMES).describe("Icon name: a Mission Editor picker label (e.g. 'Air Defence SAM', 'Warship') or a pydcs StandardIcon name. dcs_list_map_icons lists them."),
     scale: z.number().positive().max(10).default(1), angle: z.number().int().min(-360).max(360).default(0) }).strict(),
 ]);

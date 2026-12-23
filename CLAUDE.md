@@ -678,8 +678,8 @@ node --import tsx scripts/dev/sweep-validator.ts "<missions folder>" ["<more>" .
 
 ### The trigger surface roughly doubled, all of it oracle-backed
 
-`tests/fixtures/trig-oracle.json` now holds **66 predicates and 41 whole triggers covering all
-four types** (was 45 and 36). New conditions: `c_group_alive`, `c_unit_damaged`,
+`tests/fixtures/trig-oracle.json` now holds **137 predicates and 41 whole triggers covering all
+four types** (66 before 2026-12-23, 45 and 36 before that). New conditions: `c_group_alive`, `c_unit_damaged`,
 `c_all_of_group_in_zone`, `c_part_of_group_out_zone`, `c_unit_in_zone_unit`,
 `c_unit_altitude_higher`, `c_unit_altitude_higher_AGL`, `c_unit_altitude_lower`,
 `c_missile_in_zone`, `c_bomb_in_zone`. New actions: `a_explosion_unit`, `a_explosion_marker`,
@@ -1371,3 +1371,20 @@ with tests. The rules they leave behind:
 - The builder draws its amounts (`vary`), route shape, number of targets and extra events (`extras`) with `options.pick`, so missions differ. Tests pass a fixed or
   seeded `pick`. Parked objects are counted against the kind's usual `statics`; a share of a big airfield's slots gave 230.
 - Moving columns start and end on known road points only. Maps with few of those get few or none: do not send them cross-country instead.
+
+## Rebuilding real missions through the tools (2026-12-23) — offline only
+
+- `scripts/dev/replicate-missions.ts` rebuilds editor-saved missions from nothing with ordinary tools (never `dcs_miz_set_value`) and compares every field.
+  Run `npm run build` first. It is the measure of what the tools cannot express: run it after changing any authoring tool, read "Refusals", fix the most
+  frequent. "Mission content" and "editor bookkeeping" (arrival times, road shapes, failures list, map view) are reported apart. The same fields do not
+  mean "flown".
+- `data/editor-fields.json` (`scripts/data/gen-editor-fields.ts`, about 10 s) lists every field, task parameter, option type and waypoint pair that at
+  least 3 of 3,269 editor-saved missions have. Names, types, counts and formation codes only. A field outside it is refused with the list of known ones.
+- `dcs_miz_add_group` (`full-group.ts`) writes one complete group exactly as told; `dcs_miz_set_fields` sets any known editor field. The convention-based
+  tools stay the first choice when the user has not given positions. Stores outside the pydcs list are only a warning in `add_group`.
+- `wrapTask` writes ControlledTask (`startWhen`/`stopWhen`). A route that loops is `GoToWaypoint` for vehicles and ships, `SwitchWaypoint` for aircraft.
+- `withTransmissions` embeds a TransmitMessage sound (`ResKey_advancedFile_`) and subtitle (`DictKey_subtitle_`), and undoes both on refusal.
+- `trigger-table.ts` holds 30 conditions and 38 actions as data; each has an oracle record (137 predicates, 41 whole triggers now). Add a row there, not a
+  new case. The oracle builder replaces written words with "sample": never put mission text into the fixture.
+- Real files say `CJTF Blue`, `CJTF Red`, `UN` (pydcs has longer names) and `GROUND` for ground vehicles in a zone. `EDITOR_COUNTRY_NAMES` holds the names.
+- Still refused on purpose: a group attacking itself, a trigger pushing a task that is not stored, fields fewer than 3 missions have.

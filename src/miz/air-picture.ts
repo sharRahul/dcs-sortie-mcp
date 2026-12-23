@@ -77,7 +77,7 @@ export function typesFor(country: string, role: Role, wanted: string[]): string[
     const hit = findUnitType(type);
     return hit && (hit.entry as FlyingType).tasks?.includes(ROLE_TASK[role]) && countryOffers(country, type) !== false;
   });
-  if (/^Combined Joint Task Forces/.test(country)) return known.filter((type) => countryOffers(country, type));
+  if (/^(Combined Joint Task Forces|CJTF)/.test(country)) return known.filter((type) => countryOffers(country, type));
   const real = realWorldInventory().countries[findCountry(country)?.name ?? country]?.aircraft ?? [];
   const operated = new Set(real.flatMap((row) => row.dcsForCountry));
   const flown = known.filter((type) => operated.has(type));

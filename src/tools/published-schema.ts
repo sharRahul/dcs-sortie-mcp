@@ -14,13 +14,16 @@ import { describeParam } from "./param-docs.js";
 export type JsonSchema = { [key: string]: unknown; type?: string; description?: string; properties?: Record<string, JsonSchema>; items?: JsonSchema };
 
 /** Tool arguments published in outline. */
-const OUTLINED: Record<string, string> = {
+const OUTLINED: Record<string, string | string[]> = {
+  dcs_miz_add_trigger: ["conditions", "actions"],
+  dcs_miz_add_group: ["units", "route", "storedTasks"],
   dcs_scenario_validate: "specification",
   dcs_scenario_generate: "specification",
   dcs_production_generate: "specification",
   dcs_campaign_generate: "campaign",
   dcs_miz_direct_mission: "director",
   dcs_miz_replace_trigger: "trigger",
+  dcs_miz_add_goal: "goal",
   dcs_miz_modify_goal: "change",
   dcs_miz_add_counter: "conditions",
   dcs_miz_add_unit_activation: "conditions",
@@ -55,7 +58,7 @@ function outline(schema: JsonSchema, topic: string, limit = OUTLINE_PART): JsonS
   // A list whose entries are one of many shapes, such as trigger conditions: the pointer is all that fits.
   if (!target.properties) {
     if (size(schema) <= limit) return schema;
-    return { type: schema.type, description: `${schema.description ? `${schema.description}. ` : ""}Same as in dcs_miz_add_trigger. Full schema: guide=schema topic=${topic}` };
+    return { type: schema.type, description: `${schema.description ? `${schema.description}. ` : ""}Kinds: see dcs_miz_add_trigger. Full schema: guide=schema topic=${topic}` };
   }
   const properties = Object.fromEntries(
     Object.entries(target.properties).map(([key, part]) => {
@@ -90,10 +93,9 @@ export function fullInputSchema(tool: string, schema: z.ZodType): JsonSchema {
 /** The input schema as listed to clients. */
 export function listedInputSchema(tool: string, schema: z.ZodType): JsonSchema {
   const full = fullInputSchema(tool, schema);
-  const key = OUTLINED[tool];
-  const part = key ? full.properties?.[key] : undefined;
-  if (!key || !part) return full;
-  return { ...full, properties: { ...full.properties, [key]: outline(part, `${tool}.${key}`) } };
+  const properties = { ...full.properties };
+  for (const key of [OUTLINED[tool] ?? []].flat()) if (properties[key]) properties[key] = outline(properties[key], `${tool}.${key}`);
+  return { ...full, properties };
 }
 
 /** `schema` for validation, publishing `json()` instead of the raw conversion. Conversions are cached. */

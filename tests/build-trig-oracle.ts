@@ -21,7 +21,9 @@
 import { readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import AdmZip from "adm-zip";
+import { quoteLuaString } from "../src/miz/serializer.js";
 import { parseLuaAssignment, luaArray, asTable, type LuaTable } from "../src/miz/lua.js";
+import { TABLE_ACTIONS, TABLE_CONDITIONS, TABLE_ROWS } from "../src/miz/trigger-table.js";
 
 const SUPPORTED_CONDITIONS = new Set([
   "c_time_after", "c_time_since_flag", "c_flag_is_true", "c_flag_is_false", "c_flag_equals",
@@ -33,6 +35,7 @@ const SUPPORTED_CONDITIONS = new Set([
   "c_unit_altitude_lower", "c_unit_altitude_lower_AGL", "c_missile_in_zone", "c_bomb_in_zone",
   // Not a call: a bare separator entry that makes the compiled chunk join with ` or `.
   "or",
+  ...TABLE_CONDITIONS.map((row) => row.predicate),
 ]);
 const SUPPORTED_ACTIONS = new Set([
   "a_out_text_delay", "a_out_text_delay_s", "a_out_text_delay_g", "a_out_text_delay_u",
@@ -49,7 +52,8 @@ const SUPPORTED_ACTIONS = new Set([
   // Added from the 2026-11-17 sweep of Mission-Editor-saved missions.
   "a_explosion_unit", "a_explosion_marker", "a_explosion_marker_unit", "a_signal_flare_unit",
   "a_out_picture_s", "a_mark_to_all", "a_add_radio_item_for_coalition",
-  "a_set_ATC_silent_mode", "a_shelling_zone", "a_zone_increment_resize", "a_ai_task",
+  "a_set_ATC_silent_mode", "a_shelling_zone", "a_zone_increment_resize", "a_ai_task", "a_set_ai_task",
+  ...TABLE_ACTIONS.map((row) => row.predicate),
 ]);
 
 /** Only the fields the compiler reads; ME writes many vestigial extras. */
@@ -64,13 +68,33 @@ const KEEP = new Set([
   "zoneunit", "numbombs", "typebomb", "nummissiles", "typemissile",
   "size", "size_units", "horzAlignment", "vertAlignment",
   "comment", "KeyDict_comment", "readonly",
-  "silent", "object", "data", "shells_count", "TNT", "meters", "ai_task",
+  "silent", "object", "data", "shells_count", "TNT", "meters", "ai_task", "set_ai_task",
+  ...TABLE_ROWS.flatMap((row) => row.args.map((arg) => arg.field)),
 ]);
 
 function trim(entry: LuaTable): LuaTable {
   const out: LuaTable = {};
   for (const k of Object.keys(entry)) if (KEEP.has(k)) out[k] = entry[k];
   return out;
+}
+
+/** Fields that hold words somebody wrote; the fixture keeps the format, never the words. */
+const WORDS = new Set(["text", "name", "file", "template", "drawObject", "flag", "flag2", "flag_back", "element_name", "element_value", "cockpit_param", "value_text", "failure"]);
+
+/** Replace every written word in a rule and in its compiled Lua with the same placeholder. Undefined when one cannot be found there. */
+function withoutWords(entries: LuaTable[], lua: string[]): boolean {
+  for (const entry of entries) {
+    for (const field of WORDS) {
+      const value = entry[field];
+      if (typeof value !== "string" || value === "" || /^(DictKey_|ResKey_)|^-?[\d.]+$|^sample$/.test(value)) continue;
+      entry[field] = "sample";
+      const quoted = quoteLuaString(value);
+      for (let i = 0; i < lua.length; i++) lua[i] = lua[i].split(quoted).join('"sample"');
+      if (value.length > 3 && lua.some((source) => source.includes(value))) return false;
+    }
+  }
+  // A literal the rule does not explain (a stale compiled script, say) is somebody's text as well.
+  return lua.every((source) => (source.match(/"(?:\\[^]|[^"\\])*"/g) ?? []).every((literal) => literal.length < 45));
 }
 
 /** Folder names this project generates missions into; never oracle material. */
@@ -210,7 +234,11 @@ for (const f of missionFiles) {
   try {
     const zip = new AdmZip(f);
     const me = zip.getEntry("mission"); if (!me) continue;
-    mission = parseLuaAssignment(me.getData().toString("utf8"), "mission");
+    const source = me.getData().toString("utf8");
+    // Written by this project: the editor fills in `options` on its first save, and our scripts carry this name.
+    const options = zip.getEntry("options");
+    if (source.includes("DCSMCP") || (options && !Object.keys(parseLuaAssignment(options.getData().toString("utf8"), "options")).length)) continue;
+    mission = parseLuaAssignment(source, "mission");
   } catch { continue; }
 
   const trig = asTable(mission["trig"]);
@@ -272,7 +300,15 @@ for (const f of missionFiles) {
   });
 }
 
-for (const [key, list] of candidates) predicateCases.set(key, pickMajority(list));
+for (const [key, list] of candidates) {
+  const clean = list.filter((c) => {
+    const lua = [c.lua];
+    if (!withoutWords([c.spec], lua)) return false;
+    c.lua = lua[0];
+    return true;
+  });
+  if (clean.length) predicateCases.set(key, pickMajority(clean));
+}
 
 // Drop whole-trigger cases whose sub-calls do not match the majority format for
 // their predicate: those come from missions with a stale, older-format `trig`.
@@ -298,6 +334,9 @@ const byType = new Map<string, RuleCase[]>();
 for (const r of consistent) {
   const shape = `${r.type}:${r.rules.length}:${r.actions.length}`;
   if (seenRuleShape.has(shape)) continue;
+  const lua = [r.condition, r.action];
+  if (!withoutWords([...r.rules, ...r.actions], lua)) continue;
+  [r.condition, r.action] = lua;
   seenRuleShape.add(shape);
   (byType.get(r.type) ?? byType.set(r.type, []).get(r.type)!).push(r);
 }

@@ -16,6 +16,7 @@ import { liveriesForType, liveryStatus, scanLiveries } from "../dcs/liveries.js"
 import { addUnitsToGroup, cloneGroup, findGroupsNear, setRoute } from "../miz/groups.js";
 import { refresh, requireSession } from "../miz/sessions.js";
 import { buildResult } from "./format.js";
+import { actionRequestFields, withTransmissions } from "./task-fields.js";
 
 export const sessionId = z.string().min(1);
 export const writes = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
@@ -368,16 +369,14 @@ export function registerMizExtendedTools(server: McpServer) {
           group: z.string().min(1),
           waypointIndex: z.number().int().min(1).optional().describe("Waypoint that carries the action, from 1; leave out with triggered=true"),
           triggered: z.boolean().default(false).describe("Store it to be set off by a trigger's ai_task action instead of a waypoint; returns its taskNumber"),
-          action: z.string().min(1),
-          params: z.record(z.string(), z.unknown()).optional(),
-          value: z.unknown().optional(),
+          ...actionRequestFields,
         })
         .strict(),
       annotations: writes,
     },
     async (a) =>
-      mutate(a.sessionId, (s) =>
-        addWaypointAction(s.mission, a.group, a.triggered ? undefined : a.waypointIndex, { action: a.action, params: a.params, value: a.value }, a.triggered),
+      withTransmissions(requireSession(a.sessionId), [a], ([ready]) =>
+        mutate(a.sessionId, (s) => addWaypointAction(s.mission, a.group, a.triggered ? undefined : a.waypointIndex, ready, a.triggered)),
       ),
   );
   server.registerTool(

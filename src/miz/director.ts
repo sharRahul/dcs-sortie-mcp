@@ -37,7 +37,7 @@ export function checkActionResources(session: MissionSession, actions: ActionSpe
     if (action.kind === 'do_script') luaparse.parse(action.text, { luaVersion: '5.1' });
     if (action.kind === 'set_flag_random' && action.min > action.max) throw new Error('Random flag minimum exceeds maximum');
     if ('resourceKey' in action) {
-      const asset = assets.find(a => a.keys.includes(action.resourceKey));
+      const asset = assets.find(a => a.keys.includes(String(action.resourceKey)));
       if (!asset) throw new Error(`Missing resource ${action.resourceKey}`);
       if (action.kind === 'do_script_file') {
         if (!/\.lua$/i.test(asset.path)) throw new Error('Script action must reference a Lua file');

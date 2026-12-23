@@ -323,6 +323,8 @@ that reference their names. Clone deliberately: inspect copied positions, tasks 
 - `dcs_miz_add_units_to_group`
 - `dcs_miz_add_train`
 - `dcs_miz_clone_group`
+- `dcs_miz_add_group`
+- `dcs_miz_set_fields`
 
 ### flight-equipment toolset
 

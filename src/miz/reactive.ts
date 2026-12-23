@@ -47,7 +47,7 @@ export const reactiveTriggerSchema = z.discriminatedUnion("on", [
       on: z.literal("coalition_in_zone"),
       zone: name,
       coalition: z.enum(["red", "blue", "neutrals"]),
-      unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND_UNIT", "SHIP"]).optional(),
+      unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND", "GROUND_UNIT", "SHIP"]).optional(),
     })
     .strict(),
   z.object({ on: z.literal("group_in_zone"), zone: name, group: name }).strict(),

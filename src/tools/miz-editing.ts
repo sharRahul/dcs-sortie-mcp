@@ -362,10 +362,10 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Update waypoint",
       description:
-        "Change a waypoint's position, altitude, speed or name. " +
+        "Change a waypoint's position, altitude, speed, name or how the group moves to it. " +
         "index is 1-based. Waypoint 1 is the spawn point: its position moves " +
         "with dcs_miz_move_group, but its altitude/speed/name can be set here.\n\n" +
-        "Args: sessionId, group, index, x/y or lat/lon?, altitudeMetres?, speedMps?, name?\n\n" +
+        "Args: sessionId, group, index, x/y or lat/lon?, altitudeMetres?, speedMps?, name?, type?, action? (e.g. On Road, Off Road, Cone, Fly Over Point)\n\n" +
         "Returns JSON: { group, index }.",
       inputSchema: z
         .object({
@@ -376,6 +376,8 @@ export function registerMizEditingTools(server: McpServer): void {
           altitudeMetres: z.number().min(0).max(20000).optional(),
           speedMps: z.number().min(0).max(1000).optional(),
           name: z.string().max(64).optional(),
+          type: z.string().optional().describe("Waypoint type, e.g. Turning Point"),
+          action: z.string().optional().describe("On Road, Off Road or a formation for vehicles; Turning Point or Fly Over Point for aircraft"),
         })
         .strict(),
       outputSchema: z.object({ group: z.string(), index: z.number() }),
@@ -390,6 +392,8 @@ export function registerMizEditingTools(server: McpServer): void {
         altitudeMetres: a.altitudeMetres,
         speedMps: a.speedMps,
         name: a.name,
+        type: a.type,
+        action: a.action,
       });
       touched(s);
       return buildResult(`Updated waypoint ${a.index} of '${a.group}'.`, { group: a.group, index: a.index });

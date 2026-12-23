@@ -484,7 +484,7 @@ export function generateScenario(input: unknown, opts: { deferAtc?: boolean } = 
     };
     for (const event of spec.events) {
       const actions = (event.actions as ActionSpec[]).map((a) =>
-        "resourceKey" in a ? { ...a, resourceKey: resourceKey(a.resourceKey) } : a,
+        "resourceKey" in a ? { ...a, resourceKey: resourceKey(String(a.resourceKey)) } : a,
       );
       checkActionResources(s, actions);
       addTrigger(s.mission, { ...event, conditions: event.conditions as ConditionSpec[], actions }, s.dictionary);
@@ -504,7 +504,7 @@ export function generateScenario(input: unknown, opts: { deferAtc?: boolean } = 
             ...event,
             audioResourceKey: event.audioResourceKey ? resourceKey(event.audioResourceKey) : undefined,
             effects: (event.effects as ActionSpec[]).map((a) =>
-              "resourceKey" in a ? { ...a, resourceKey: resourceKey(a.resourceKey) } : a,
+              "resourceKey" in a ? { ...a, resourceKey: resourceKey(String(a.resourceKey)) } : a,
             ),
           })),
         }

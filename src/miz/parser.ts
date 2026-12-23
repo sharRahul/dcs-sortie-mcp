@@ -3,6 +3,7 @@
  * Only supported, well-understood structures are mapped; unknown content is ignored.
  */
 import { parseLuaAssignment, luaArray, asTable, type LuaTable, type LuaValue } from "./lua.js";
+import { ROW_BY_PREDICATE } from "./trigger-table.js";
 import type { MizArchive } from "./archive.js";
 import type {
   Coalition,
@@ -164,7 +165,6 @@ const ZONE_REF_PREDICATES = new Set([
   "c_all_of_group_in_zone",
   "c_missile_in_zone",
   "c_bomb_in_zone",
-  "c_dead_zone",
   "a_explosion",
   "a_effect_smoke",
   "a_signal_flare",
@@ -184,7 +184,6 @@ const UNIT_REF_PREDICATES = new Set([
   "c_unit_in_zone",
   "c_unit_out_zone",
   "c_unit_dead",
-  "c_unit_alive",
   "c_unit_damaged",
   "c_unit_altitude_lower_AGL",
   "c_unit_altitude_higher_AGL",
@@ -230,6 +229,11 @@ function parseTriggers(mission: LuaTable): MissionTrigger[] {
       push(zoneRefs, "zone", ZONE_REF_PREDICATES);
       push(unitRefs, "unit", UNIT_REF_PREDICATES);
       push(flagRefs, "flag", FLAG_REF_PREDICATES);
+      for (const arg of ROW_BY_PREDICATE.get(predicate)?.args ?? []) {
+        const target = arg.type === "group" ? groupRefs : arg.type === "zone" ? zoneRefs : arg.type === "unit" ? unitRefs : arg.type === "flag" ? flagRefs : undefined;
+        const ref = entry[arg.field];
+        if (typeof ref === "string" || typeof ref === "number") target?.push(ref);
+      }
       // An AI task names its group in a {groupId, taskNumber} pair; the plain `group` field beside it means nothing.
       if (AI_TASK_FIELD[predicate]) {
         const group = asTable(entry[AI_TASK_FIELD[predicate]])?.[1];
