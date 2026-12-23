@@ -1524,8 +1524,8 @@ https://github.com/sharRahul/dcs-sortie-mcp/releases/tag/v0.1.1
 
 ## 2026-11-26 — toolset workflow live observations
 
-The [workflow test record](../testing/live-acceptance/results-2026-11-26.md) and
-[sanitised event/check extract](../testing/live-acceptance/evidence/2026-11-26-toolsets.json)
+The [workflow test record](https://github.com/sharRahul/dcs-sortie-mcp/blob/93b2932f627c3e525c3b9e8a2fa5c003c1bf18aa/docs/testing/live-acceptance/results-2026-11-26.md) and
+[sanitised event/check extract](https://github.com/sharRahul/dcs-sortie-mcp/blob/93b2932f627c3e525c3b9e8a2fa5c003c1bf18aa/docs/testing/live-acceptance/evidence/2026-11-26-toolsets.json)
 record production revision 2, SHA-256
 `e0dbd19d4525cc8d62c9a3d76f3d28df1be5514051afe15979472379e1ad8fd8`,
 in DCS 2.9.31.29434 MT on Caucasus. Eleven automatic checks were observed,

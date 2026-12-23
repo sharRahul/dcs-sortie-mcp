@@ -10,6 +10,7 @@ import { reportProgress, throwIfCancelled } from "../request.js";
 import type { CatalogueEntry } from "./catalogue.js";
 import { buildResult } from "./format.js";
 import { assertLocalPath } from "./read-asset.js";
+import { asOneEdit, requireSession } from "../miz/sessions.js";
 import { missionOutputPath } from "../mission-output.js";
 
 const PAGE = 18_000;
@@ -132,7 +133,7 @@ export function registerMizRebuildTools(server: McpServer, entries: Map<string, 
       try {
         sessionId = (await run("miz_new", { theatre: from.mission.theatre, startTime: from.mission.start_time }))?.sessionId ?? "";
         if (!sessionId) throw new Error(`The mission could not be started: ${[...refused.keys()].join("; ")}`);
-        await rebuild(from, run);
+        await asOneEdit(requireSession(sessionId), () => rebuild(from, run));
         const saved = await run("miz_save_as", { outPath: outName, overwrite: a.overwrite });
         if (!saved?.outPath) throw new Error(`The copy was not saved: ${[...refused.keys()].filter((line) => line.includes("save_as")).join("; ")}`);
         const copy = await loadMission(saved.outPath), { same, all, missed } = compareMissions(from, copy, a.examples);

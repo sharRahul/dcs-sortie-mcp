@@ -13,9 +13,9 @@ All package builders share `build/stage-package.mjs` to exclude ignored local fi
 Claude manifests are checked against the pinned upstream schema with
 `verify/validate-claude-manifest.mjs`.
 
-DCS scripts live in [`runtime/dcs/`](../runtime/dcs/README.md), bundled third-party
-frameworks in [`vendor/lua/`](../vendor/lua/README.md), and reproducible chart inputs
-in [`sources/airfield-navaids/`](../sources/airfield-navaids/README.md).
+DCS scripts live in [`runtime/dcs/`](../runtime/dcs/README.md) and bundled third-party
+frameworks in [`vendor/lua/`](../vendor/lua/README.md). The
+[chart inputs](../docs/development/airfield-navaids-source.md) are kept in Git history only.
 
 Files ending in `.mjs` are JavaScript source files run by Node.js. They belong in version control when they build, test or maintain the project. They are not generated mission files, and ordinary users do not need to open them.
 

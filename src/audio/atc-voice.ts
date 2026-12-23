@@ -54,14 +54,26 @@ export async function writeFlightAtc(s: Store, group: string, input: z.input<typ
   let provider = '';
   try {
     const lines = (Object.entries(dry.lines) as [AtcAudioStep, string][]).filter(([step]) => !audio[step]);
-    for (const [i, [step, text]] of lines.entries()) {
-      await reportProgress(i, lines.length, `Speaking line ${i + 1} of ${lines.length} for ${group}`);
-      const r = role(step), file = `atc_${safe}_${step}.ogg`;
-      const out = path.join(dir, file);
-      const made = await synthesizeSpeech({ text: spoken(step, text), provider: voice.provider, ...(voice[r] ? { voice: voice[r] } : {}) }, out,
-        { radioEffect: voice.radioEffect && r !== 'briefing' });
-      provider = made.provider;
-      const res = addResource(s, file, await readFile(out));
+    const fileOf = (step: AtcAudioStep) => `atc_${safe}_${step}.ogg`, queue = [...lines];
+    let done = 0, failed = false;
+    const speak = async () => {
+      for (let next = queue.shift(); next && !failed; next = queue.shift()) {
+        const [step, text] = next, r = role(step);
+        try {
+          throwIfCancelled();
+          const made = await synthesizeSpeech({ text: spoken(step, text), provider: voice.provider, ...(voice[r] ? { voice: voice[r] } : {}) }, path.join(dir, fileOf(step)),
+            { radioEffect: voice.radioEffect && r !== 'briefing' });
+          provider = made.provider;
+          await reportProgress(++done, lines.length, `Spoke line ${done} of ${lines.length} for ${group}`);
+        } catch (e) { failed = true; throw e; }
+      }
+    };
+    // Windows voices run on this PC; ElevenLabs limits how many requests an account may have open, so those go one by one.
+    const ended = await Promise.allSettled(Array.from({ length: can.provider === 'windows' ? 4 : 1 }, speak));
+    const broken = ended.find((one) => one.status === 'rejected');
+    if (broken) throw broken.reason;
+    for (const [step] of lines) {
+      const file = fileOf(step), res = addResource(s, file, await readFile(path.join(dir, file)));
       if (!res.reused) added.push(res.key);
       audio[step] = res.key;
     }

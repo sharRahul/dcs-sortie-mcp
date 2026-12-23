@@ -25,7 +25,7 @@
     "docs/reference",
     "docs/user",
     "docs/development",
-    "docs/reviews",
+    "!docs/development/notes",
     "README.md",
     "LICENSE",
     "NOTICE",
