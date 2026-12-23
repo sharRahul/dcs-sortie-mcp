@@ -18,6 +18,8 @@ export async function readAsset(file: string, kind?: AssetKind): Promise<Buffer>
   const allowed: readonly string[] | undefined = kind && KINDS[kind];
   if (allowed && !allowed.includes(path.extname(file).toLowerCase())) throw new Error(`A ${kind} file must end in ${allowed.join(", ")}`);
   if (!path.isAbsolute(file)) throw new Error(`Give the full path of '${file}'`);
+  // The name comes from the mission, so one like ..\..\x.ogg must never be looked up on the disk instead.
+  if (/\.miz::/i.test(file) && !INSIDE.test(file)) throw new Error("Not a valid file name inside a mission");
   const [, mission, name] = INSIDE.exec(file) ?? [];
   if (mission) {
     const bytes = readZipEntry(mission, `l10n/DEFAULT/${name}`);

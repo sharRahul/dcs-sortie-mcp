@@ -100,6 +100,9 @@ test("only sound, picture and script files on this PC are embedded", async () =>
   await refused("dcs_miz_add_group", send(secret), /must end in/);
   await refused("dcs_miz_add_group", send("\\\\server\\share\\a.ogg"), /Network and device paths/);
   await refused("dcs_miz_add_group", send("a.ogg"), /full path/);
+  // A mission can hold any name: it must not lead out of the mission to a real file.
+  writeFileSync(path.join(folder, "private.ogg"), "private");
+  for (const name of ["..\\private.ogg", "../private.ogg", "x\\..\\..\\private.ogg", "a::..\\private.ogg"]) await refused("dcs_miz_add_group", send(`${path.join(folder, "any.miz")}::${name}`), /Not a valid file name inside a mission/);
   await refused("dcs_miz_add_group", send(directory), /regular file|EISDIR|EPERM|EACCES/);
   const play = (kind: string, file: string) => ({ sessionId, type: "once", conditions: [], actions: [{ kind, file }] });
   await refused("dcs_miz_add_trigger", play("sound", secret), /must end in/);
