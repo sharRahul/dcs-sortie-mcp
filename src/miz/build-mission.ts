@@ -16,17 +16,18 @@ import { drawBriefingMap } from "./briefing-map.js";
 import { addTriggerZone, findGroup, type AircraftStart, type Side, type WaypointArgs } from "./authoring.js";
 import { configureMission } from "./configuration.js";
 import { buildAreaWhereItFits, type AreaSize, type PlacedGroup } from "./defended-area.js";
-import { populateAirfield } from "./dressing.js";
+import { addFarp, populateAirfield, TYPICAL_OCCUPANCY } from "./dressing.js";
 import { appendWaypointTask, createFlight } from "./flight.js";
 import { setRoute } from "./groups.js";
 import { addAirfieldLanding } from "./landing.js";
 import { claimStartAirfields } from "./logistics.js";
+import { allGroups } from "./lookup.js";
 import { asTable, luaArray, type LuaTable } from "./lua.js";
 import { UNNAMED_PLACE as UNNAMED, type Choice, type MissionKind, type MissionPlan, type Sortie } from "./mission-choices.js";
 import { missionFeatures } from "./mission-features.js";
-import { usualAmounts } from "./next-steps.js";
+import { usualAmounts, type Amounts } from "./next-steps.js";
 import { radioInfo, resetRadioPresets, setRadioPresets } from "./radios.js";
-import { addRandomEvent } from "./reactive.js";
+import { addRandomEvent, addReactiveSpawn } from "./reactive.js";
 import { addGoal, allocateFlags } from "./scoring.js";
 import { closeSession, newSession, refresh, type MissionSession } from "./sessions.js";
 import { addTrigger, type ActionSpec, type ConditionSpec } from "./triggers.js";
@@ -60,6 +61,16 @@ const bearing = (from: XY, to: XY) => Math.round((Math.atan2(to.y - from.y, to.x
 const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 const towards = (degrees: number) => COMPASS[Math.round(degrees / 45) % 8];
 const nm = (metres: number) => Math.round(metres / 1852);
+
+/** Shares of real missions, rounded to quarters: this often a mission gets the part. */
+const often = (options: BuildOptions) => options.pick(4) < 3;
+const between = (options: BuildOptions, from: number, to: number) => Math.round(from + ((to - from) * options.pick(101)) / 100);
+/** An amount somewhere in the middle half of real missions, so that two missions differ in size as real ones do. */
+function vary<T extends Amounts>(usual: T, options: BuildOptions): T {
+  const { low, typical, high } = usual, less = (low + typical) / 2, more = (typical + high) / 2;
+  const [from, to] = options.size === "small" ? [low, less] : options.size === "large" ? [typical, high] : [less, more], n = between(options, from, to);
+  return { ...usual, low: n, typical: n, high: n };
+}
 
 /** Too little known ground here for the usual amounts. */
 class ThinArea extends Error { constructor(readonly strength: number) { super("too little known ground"); } }
@@ -106,22 +117,25 @@ async function buildSortie(session: MissionSession, plan: MissionPlan, sortie: S
 
   // --- the ground war ------------------------------------------------------------------------------
   await step(1, "Building the target area");
-  const amounts = usualAmounts(missionFeatures(mission));
+  const usual = usualAmounts(missionFeatures(mission));
+  const amounts = { ...usual, ...Object.fromEntries((["enemyGround", "enemyAirDefence", "friendlyGround", "enemyAir", "friendlyAir", "statics"] as const).map((id) => [id, vary(usual[id], options)])) };
   const wantsGround = kind !== "CAP";
+  const areaArgs = { name: place, side: enemySide as "red" | "blue", country: enemyCountry, size: options.size, sites: options.sites, events: true, friendlyCountry: country };
   const build = () => {
     if (!plan.ground) throw new Error(`no mission on this PC shows where ground units can stand on ${plan.theatre}`);
-    return buildAreaWhereItFits(mission, { name: place, side: enemySide as "red" | "blue", country: enemyCountry, ...sortie.target, size: options.size, sites: options.sites, events: true, friendlyCountry: country }, amounts, plan.ground, options.mayMoveMetres);
+    return buildAreaWhereItFits(mission, { ...areaArgs, ...sortie.target, moving: helicopter ? 3 + options.pick(3) : options.pick(3), ...(helicopter ? { approachMetres: 5_000, reserves: 4 + options.pick(3) } : {}) }, amounts, plan.ground, options.mayMoveMetres);
   };
-  const area = wantsGround ? build() : amounts.enemyGround.share >= 0.4 ? await optional("the ground forces", build) : undefined;
+  const area = wantsGround ? build() : often(options) ? enemyRear(mission, areaArgs, amounts, plan, sortie) : undefined;
   if (area && wantsGround) {
     const { enemyGround, enemyAirDefence } = area.counts, level = options.size === "small" ? "low" : options.size === "large" ? "high" : "typical";
     const strength = (enemyGround + enemyAirDefence) / (amounts.enemyGround[level] + amounts.enemyAirDefence[level]);
     if (strength < enough) throw new ThinArea(strength);
   }
   if (area) notes.push(...area.notes.filter((note) => !note.startsWith("If you link")));
-  const target = area?.centre ?? sortie.target, reach = gap(home, target);
+  const target = (wantsGround && area?.centre) || sortie.target, reach = gap(home, target);
   if (reach < 20_000) throw new Error(`the target ended up ${Math.round(reach / 1000)} km from home`);
-  const targets = kind === "CAP" ? [] : primaryTargets(kind, area!.groups, target);
+  const wanted = [2, 1, 3][options.pick(3)];
+  const targets = kind === "CAP" ? [] : primaryTargets(kind, area!.groups, target, wanted);
   if (kind !== "CAP" && !targets.length) throw new Error(kind === "SEAD" ? "no SAM site fits on the known ground" : "no target group fits on the known ground");
 
   // --- the other aircraft --------------------------------------------------------------------------
@@ -131,18 +145,21 @@ async function buildSortie(session: MissionSession, plan: MissionPlan, sortie: S
   const air = kind === "CAP" ? fly() : await optional("the other aircraft", fly);
   if (air) notes.push(...air.notes.filter((note) => !/^Friendly (aircraft may destroy|flights: )/.test(note)));
   const flights = air?.flights ?? [], enemies = flights.filter((flight) => flight.side === enemySide);
-  if (kind === "CAP") targets.push(...enemies.filter((flight) => flight.state.startsWith("patrols")).slice(0, 2).map((flight) => flight.name));
+  if (kind === "CAP") targets.push(...enemies.filter((flight) => flight.state.startsWith("patrols")).slice(0, wanted).map((flight) => flight.name));
   if (!targets.length) throw new Error(`${enemyCountry} has no fighters to meet`);
 
   // --- the route -----------------------------------------------------------------------------------
   await step(3, "Planning the route");
-  const legs = route(kind, helicopter, SLOW.test(plan.type), home, target, targets.map((name) => { const { group } = findGroup(mission, name)!; return { x: Number(group.x), y: Number(group.y) }; })[0]);
+  const areaRadius = area?.radiusMetres ?? 15_000;
+  const legs = route(kind, helicopter, SLOW.test(plan.type), home, target, targets.map((name) => { const { group } = findGroup(mission, name)!; return { x: Number(group.x), y: Number(group.y) }; })[0], options);
   setRoute(mission, PLAYER, legs);
   const points = () => luaArray(asTable(findGroup(mission, PLAYER)!.group.route)?.points);
   if (helicopter) for (const point of points().slice(1)) point.alt_type = "RADIO";
   const attack = legs.findIndex(({ name }) => name === "Target") + 2;
   if (attack > 1) for (const name of targets) appendWaypointTask(mission, PLAYER, attack, { kind: "attack_group", group: name });
   addAirfieldLanding(mission, PLAYER, home.id);
+
+  const farp = helicopter && often(options) ? await optional("the forward base", () => forwardBase(mission, plan, home, target, areaRadius)) : undefined;
 
   // --- weather, mission data -----------------------------------------------------------------------
   const sky = options.weather ?? "scattered";
@@ -171,37 +188,42 @@ async function buildSortie(session: MissionSession, plan: MissionPlan, sortie: S
   // --- what happens, and how it ends ---------------------------------------------------------------
   await step(4, "Adding events, win conditions and the briefing");
   const objectives = objectiveLines(kind, targets, home.name);
-  if (enemies.length && !helicopter) await optional("the surprise", () => raids(mission, enemies[0], enemySide, enemyCountry, home, target, side));
-  await events(session, { targets, lead, side, enemySide, home, target, kind, near, single: options.players <= 1 }, options, notes);
+  if (enemies.length && !helicopter && often(options)) await optional("the surprise", () => raids(mission, enemies[0], enemySide, enemyCountry, home, target, side));
+  await events(session, { targets, lead, side, enemySide, home, target, kind, near, single: options.players <= 1, helicopter, farp, fighter: enemies[0], enemyCountry }, options, notes);
 
   // --- briefing ------------------------------------------------------------------------------------
   const legLines = points().slice(1).map((point, i) => {
     const before = points()[i], from = { x: Number(before.x), y: Number(before.y) }, to = { x: Number(point.x), y: Number(point.y) }, heading = bearing(from, to);
     return `${i + 2}. ${point.type === "Land" ? `Land at ${home.name}` : String(point.name)}: ${String(heading).padStart(3, "0")} degrees, ${nm(gap(from, to))} nm${point.type === "Land" ? "" : `, ${Math.round((Number(point.alt) * 3.28084) / 100) * 100} ft${helicopter ? " above ground" : ""}`}`;
   });
-  const { situation, task } = briefingText({ plan, options, sortie, target, near, area: area?.groups ?? [], flights, objectives, legLines, frequencies, title, windFrom, windSpeed, sky, loadout: made.loadout });
+  const { situation, task } = briefingText({ plan, options, sortie, target, near, area: area?.groups ?? [], flights, objectives, legLines, frequencies, title, windFrom, windSpeed, sky, farp, loadout: made.loadout });
   configureMission(mission, { briefing: situation, coalitionBriefing: { [side]: task } });
   await optional("the briefing picture", () => embedAsset(session, "briefing_image", "briefing-map.png", drawBriefingMap({
-    title, places: [],
+    title, places: farp ? [{ ...farp, label: farp.name }] : [],
     route: [{ x: home.x, y: home.y, label: home.name }, ...legs.map((leg) => ({ x: leg.x, y: leg.y, label: leg.name === "Target" ? undefined : leg.name })), { x: home.x, y: home.y }],
-    areas: [{ ...target, radiusMetres: area?.radiusMetres ?? 15_000, hostile: true, label: kind === "CAP" ? "ENEMY FIGHTERS" : place }],
+    areas: [{ ...target, radiusMetres: areaRadius, hostile: true, label: kind === "CAP" ? "ENEMY FIGHTERS" : place }],
   }), side));
 
   // --- the home airfield, last: the flight has its parking places by now -----------------------------
   await step(5, "Filling the home airfield");
+  // As many objects as real missions have, however large the airfield is.
+  const budget = amounts.statics.typical, fighter = enemies[0]?.type;
+  const theirs = sortie.airfield && fighter && gap(sortie.airfield, target) < 40_000 ? sortie.airfield : undefined, homeShare = theirs ? budget * 0.7 : budget;
+  let objects = missionFeatures(mission).counts.statics;
+  const park = (what: Omit<Parameters<typeof populateAirfield>[1], "count">, slots: number, upTo: number) => {
+    // An aircraft brings about three objects that stand behind it.
+    const count = Math.min(Math.round((upTo - objects) / 4), Math.max(1, Math.round(slots * TYPICAL_OCCUPANCY)));
+    if (count < 1) return;
+    const done = populateAirfield(mission, { ...what, count });
+    objects += done.placed.length + done.support.length;
+  };
   await optional("parked aircraft at home", () => {
     const parked = [plan.type, ...flights.filter((flight) => flight.side === side && !["AWACS", "tanker"].includes(flight.role)).map((flight) => flight.type)];
     // A small home field has no room to spare: then the next ones on our side get some too.
     const ours = theatreAirports(plan.theatre).airports.filter((field) => field.slots.length && gap(field, home) < Math.min(80_000, gap(field, target))).sort((a, b) => gap(a, home) - gap(b, home)).slice(0, 4);
-    let placed = 0;
-    for (const field of ours) {
-      if (placed >= 8) break;
-      placed += populateAirfield(mission, { side, country, airfield: field.id, types: [...new Set(parked)], namePrefix: field.id === home.id ? "Ramp" : `Ramp ${field.name}` }).placed.length;
-    }
+    for (const field of ours) park({ side, country, airfield: field.id, types: [...new Set(parked)], namePrefix: field.id === home.id ? "Ramp" : `Ramp ${field.name}` }, field.slots.length, homeShare);
   });
-  const fighter = enemies[0]?.type;
-  if (sortie.airfield !== undefined && fighter && gap(sortie.airfield, target) < 40_000)
-    await optional(`parked aircraft at ${sortie.airfield.name}`, () => { populateAirfield(mission, { side: enemySide, country: enemyCountry, airfield: sortie.airfield!.id, types: [fighter], namePrefix: "Enemy ramp" }); });
+  if (theirs) await optional(`parked aircraft at ${theirs.name}`, () => park({ side: enemySide, country: enemyCountry, airfield: theirs.id, types: [fighter!], namePrefix: "Enemy ramp" }, theirs.slots.length, budget));
   notes.push(...claimStartAirfields(session));
   session.dirty = true;
   refresh(session);
@@ -209,32 +231,72 @@ async function buildSortie(session: MissionSession, plan: MissionPlan, sortie: S
     notes, objectives, frequencies, player: { group: PLAYER, type: plan.type, ...(made.loadout ? { loadout: made.loadout } : {}), route: legLines } };
 }
 
-/** The player's own targets: what stands nearest the middle, never something that may not be there. */
-function primaryTargets(kind: MissionKind, groups: PlacedGroup[], centre: XY): string[] {
-  const near = (list: PlacedGroup[]) => [...list].sort((a, b) => gap(a, centre) - gap(b, centre)).map(({ name }) => name);
-  const there = groups.filter(({ state, role }) => !role.startsWith("Friendly") && !/^(appears|present only)/.test(state));
-  if (kind === "SEAD") {
-    const sams = there.filter(({ role }) => role.startsWith("SAM"));
-    return [...near(sams.filter(({ state }) => state === "active")), ...near(sams.filter(({ state }) => state !== "active"))].slice(0, 2);
-  }
-  const forces = there.filter(({ role }) => ["Armour", "Mechanised", "Artillery", "Supply"].includes(role));
-  return near(forces.length ? forces : there.filter(({ role }) => role === "Infantry")).slice(0, 2);
+/**
+ * What a fighter patrol flies towards: the enemy's front and its air defence, well behind the station, so that the patrol
+ * itself is not in reach of the usual SAMs. Undefined where no known ground lies there.
+ */
+function enemyRear(mission: LuaTable, args: Omit<Parameters<typeof buildAreaWhereItFits>[1], "x" | "y">, amounts: Parameters<typeof buildAreaWhereItFits>[2], plan: MissionPlan, { home, target }: Sortie) {
+  if (!plan.ground) return undefined;
+  const reach = gap(home, target), further = (reach + 30_000) / reach, copy = structuredClone(mission);
+  try {
+    const area = buildAreaWhereItFits(copy, { ...args, x: Math.round(home.x + (target.x - home.x) * further), y: Math.round(home.y + (target.y - home.y) * further) }, amounts, plan.ground, 60_000);
+    if (gap(area.centre, home) < reach + 10_000) return undefined;
+    Object.assign(mission, copy);
+    return area;
+  } catch { return undefined; }
 }
 
-function route(kind: MissionKind, helicopter: boolean, slow: boolean, home: XY, target: XY, first?: XY): WaypointArgs[] {
+interface Farp extends XY { name: string }
+/** A place to refuel and rearm on our side of the front: known ground for every vehicle, clear of airfields and of other groups. */
+function forwardBase(mission: LuaTable, plan: MissionPlan, home: XY, target: XY, radius: number): Farp | undefined {
+  const reach = gap(home, target), part = Math.max(0.3, (reach - radius - 5_000) / reach), ground = plan.ground!;
+  const from = { x: home.x + (target.x - home.x) * part, y: home.y + (target.y - home.y) * part };
+  const airports = theatreAirports(plan.theatre).airports, units = [...allGroups(mission)].map(({ group }) => ({ x: Number(group.x), y: Number(group.y) }));
+  // AI aircraft going home hovered near an airfield that had a FARP 3 km away.
+  const clear = (at: XY) => gap(at, target) > radius + 2_000 && airports.every((field) => gap(field, at) > 8_000) && units.every((unit) => gap(unit, at) > 500);
+  for (const spot of ground.find({ ...from, radiusMetres: 20_000, kind: "any", minUnits: 1, limit: 400, apartMetres: 200 }).filter(clear))
+    for (let heading = 0; heading < 360; heading += 30) {
+      const h = (heading * Math.PI) / 180, at = (forward: number) => [spot.x + forward * Math.cos(h), spot.y + forward * Math.sin(h)] as const;
+      if (![0, -60, -90, -130].every((forward) => ground.known(...at(forward)))) continue;
+      const name = `FARP ${["London", "Dallas", "Paris", "Moscow", "Berlin"][Math.abs(Math.round(spot.x + spot.y)) % 5]}`;
+      addFarp(mission, { side: plan.side, country: plan.country, name, x: spot.x, y: spot.y, heading, kind: "FARP", support: true });
+      return { name, x: spot.x, y: spot.y };
+    }
+  return undefined;
+}
+
+/** The player's own targets: what stands nearest the middle, never something that may not be there. */
+function primaryTargets(kind: MissionKind, groups: PlacedGroup[], centre: XY, wanted: number): string[] {
+  const near = (list: PlacedGroup[]) => [...list].sort((a, b) => gap(a, centre) - gap(b, centre)).map(({ name }) => name);
+  const there = groups.filter(({ state, role }) => !role.startsWith("Friendly") && !/^(appears|present only|drives)/.test(state));
+  if (kind === "SEAD") {
+    const sams = there.filter(({ role }) => role.startsWith("SAM"));
+    return [...near(sams.filter(({ state }) => state === "active")), ...near(sams.filter(({ state }) => state !== "active"))].slice(0, wanted);
+  }
+  const forces = there.filter(({ role }) => ["Armour", "Mechanised", "Artillery", "Supply"].includes(role));
+  return near(forces.length ? forces : there.filter(({ role }) => role === "Infantry")).slice(0, wanted);
+}
+
+function route(kind: MissionKind, helicopter: boolean, slow: boolean, home: XY, target: XY, first: XY | undefined, options: BuildOptions): WaypointArgs[] {
   const reach = gap(home, target), ahead = { x: (target.x - home.x) / reach, y: (target.y - home.y) / reach };
   /** Metres along the line from home to the target, and metres to the right of it. */
   const at = (along: number, right = 0) => ({ x: Math.round(home.x + ahead.x * along - ahead.y * right), y: Math.round(home.y + ahead.y * along + ahead.x * right) });
-  const low = helicopter, speedMps = low ? 55 : slow ? 130 : 220, cruise = low ? 100 : slow ? 4_500 : 6_100;
+  // In from the left or the right, by a wider or a tighter way.
+  const bend = (options.pick(2) ? -1 : 1) * (0.8 + options.pick(6) / 10);
+  const low = helicopter, speedMps = low ? 45 : slow ? 130 : 220, cruise = low ? 100 : slow ? 4_500 : 6_100;
   const point = (name: string, where: XY, altitudeMetres = cruise): WaypointArgs => ({ name, ...where, altitudeMetres, speedMps });
-  if (kind === "CAP") return [
-    point("Departure", at(Math.min(18_000, reach * 0.3)), 4_500), point("Station west", at(reach - 18_000, -14_000), 7_000), point("Station east", at(reach - 18_000, 14_000), 7_000), point("Station west again", at(reach - 18_000, -14_000), 7_000),
-    point("Return", at(Math.min(15_000, reach * 0.25), 6_000), 2_500),
-  ].map((leg) => ({ ...leg, name: stationName(leg, home, target) }));
+  if (kind === "CAP") {
+    const height = 6_000 + options.pick(5) * 500, half = 15_000 + options.pick(4) * 5_000, ahead = reach - 10_000 - options.pick(4) * 2_000;
+    const ends = ["Station west", "Station east", "Station west again", "Station east again"].slice(0, 2 + options.pick(3));
+    return [
+      point("Departure", at(Math.min(18_000, reach * 0.3)), 4_500), ...ends.map((end) => point(end, at(ahead, end.includes("east") ? half : -half), height)),
+      point("Return", at(Math.min(15_000, reach * 0.25), 6_000 * bend), 2_500),
+    ].map((leg) => ({ ...leg, name: stationName(leg, home, target) }));
+  }
   const goal = first ?? target;
   return [
-    point("Departure", at(Math.min(15_000, reach * 0.2)), low ? 100 : 3_000), point("Ingress", at(reach * 0.5, reach * 0.12)), point("Initial point", at(reach - Math.min(low ? 7_000 : 20_000, reach * 0.35), reach * 0.05)),
-    point("Target", { x: Math.round(goal.x), y: Math.round(goal.y) }), point("Egress", at(reach - Math.min(low ? 8_000 : 18_000, reach * 0.35), -reach * 0.2)), point("Return", at(Math.min(15_000, reach * 0.25), -4_000), low ? 100 : 2_500),
+    point("Departure", at(Math.min(15_000, reach * 0.2)), low ? 100 : 3_000), point("Ingress", at(reach * 0.5, reach * 0.12 * bend)), point("Initial point", at(reach - Math.min(low ? 7_000 : 20_000, reach * 0.35), reach * 0.05 * bend)),
+    point("Target", { x: Math.round(goal.x), y: Math.round(goal.y) }), point("Egress", at(reach - Math.min(low ? 8_000 : 18_000, reach * 0.35), -reach * 0.2 * bend)), point("Return", at(Math.min(15_000, reach * 0.25), -4_000 * bend), low ? 100 : 2_500),
   ];
 }
 /** The two ends of the patrol, called by where they really lie. */
@@ -283,12 +345,12 @@ function raids(mission: LuaTable, like: PlacedFlight, enemySide: Side, country: 
   Object.assign(mission, copy);
 }
 
-interface Story { targets: string[]; lead: string; side: "blue" | "red"; enemySide: Side; home: XY & { name: string }; target: XY; kind: MissionKind; near: string; single: boolean }
+interface Story { targets: string[]; lead: string; side: "blue" | "red"; enemySide: Side; home: XY & { name: string }; target: XY; kind: MissionKind; near: string; single: boolean; helicopter: boolean; farp?: Farp; fighter?: PlacedFlight; enemyCountry: string }
 async function events(session: MissionSession, story: Story, options: BuildOptions, notes: string[]): Promise<void> {
-  const { mission } = session, { targets, side, enemySide, home, kind } = story, air = kind === "CAP";
+  const { mission } = session, { targets, side, enemySide, home, kind, helicopter } = story, air = kind === "CAP";
   const [done, landed] = allocateFlags(mission, 2);
-  addTriggerZone(mission, { name: "Home", x: home.x, y: home.y, radius: 5_000 });
-  addTriggerZone(mission, { name: "Target area", ...story.target, radius: Math.min(25_000, Math.round(gap(home, story.target) * 0.6)) });
+  addTriggerZone(mission, { name: "Home", x: home.x, y: home.y, radius: helicopter ? 2_500 : 5_000 });
+  addTriggerZone(mission, { name: "Target area", ...story.target, radius: Math.min(helicopter ? 10_000 : 25_000, Math.round(gap(home, story.target) * 0.6)) });
   let speak = options.speak;
   const say = async (id: string, text: string): Promise<ActionSpec[]> => {
     const lines: ActionSpec[] = [{ kind: "message_to_coalition", coalition: side, text, seconds: 20 }];
@@ -304,10 +366,12 @@ async function events(session: MissionSession, story: Story, options: BuildOptio
   const goal = air ? "patrol the station and destroy the enemy fighters" : kind === "SEAD" ? "destroy the marked air defence" : "destroy the marked targets";
   on("Opening message", [{ kind: "time_after", seconds: 10 }], await say("opening", `Good day. Your task: ${goal} ${story.near}, then come home to ${home.name}. Good luck.`));
   on("Player reaches the target area", [{ kind: "part_of_group_in_zone", group: PLAYER, zone: "Target area" }], await say("area", air ? "You are close to the enemy patrols. Keep your eyes open." : "You are entering the target area. Expect air defence."));
-  if (!air) for (const [i, name] of targets.entries()) {
+  // A helicopter sees a target from about 2 km, a jet from much further.
+  const close = helicopter ? 2_500 : 7_000;
+  if (!air && options.pick(3) < 2) for (const [i, name] of targets.entries()) {
     const { group } = findGroup(mission, name)!, zone = `Target ${i + 1}`, types = [...new Set(luaArray(group.units).map((unit) => String(unit.type)))].slice(0, 2).join(" and ");
-    addTriggerZone(mission, { name: zone, x: Number(group.x), y: Number(group.y), radius: 7_000 });
-    on(`Close to target ${i + 1}`, [{ kind: "part_of_group_in_zone", group: PLAYER, zone }, { kind: "group_alive", group: name }], await say(`near-${i + 1}`, `Target ${i + 1} is within 4 miles. Look for ${types}.`));
+    addTriggerZone(mission, { name: zone, x: Number(group.x), y: Number(group.y), radius: close });
+    on(`Close to target ${i + 1}`, [{ kind: "part_of_group_in_zone", group: PLAYER, zone }, { kind: "group_alive", group: name }], await say(`near-${i + 1}`, `Target ${i + 1} is within ${nm(close) || 1} miles. Look for ${types}.`));
   }
   if (targets.length > 1) for (const [i, group] of targets.entries())
     on(`${group} destroyed`, [{ kind: "group_dead", group }, { kind: "flag_is_false", flag: done }], await say(`target-${i + 1}`, `${air ? "Enemy flight" : "Target"} ${i + 1} destroyed.`));
@@ -317,17 +381,61 @@ async function events(session: MissionSession, story: Story, options: BuildOptio
     [{ kind: "set_flag", flag: landed }, ...(await say("home", "Welcome back. Mission complete."))]);
   const lost: ConditionSpec = story.single ? { kind: "unit_dead", unit: story.lead } : { kind: "group_dead", group: PLAYER };
   on("Player lost", [lost, { kind: "flag_is_false", flag: landed }], await say("lost", "We lost you. Mission failed."));
+  await extras(session, story, options, { done, say, on });
   // Over 50 points is a win in DCS: the targets alone are enough, coming home makes it complete.
   addGoal(mission, { side, comment: "Targets destroyed", score: 70, conditions: dead as never });
   addGoal(mission, { side, comment: "Back home", score: 30, conditions: [{ kind: "flag_is_true", flag: landed }] });
   addGoal(mission, { side: enemySide as "red" | "blue", comment: "Player lost", score: 100, conditions: [lost] as never });
 }
 
+interface Telling { done: number; say(id: string, text: string): Promise<ActionSpec[]>; on(comment: string, conditions: ConditionSpec[], actions: ActionSpec[]): number }
+/** Things a mission may have besides its task: a few of them each time, never the same set by default. */
+async function extras(session: MissionSession, story: Story, options: BuildOptions, { done, say, on }: Telling): Promise<void> {
+  const { mission } = session, { side, home, target, targets, kind, helicopter, farp, fighter, single } = story, reach = gap(home, target);
+  const busy: ConditionSpec = { kind: "flag_is_false", flag: done };
+  const minutes = 20 + options.pick(4) * 5, from = `${String(bearing(home, target)).padStart(3, "0")} degrees, ${nm(reach)} miles from ${home.name}`;
+  const pool: (() => Promise<void>)[] = [
+    async () => {
+      const [ask] = allocateFlags(mission, 1), text = "Request target position";
+      on("Radio menu", [{ kind: "time_after", seconds: 5 }], [{ kind: "add_radio_item_for_coalition", coalition: side, text, flag: ask, value: 1 }]);
+      on("Target position asked", [{ kind: "flag_is_true", flag: ask }], await say("position", `${kind === "CAP" ? "Your station" : "The target area"} is at ${from}.`));
+    },
+    async () => { on("Fuel reminder", [{ kind: "time_after", seconds: minutes * 60 }, busy], await say("fuel", `${minutes} minutes since the start. Check your fuel.`)); },
+    async () => {
+      const at = { x: Math.round((home.x + target.x) / 2), y: Math.round((home.y + target.y) / 2) };
+      addTriggerZone(mission, { name: "Halfway", ...at, radius: helicopter ? 3_000 : Math.round(reach * 0.2) });
+      on("Halfway", [{ kind: "part_of_group_in_zone", group: PLAYER, zone: "Halfway" }, busy], await say("halfway", "You are halfway. Weapons and lights as briefed."));
+    },
+  ];
+  if (kind === "CAS") pool.push(async () => {
+    const { group } = findGroup(mission, targets[0])!;
+    addTriggerZone(mission, { name: "Smoke", x: Number(group.x), y: Number(group.y), radius: helicopter ? 4_000 : 12_000 });
+    on("Smoke on target 1", [{ kind: "part_of_group_in_zone", group: PLAYER, zone: "Smoke" }, { kind: "group_alive", group: targets[0] }], [{ kind: "smoke_marker", zone: "Smoke", color: 1 }, ...(await say("smoke", "Red smoke is on target 1."))]);
+  });
+  if (helicopter && single) pool.push(async () => {
+    on("Too high", [{ kind: "part_of_group_in_zone", group: PLAYER, zone: "Target area" }, { kind: "unit_altitude_higher_agl", unit: story.lead, altitudeMetres: 300 }], await say("high", "You are high and easy to see. Get down."));
+  });
+  if (farp) pool.push(async () => {
+    addTriggerZone(mission, { name: farp.name, x: farp.x, y: farp.y, radius: 500 });
+    on(`At ${farp.name}`, [{ kind: "part_of_group_in_zone", group: PLAYER, zone: farp.name }], await say("farp", `Welcome to ${farp.name}. Fuel and weapons are ready.`));
+  });
+  if (fighter && !helicopter) pool.push(async () => {
+    // Behind the target, coming the player's way when the job is done.
+    const further = (reach + 70_000) / reach, start = { x: Math.round(home.x + (target.x - home.x) * further), y: Math.round(home.y + (target.y - home.y) * further) }, name = "Pursuit";
+    createFlight(mission, { side: story.enemySide, country: story.enemyCountry, name, type: fighter.type, category: "plane", role: "CAP", count: 2, skill: "Good", ...start, heading: bearing(start, target), altitudeMetres: 6_000, loadout: fighter.loadout,
+      orbit: { pattern: "Race-Track", point: target, point2: { x: Math.round((home.x + target.x) / 2), y: Math.round((home.y + target.y) / 2) }, altitudeMetres: 6_000, speedMps: 220 } });
+    Object.assign(findGroup(mission, name)!.group, { lateActivation: true, hidden: true });
+    addReactiveSpawn(mission, { label: "Pursuit", trigger: { on: "flag", flag: done }, activate: [name], delaySeconds: 30 });
+    on("Pursuit warning", [{ kind: "time_since_flag", flag: done, seconds: 45 }], await say("pursuit", "Enemy fighters are coming after you. Do not wait around."));
+  });
+  for (let n = 1 + options.pick(pool.length); n > 0; n--) await pool.splice(options.pick(pool.length), 1)[0]();
+}
+
 const objectiveLines = (kind: MissionKind, targets: string[], home: string) => [
   ...targets.map((name) => `${kind === "CAP" ? "Shoot down" : "Destroy"} ${name}`), `Return and land at ${home}`,
 ];
 
-interface BriefingFacts { plan: MissionPlan; options: BuildOptions; sortie: Sortie; target: XY; near: string; area: PlacedGroup[]; flights: PlacedFlight[]; objectives: string[]; legLines: string[]; frequencies: string[]; title: string; windFrom: number; windSpeed: number; sky: WeatherKind; loadout?: string }
+interface BriefingFacts { plan: MissionPlan; options: BuildOptions; sortie: Sortie; target: XY; near: string; area: PlacedGroup[]; flights: PlacedFlight[]; objectives: string[]; legLines: string[]; frequencies: string[]; title: string; windFrom: number; windSpeed: number; sky: WeatherKind; farp?: Farp; loadout?: string }
 /** Only what the mission holds. Forces that wake up, may be missing or come later are not given away. */
 function briefingText(f: BriefingFacts): { situation: string; task: string } {
   const { plan, sortie, options } = f, seen = f.area.filter(({ role, state }) => state === "active" && !role.startsWith("Friendly"));
@@ -339,6 +447,7 @@ function briefingText(f: BriefingFacts): { situation: string; task: string } {
   const situation = [
     plan.kind === "CAP" ? `${plan.enemyCountry} fighters are active ${where}.` : `${plan.enemyCountry} forces hold the area ${f.near}, ${where}.`,
     ...(front ? ["Friendly ground forces stand on our side of that area: identify before you shoot."] : []),
+    ...(f.farp ? [`${f.farp.name}, ${nm(gap(sortie.home, f.farp))} nm ${towards(bearing(sortie.home, f.farp))} of ${sortie.home.name}, has fuel and weapons.`] : []),
     `Known air defence: ${[...sams, ...(guns ? ["guns and short-range missiles"] : [])].join(", ") || "none reported"}. Not everything has been found.`,
     `Enemy aircraft: ${enemyAir.length ? enemyAir.map((flight) => `${flight.count} ${flight.type}`).join(", ") + " on patrol; more may come" : "none reported"}.`,
     ...(friends.length ? [`Also flying: ${friends.map((flight) => `${flight.count} ${flight.type} (${flight.role})`).join(", ")}.`] : []),

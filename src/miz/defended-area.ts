@@ -35,6 +35,12 @@ export interface DefendedAreaArgs {
   sites?: string[];
   /** Late-appearing forces, chance and a SAM that stays dark. */
   events: boolean;
+  /** Target groups that drive along a road; the ones placed last, never the first three. Default none. */
+  moving?: number;
+  /** Late-appearing groups, when `events` is on. Default: 1 to 3 by size. */
+  reserves?: number;
+  /** Radius of the zone that wakes the dark SAM. Default: 7 km more than the area. */
+  approachMetres?: number;
 }
 export interface Ground {
   find(query: GroundQuery): FoundSpot[];
@@ -162,11 +168,27 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
   // --- targets -------------------------------------------------------------------------------------
   const enemyMixes = mixes(args.country), here = { country: args.country, side: args.side as Side };
   if (!enemyMixes.length) throw new Error(`${args.country} is offered none of the usual ground vehicles in the bundled catalogue. Use another country (dcs_list_countries), or place groups with dcs_miz_add_ground_group.`);
-  const reserveCount = args.events ? RESERVES[args.size] : 0, targetCount = Math.max(1, amounts.enemyGround[level] - reserveCount);
+  const reserveCount = args.events ? args.reserves ?? RESERVES[args.size] : 0, targetCount = Math.max(1, amounts.enemyGround[level] - reserveCount);
   const area = search("any", centre, radius);
   const targets: PlacedGroup[] = [];
+  // Traffic: columns that start on a known road point and drive to another one a few kilometres on.
+  const roadPoints = args.moving ? search("road", centre, radius + 5_000, 1_000) : [], columns = enemyMixes.filter(({ role }) => role !== "Infantry");
+  const further = (from: XY) => roadPoints.filter((spot) => distance(spot, from) > 2_000 && distance(spot, from) < 15_000).at(-1);
+  const starts = roadPoints.filter(further);
   for (let n = 0; n < targetCount; n++) {
     const { role, make } = enemyMixes[n % enemyMixes.length];
+    if (n >= Math.max(3, targetCount - (args.moving ?? 0)) && starts.length && columns.length) {
+      const column = columns[n % columns.length], done = place({ ...here, role: column.role, composition: column.make(n) }, starts, 400, "active");
+      const goal = done && further(done);
+      if (goal) {
+        asTable(asTable(asTable(findGroup(mission, done.name)!.group.route)?.points)![1])!.action = "On Road";
+        addWaypoint(mission, done.name, { x: goal.x, y: goal.y, speedMps: 8, action: "On Road" });
+        done.state = "drives along a road";
+        targets.push(done);
+        continue;
+      }
+      if (done) { targets.push(done); continue; }
+    }
     const group = place({ ...here, role, composition: make(Math.floor(n / enemyMixes.length)) }, area, 800) ?? place({ ...here, role, composition: make(0) }, area, 400);
     if (!group) break;
     targets.push(group);
@@ -219,7 +241,7 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
     const dark = sams.at(-1);
     if (dark) {
       zone = `${args.name} approach`;
-      addTriggerZone(mission, { name: zone, x: args.x, y: args.y, radius: radius + 7_000 });
+      addTriggerZone(mission, { name: zone, x: args.x, y: args.y, radius: args.approachMetres ?? radius + 7_000 });
       const flown = [...allGroups(mission)].find(({ group }) => luaArray(group.units).some((unit) => unit.skill === "Player" || unit.skill === "Client"));
       const unitType = flown?.category === "helicopter" ? "HELICOPTER" : "AIRPLANE";
       triggers.push(...setAiBehaviour(mission, { group: dark.name, atStart: { roe: "hold_fire", alarmState: "green" },
@@ -227,7 +249,9 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
       findGroup(mission, dark.name)!.group.hidden = true;
       dark.state = `silent until a ${attackers} ${unitType.toLowerCase()} enters '${zone}'`;
     }
-    const roads = search("road", centre, radius + 10_000).filter((spot) => distance(spot, centre) > 3_000);
+    // Not beside the airfield the attackers start from.
+    const base = [...allGroups(target)].find(({ side, group }) => side === attackers && luaArray(group.units).some((unit) => unit.skill === "Player" || unit.skill === "Client"))?.group;
+    const roads = search("road", centre, radius + 10_000).filter((spot) => distance(spot, centre) > 3_000 && (!base || distance(spot, { x: Number(base.x), y: Number(base.y) }) > 12_000));
     const armour = enemyMixes.find((mix) => mix.role === "Armour") ?? enemyMixes[0];
     for (let n = 0; n < reserveCount; n++) {
       const cause = targets[n % targets.length], reserve = { ...here, role: "Reserve", composition: armour.make(n) };

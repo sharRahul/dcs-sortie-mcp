@@ -95,3 +95,27 @@ test("the briefing picture is a PNG", () => {
   const png = drawBriefingMap({ title: "Zürich ß test", route: [{ x: 0, y: 0, label: "Home" }, { x: 50_000, y: 20_000 }], areas: [{ x: 50_000, y: 20_000, radiusMetres: 9_000, hostile: true, label: "Target" }], places: [] });
   assert.deepEqual([png.subarray(1, 4).toString(), png.readUInt32BE(16), png.readUInt32BE(20)], ["PNG", 1024, 768]);
 });
+
+test("missions differ from each other, stay valid, and hold what real ones do", async () => {
+  let seed = 7;
+  const pick = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const wide = { find: (q: GroundQuery) => [...ground.find(q), ...grid({ x: kutaisi.x + 20_000, y: FRONT.y - 30_000 }, 25).find(q)].slice(0, q.limit), known: ground.known };
+  const shapes = new Set<string>(), seen = { farp: 0, groundInCap: 0, movers: 0 };
+  for (let n = 0; n < 40; n++) {
+    const request = { ...ask, ...(n % 4 ? { kind: MISSION_KINDS[n % 4] } : {}), ...(n % 5 ? {} : { kind: undefined, aircraft: "AH-64D_BLK_II" }) };
+    const plan = planMission(request, world({ pick, ground: () => wide })), { session } = await buildMission(plan, { ...options, pick });
+    const { mission } = session, { counts } = missionFeatures(mission, session.dictionary);
+    assert.deepEqual(validateMission(session.document, mission).errors, [], `build ${n}`);
+    assert.ok(counts.statics <= 130, `build ${n}: ${counts.statics} statics`);
+    assert.deepEqual(unfinished(session, { thin: false, unwanted: ["triggerSounds"] }).filter((line) => !aboutWeapons.test(line)), [], `build ${n}`);
+    shapes.add([counts.triggers, counts.zones, counts.enemyAir, counts.friendlyAir, counts.enemyGround, counts.statics].join());
+    if (plan.category === "helicopter") {
+      seen.farp += counts.farps;
+      for (const zone of luaArray(asTable(mission.triggers)?.zones)) assert.ok(Number(zone.radius) <= 10_000, `${zone.name}: ${zone.radius}`);
+    }
+    if (plan.kind === "CAP") seen.groundInCap += Math.min(1, counts.enemyAirDefence);
+    seen.movers += [...allGroups(mission)].filter(({ category, group }) => category === "vehicle" && group.lateActivation !== true && luaArray(asTable(group.route)?.points).length > 1).length;
+  }
+  assert.ok(shapes.size >= 30, `${shapes.size} different shapes of 40`);
+  assert.ok(seen.farp > 0 && seen.groundInCap > 0 && seen.movers > 0, JSON.stringify(seen));
+});

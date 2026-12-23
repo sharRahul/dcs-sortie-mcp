@@ -1366,3 +1366,8 @@ with tests. The rules they leave behind:
   oracle record, from a real mission.
 - `node scripts/dev/run-evals.mjs --missions` (costs usage) gives a real model the requests in `evals/requests.mjs` and scores the saved file.
 - To verify in DCS: one mission of each kind flown to the end (goals reached, landing noticed, raid drawn), the briefing picture, a parking start in Iraq.
+- `scripts/dev/compare-with-reference.ts --built <folder> <real missions...>` puts built missions beside real ones of the same kind (10-90% ranges). Run it after
+  changing the builder. In range means "as much as real missions have", never "good" or "flown".
+- The builder draws its amounts (`vary`), route shape, number of targets and extra events (`extras`) with `options.pick`, so missions differ. Tests pass a fixed or
+  seeded `pick`. Parked objects are counted against the kind's usual `statics`; a share of a big airfield's slots gave 230.
+- Moving columns start and end on known road points only. Maps with few of those get few or none: do not send them cross-country instead.
