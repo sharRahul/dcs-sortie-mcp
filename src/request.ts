@@ -5,9 +5,11 @@
  * with clients that support neither, both do nothing.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ServerContext } from "@modelcontextprotocol/server";
+import { SdkError, SdkErrorCode, type ServerContext } from "@modelcontextprotocol/server";
 
 const DIALOG_MS = 120_000;
+/** The SDK refuses to send a dialog: the client did not say it has them, or its protocol version cannot carry one. */
+const NO_DIALOGS = new Set<string>([SdkErrorCode.CapabilityNotSupported, SdkErrorCode.MethodNotSupportedByProtocolVersion]);
 const current = new AsyncLocalStorage<ServerContext | undefined>();
 
 export function runInRequest<T>(ctx: unknown, work: () => T): T {
@@ -58,11 +60,11 @@ export async function askChoice(message: string, title: string, options: string[
 
 /**
  * Ask before something that is hard to undo. undefined = go ahead; otherwise the text to answer
- * with. Clients without dialogs have the assistant ask in the chat and call again with confirm=true.
+ * with. Only for a client without dialogs does the assistant ask in the chat and call again with
+ * confirm=true; where the person can be asked directly, a failed or unanswered dialog is a no.
  */
 export async function confirmFirst(question: string, confirmed: boolean): Promise<string | undefined> {
   const request = current.getStore()?.mcpReq;
-  const asked = Date.now();
   if (request) {
     try {
       const answer = await request.elicitInput(
@@ -70,10 +72,10 @@ export async function confirmFirst(question: string, confirmed: boolean): Promis
         { timeout: DIALOG_MS },
       );
       return answer.action === "accept" && answer.content?.confirm === true ? undefined : "The user did not confirm, so nothing was done.";
-    } catch {
+    } catch (error) {
       throwIfCancelled();
-      // Refused at once = the client has no dialogs. Otherwise nobody answered it.
-      if (Date.now() - asked >= DIALOG_MS) return "Nobody answered the confirmation, so nothing was done.";
+      if (!(error instanceof SdkError && NO_DIALOGS.has(error.code)))
+        return "The confirmation was not answered, so nothing was done.";
     }
   }
   return confirmed ? undefined : `Not done yet: the user has to agree first. Ask them: "${question}" If they say yes, call this again with confirm=true.`;

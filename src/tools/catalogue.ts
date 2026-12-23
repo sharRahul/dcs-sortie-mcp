@@ -80,6 +80,8 @@ export interface CatalogueEntry {
   annotations?: Record<string, unknown>;
   /** The registration, which knows whether the client is shown this tool. */
   tool: RegisteredTool;
+  /** Shown to the client from the start, so the person may have allowed or blocked it by name. */
+  listedAtStart: boolean;
   /** The handler as registered: (args, ctx), or (ctx) without an inputSchema. */
   run: (...args: unknown[]) => unknown;
 }
@@ -128,7 +130,7 @@ export function captureCatalogue(server: McpServer, selected?: Set<string>, expa
     );
     const hidden = selected && !selected.has(name) && !(expandable && !sets.has(name));
     if (hidden) tool.disable();
-    if (!hidden || expandable) entries.set(name, { ...config, name, title, annotations, toolset: sets.get(name), tool, run: callback });
+    if (!hidden || expandable) entries.set(name, { ...config, name, title, annotations, toolset: sets.get(name), tool, listedAtStart: !hidden, run: callback });
     return tool;
   }) as unknown as typeof server.registerTool;
   /** A client that already knows a hidden tool may simply call it: turn it on first. */
@@ -236,6 +238,8 @@ export function registerCatalogueTool(server: McpServer, entries: Map<string, Ca
     async ({ name, arguments: args }, ctx) => {
       const entry = entries.get(name);
       if (!entry || name === "dcs_run_tool") throw new Error(`No tool '${name}' to run. Find one with dcs_tool_catalogue query=<words>.`);
+      // Going through here would sidestep the person's choice to allow or block that tool in their app. Covers raw Lua too.
+      if (entry.listedAtStart) throw new Error(`${name} is already in the tool list: call it directly.`);
       if (!entry.inputSchema) return (await entry.run(ctx)) as CallToolResult;
       const parsed = await (entry.inputSchema as z.ZodType).safeParseAsync(args);
       if (!parsed.success) throw new Error(`Invalid arguments for ${name}: ${z.prettifyError(parsed.error)}`);

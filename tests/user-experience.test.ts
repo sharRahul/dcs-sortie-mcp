@@ -10,6 +10,7 @@ import { compareVersions, installedCopies } from "../src/dcs/installed-copies.js
 import { checkCopies } from "../src/dcs/setup-check.js";
 import { learnFromMissions } from "../src/dcs/mission-learned.js";
 import { allOrNothing, newSession } from "../src/miz/sessions.js";
+import { SdkError, SdkErrorCode } from "@modelcontextprotocol/server";
 import { confirmFirst, reportProgress, runInRequest } from "../src/request.js";
 import { launchCommand } from "../src/dcs/launch.js";
 import { claudeDesktopConfigPath } from "../src/dcs/claude-desktop.js";
@@ -110,6 +111,10 @@ test("a hidden tool can be called directly, or through dcs_run_tool with its own
   assert.equal(await listed("dcs_distance_bearing"), true);
   assert.match(text(await run({ name: "dcs_list_radios", arguments: { nonsense: 1 } })), /Invalid arguments for dcs_list_radios[^]*nonsense/);
   for (const name of ["dcs_run_tool", "dcs_execute_lua", "nope"]) assert.match(text(await run({ name })), /No tool '/);
+  // Listed tools are allowed or blocked by name in the app, so they cannot be reached this way.
+  assert.match(text(await run({ name: "dcs_miz_new" })), /call it directly/);
+  const raw = await connect(t, [], { DCS_ALLOW_RAW_LUA: "1" });
+  assert.match(text(await raw.callTool({ name: "dcs_run_tool", arguments: { name: "dcs_execute_lua", arguments: { code: "return 1" } } })), /call it directly/);
 
   const limited = await connect(t, ["--tools", "dcs_run_tool,dcs_miz_new"]);
   assert.match(text(await limited.callTool({ name: "dcs_run_tool", arguments: { name: "dcs_list_radios" } })), /No tool '/);
@@ -127,9 +132,11 @@ test("something hard to undo waits for a yes, in a dialog or in the chat", async
   // The person's own answer wins over the assistant's confirm=true.
   assert.match((await ask(() => ({ action: "accept", content: { confirm: false } }), true))!, /did not confirm/);
   assert.match((await ask(() => ({ action: "decline" }), true))!, /did not confirm/);
-  const unsupported = () => { throw new Error("no dialogs"); };
+  const unsupported = () => { throw new SdkError(SdkErrorCode.CapabilityNotSupported, "no dialogs"); };
   assert.match((await ask(unsupported))!, /Ask them: "Start\?"/);
   assert.equal(await ask(unsupported, true), undefined);
+  // A client with dialogs whose dialog failed: the assistant's word is not enough.
+  assert.match((await ask(() => { throw new Error("closed"); }, true))!, /not answered/);
 });
 
 test("cancelling stops a scan before it writes, and undoes a half-made change", async (t) => {
