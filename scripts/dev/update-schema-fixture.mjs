@@ -18,7 +18,7 @@ function sorted(v) {
 }
 const client = new Client({ name: "schema-fixture", version: "1" });
 await client.connect(new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", "src/index.ts"],
-  env: { ...process.env, DCS_MCP_STATE_DIR: "off" }, stderr: "ignore" }));
+  env: { ...process.env, DCS_MCP_STATE_DIR: "off", DCS_MCP_CORE_TOOLS: "false" }, stderr: "ignore" }));
 try {
   const tools = (await client.listTools()).tools;
   const next = Object.fromEntries(tools.map((t) => [t.name, createHash("sha256")

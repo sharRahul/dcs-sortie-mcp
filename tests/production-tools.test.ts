@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {m
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { Client } from "@modelcontextprotocol/client";
 
-async function connect(outputDir:string){const c=new Client({name:'production-test',version:'1'});await c.connect(new StdioClientTransport({command:process.execPath,args:['--import','tsx','src/index.ts'],env:{...process.env,DCS_MISSION_OUTPUT_DIR:outputDir,DCS_MCP_STATE_DIR:'off'} as Record<string,string>,stderr:'ignore'}));return c;}
+async function connect(outputDir:string){const c=new Client({name:'production-test',version:'1'});await c.connect(new StdioClientTransport({command:process.execPath,args:['--import','tsx','src/index.ts'],env:{...process.env,DCS_MISSION_OUTPUT_DIR:outputDir,DCS_MCP_STATE_DIR: 'off', DCS_MCP_CORE_TOOLS: 'false'} as Record<string,string>,stderr:'ignore'}));return c;}
 async function call(c:Client,name:string,args:Record<string,unknown>){const r=await c.callTool({name,arguments:args});assert.ok(!r.isError,JSON.stringify(r.content));return r.structuredContent as Record<string,any>;}
 test('production tools, bundled skill and prompt support persistent revision work over stdio',{timeout:60000},async()=>{
  const base=await mkdtemp(path.join(tmpdir(),'production-mcp-'));const projectDir=path.join(base,'mission');let c=await connect(base);

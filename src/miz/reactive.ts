@@ -136,7 +136,18 @@ export function addReactiveSpawn(
   }
 
   const conditions: ConditionSpec[] = [conditionFor(spec.trigger)];
-  if (spec.chancePercent !== undefined) conditions.push({ kind: "random_less", percent: spec.chancePercent });
+  const triggers: number[] = [];
+  // A flag this very call names is not in the mission yet, so nextFreeFlag cannot know it is taken.
+  const taken = [spec.setFlag, spec.trigger.on === "flag" ? spec.trigger.flag : undefined];
+  const freeFlag = () => nextFreeFlag(mission, taken);
+  if (spec.chancePercent !== undefined) {
+    // Rolled once, at mission start. Next to the event itself it would be rolled again every second for as long as
+    // the event stays true, and "50%" would come up within moments of entering a zone.
+    const chanceFlag = freeFlag();
+    triggers.push(addTrigger(mission, { type: "start", comment: `${spec.label} (${spec.chancePercent}% chance)`,
+      conditions: [{ kind: "random_less", percent: spec.chancePercent }], actions: [{ kind: "set_flag", flag: chanceFlag }] }, dictionary));
+    conditions.push({ kind: "flag_is_true", flag: chanceFlag });
+  }
 
   const response: ActionSpec[] = [];
   if (spec.message) {
@@ -157,12 +168,11 @@ export function addReactiveSpawn(
   if (spec.setFlag !== undefined) response.push({ kind: "set_flag", flag: spec.setFlag });
 
   const type = spec.repeat ? "continuous" : "once";
-  const triggers: number[] = [];
 
   if (spec.delaySeconds === undefined) {
     triggers.push(addTrigger(mission, { type, comment: spec.label, conditions, actions: response }, dictionary));
   } else {
-    const delayFlag = nextFreeFlag(mission);
+    const delayFlag = freeFlag();
     triggers.push(
       addTrigger(
         mission,
@@ -210,8 +220,7 @@ function baseNotes(spec: z.output<typeof reactiveSpawnSchema>): string[] {
   }
   if (spec.chancePercent !== undefined) {
     notes.push(
-      `c_random_less(${spec.chancePercent}) is evaluated with the condition, so the roll happens when the trigger is ` +
-        `checked, not at mission load.`
+      `The ${spec.chancePercent}% chance is rolled once, at mission start: a start trigger sets a flag the event also needs.`
     );
   }
   return notes;
@@ -244,8 +253,8 @@ function conditionFor(trigger: z.output<typeof reactiveTriggerSchema>): Conditio
 }
 
 /** Lowest flag id no trigger or goal in the mission already refers to. */
-export function nextFreeFlag(mission: LuaTable): number {
-  const used = new Set<number>();
+export function nextFreeFlag(mission: LuaTable, alsoTaken: (number | undefined)[] = []): number {
+  const used = new Set(alsoTaken);
   const collect = (table: LuaTable | undefined) => {
     for (const rule of luaArray(table)) {
       for (const list of ["rules", "actions"] as const) {

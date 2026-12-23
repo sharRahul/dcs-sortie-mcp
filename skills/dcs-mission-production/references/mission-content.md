@@ -9,6 +9,16 @@ client exposure restrictions. Use the actual MCP tool schema for arguments.
 
 ## Agent routing and mission build order
 
+**The loop:** call `dcs_miz_next_steps`, do the step it names, call it again. It reads the mission being built, goes
+through the stages in order, and names what is missing and the tools that add it. Finish when only things the user
+does not want are left. It counts what is there; the table below holds what it cannot judge.
+
+The order was checked against how people build. The Mission Editor numbers texts and groups as they are added, and in
+955 whole missions (DCS's own and community ones) ships and the player's flight come early, then enemy ground forces,
+statics, waypoints and the other flights, with trigger texts and briefing pictures last. Most of those missions also
+have wind and clouds, a route with a landing, statics, trigger zones, a task text for the player's side and a
+briefing picture: these are the parts generated missions most often leave out.
+
 Read this order before editing. Retrieve a toolset through `dcs_tool_catalogue guide=checklist topic="<id>"`
 (for example `topic="terrain-placement"` or `topic="voice-comms"`). For exact tool discovery use
 `dcs_tool_catalogue query="<words>"`, following `nextOffset` until the relevant results are read. Only call
@@ -112,7 +122,9 @@ and role, objective, how victory and failure are decided, and difficulty.
 | Targets | `dcs_miz_add_target_area`, `dcs_list_scene_templates`, `dcs_miz_add_scene`, `dcs_list_terrain_sites` | Give the player something specific to find. |
 | Ships | `dcs_miz_add_naval_group` | Leave about 1 km between ships, or escorts collide at t=0. |
 | Trains | `dcs_terrain_roads` (kind railroads, live) + `dcs_miz_add_train` | A train with no track under it does not exist in the mission. |
-| Ground forces on real terrain | `dcs_check_terrain`, `dcs_terrain_roads`, `dcs_terrain_clear_spot`, `dcs_terrain_visibility` (live); `dcs_terrain_analyze`, `dcs_miz_move_ground_on_terrain` (offline, needs a pack or grid) | Units placed in water are inert with no error. |
+| The whole ground war in one call | `dcs_miz_add_defended_area` | Targets, air defence, reserves and friendly forces on known ground; choose small, medium or large. |
+| All other aircraft in one call | `dcs_miz_add_air_picture` | AWACS, friendly fighters and attack flights, enemy fighters; after the ground forces. |
+| Ground forces on real terrain | `dcs_find_ground_spots` (DCS closed), `dcs_check_terrain`, `dcs_terrain_roads`, `dcs_terrain_clear_spot`, `dcs_terrain_visibility` (live); `dcs_terrain_analyze`, `dcs_miz_move_ground_on_terrain` (offline, needs a pack or grid) | Units placed in water are inert with no error. |
 | Threat rings on the F10 map | `dcs_miz_add_threat_ring`, `dcs_miz_add_drawing`, `dcs_list_map_icons` | |
 
 ## 5. Scenery: make places look lived in
@@ -144,6 +156,7 @@ that spot can be in front of the aircraft and block its taxi (seen live).
 |---|---|---|
 | Triggers | `dcs_miz_add_trigger` (`dcs_miz_trigger_capabilities` lists the supported surface) | Names are resolved to ids; unknown names are refused. |
 | Victory and failure | `dcs_miz_add_goal` and/or trigger `end_mission` | Every mission needs a defined end. |
+| AI behaviour | `dcs_miz_set_ai_behaviour` | Rules of engagement, reaction to threat, radar and alarm state, from the start and after an event. |
 | Dynamic events | `dcs_miz_add_reactive_spawn`, `dcs_miz_add_unit_activation`, `dcs_miz_add_counter`, `dcs_miz_set_dynamic_spawn` | |
 | Directed story (radio scripts, phases) | `dcs_miz_direct_mission` | Built-in dialogue is fictional. |
 | F10 radio menu items | trigger actions `add_radio_item_*` | |
@@ -152,9 +165,10 @@ that spot can be in front of the aircraft and block its taxi (seen live).
 
 | Step | Tool | Notes |
 |---|---|---|
+| Nothing forgotten? | `dcs_miz_next_steps` | Lists what similar real missions have and this one lacks. |
 | Validate | `dcs_miz_validate`, `dcs_miz_mission_report` | ERROR = DCS cannot load the file; fix them all. Read the warnings. |
 | Save | `dcs_miz_save_as` | Always a new file in `DCS_MISSION_OUTPUT_DIR`; use the returned `outPath`. |
-| Load in DCS | `dcs_load_mission` (requests a swap in a running mission only), then `dcs_bridge_status` and `dcs_get_log_errors` | Verify the running mission identity against the saved revision. Acceptance of the request or a running phase does not prove the swap occurred. |
+| Load in DCS | `dcs_load_mission` (swaps the mission in a running session; with DCS closed, `start=true` starts it into the mission after the user agrees), then `dcs_bridge_status` and `dcs_get_log_errors` | Verify the running mission identity against the saved revision. Acceptance of the request or a running phase does not prove the swap occurred. |
 | Flight evidence | `dcs_production_capture`, `dcs_production_status` | Each new revision starts without evidence. |
 
 ## Minimum for "playable"
@@ -181,13 +195,16 @@ unique topic selectors for `dcs_tool_catalogue guide=checklist topic="<id>"`.
 ### discovery toolset
 
 **When / order:** Start here for capabilities, connection and failure diagnosis. Check bridge phase before
-choosing live tools. Logs work even with DCS closed. Install the hook only when live setup is requested.
+choosing live tools. Logs work even with DCS closed. Install the hook only when live setup is requested,
+and update the server only when the user asks. `dcs_run_tool` is for a tool the app does not list.
 
 - `dcs_tool_catalogue`
+- `dcs_run_tool`
 - `dcs_bridge_status`
 - `dcs_status`
 - `dcs_get_log_errors`
 - `dcs_install_hook`
+- `dcs_update_server`
 
 ### production toolset
 
@@ -239,6 +256,7 @@ discarding changes. Production revisions use the production checkpoint path inst
 - `dcs_miz_restore_session`
 - `dcs_miz_get_summary`
 - `dcs_miz_diff`
+- `dcs_miz_next_steps`
 - `dcs_miz_save_as`
 - `dcs_miz_close`
 
@@ -260,11 +278,13 @@ briefings. Do not silently flip an enemy airbase to make a flight spawn.
 
 ### terrain-placement toolset
 
-**When / order:** Convert coordinates and check the theatre, surface, slope and footprint before ground/site
+**When / order:** Start with `dcs_find_ground_spots`: it needs no running DCS and returns ground where missions made
+in the editor have vehicles or road points; use those coordinates instead of guessed ones. Convert coordinates and check the theatre, surface, slope and footprint before ground/site
 placement. Use matching offline packs/grids or live data; sample missing terrain/airbase data only with a
 matching running theatre. Check roads/rail before routes/trains. After moving a formation recheck all units
 and its routes. Visibility checks prove geometry, not radar detection. List packs before removing any.
 
+- `dcs_find_ground_spots`
 - `dcs_geo_convert`
 - `dcs_convert_coords`
 - `dcs_distance_bearing`
@@ -289,6 +309,8 @@ Choose role and check carrier compatibility before creating the flight. Create c
 from site templates, not individual launchers. Create groups before triggers, routes and controller setup
 that reference their names. Clone deliberately: inspect copied positions, tasks and names afterwards.
 
+- `dcs_miz_add_defended_area`
+- `dcs_miz_add_air_picture`
 - `dcs_list_flight_roles`
 - `dcs_carrier_compatibility`
 - `dcs_miz_create_flight`
@@ -406,6 +428,7 @@ IADS or proof of engagement. Director audio placeholders are not playable voices
 - `dcs_miz_add_counter`
 - `dcs_miz_add_unit_activation`
 - `dcs_miz_add_reactive_spawn`
+- `dcs_miz_set_ai_behaviour`
 - `dcs_miz_set_dynamic_spawn`
 - `dcs_miz_direct_mission`
 - `dcs_miz_add_goal`
@@ -483,7 +506,8 @@ Offline success does not prove taxi clearance, framework behaviour, support serv
 
 **When / order:** Only after flight testing/live changes are authorised and the bridge reports a running
 mission. Read identity/state before acting. Load the exact returned saved path, observe the running identity
-and inspect logs; a load request does not prove success and cannot start from the cold main menu. Live
+and inspect logs; a load request does not prove success. It cannot load from
+DCS's main menu: with DCS closed, use start=true instead, which asks the user first. Live
 spawning changes the running simulation, not the offline mission or its saved revision.
 
 - `dcs_load_mission`

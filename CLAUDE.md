@@ -1128,8 +1128,7 @@ with tests. The rules they leave behind:
 - Player/Client flights default to 2 aircraft (`dcs_miz_add_aircraft_group` with no `count`, scenario player
   force with no `count`). With skill `Player`, only unit 1 is `Player`; wingmen become `High` — DCS allows one
   Player unit, so a Player 2-ship used to be refused by configure_flight.
-- **No new tools for features that belong to an existing one.** The user asked for depth in the existing tools,
-  not more of them (~200 already). ATC is the `atc` argument of `dcs_miz_create_flight` / `dcs_miz_configure_flight`;
+- ATC is the `atc` argument of `dcs_miz_create_flight` / `dcs_miz_configure_flight`;
   CoreMods data is part of `dcs_install_report` and `dcs_list_unit_types`.
 - `src/miz/atc.ts` `addFlightAtc`: the WHOLE sortie in place of DCS ATC. A `start` trigger sets
   `a_set_ATC_silent_mode` at every airfield it speaks for (departure = route point 1 `airdromeId`, arrival = last
@@ -1235,7 +1234,7 @@ with tests. The rules they leave behind:
 
 - MCP SDK v2: `@modelcontextprotocol/server` at runtime, `/client` as a dev dependency. A disabled tool is a
   protocol error in v2 (the client call rejects), not an `isError` result.
-- `src/tools/published-schema.ts` decides what clients SEE; the Zod schemas still decide what is ACCEPTED. Six huge
+- `src/tools/published-schema.ts` decides what clients SEE; the Zod schemas still decide what is ACCEPTED. Eight huge
   arguments (`OUTLINED`) are listed as outlines pointing at `dcs_tool_catalogue guide=schema topic=<tool.argument>`.
   Every argument needs a description: `.describe()` or `src/tools/param-docs.ts`. tests/published-schema.test.ts
   enforces that, and a size budget for tools/list (it was 646k characters, now about 355k).
@@ -1265,3 +1264,85 @@ with tests. The rules they leave behind:
   hits: treat all of them as read-only.
 - Walk groups with `allGroups` (`src/miz/lookup.ts`). `assertNamesFree` reads the names in one pass.
 - `tests/session-performance.test.ts` pins behaviour, not timings.
+
+## User experience layer (2026-12-22) — offline only
+
+- `src/request.ts`: `reportProgress` and `askChoice` work anywhere below a handler (AsyncLocalStorage set in
+  `captureCatalogue`). `askChoice` returns undefined when the client has no dialogs, so always have a fallback.
+- `dcs_status setup=true` and `dcs-sortie-mcp doctor` share `src/dcs/setup-check.ts`. `installed-copies.ts` reads other
+  apps' settings: return only names, paths and versions, never `env` (API keys).
+- `src/dcs/update.ts`: at most one GitHub request a day (off: `DCS_MCP_UPDATE_CHECK=false` or state dir `off`), cached for
+  the NEXT start's instructions line. Installing is always the user's request (`dcs_update_server`, CLI
+  `update`), and a download must match GitHub's SHA-256. Never install silently. Release asset names are fixed in
+  `prepare-github-release.mjs`; changing them breaks updating for installed copies.
+- The DEFAULT list is the core toolset (`CORE_TOOLS` in toolsets.ts); `--toolsets all` / `DCS_MCP_CORE_TOOLS=false` lists
+  everything. Hidden tools stay reachable three ways: `dcs_tool_catalogue enable=[...]` (`tools/list_changed`), a direct
+  call (`beforeCall` turns the tool on first, for clients that never list), and `dcs_run_tool` for apps that do not
+  refresh. Checked 2026-12-22: Claude Code picks up enabled tools mid-chat; `codex exec` 0.167.0 does not and
+  used `dcs_run_tool`. Claude Desktop and ChatGPT have not been checked. `--tools` and other toolsets stay a hard limit. Tests and scripts that need the full list pass the env.
+- `confirmFirst` (request.ts) guards updating the server and starting DCS: the client's dialog, else ask in chat and call
+  again with `confirm=true`. `throwIfCancelled` belongs between steps where stopping leaves nothing half-written.
+- Never start a program through a shell: `execFile`/`spawn` with an argument array (npm runs as `node npm-cli.js`).
+- `dcs_load_mission start=true` (`src/dcs/launch.ts`) starts DCS into a mission and refuses while DCS runs. Never make it
+  close DCS. The arguments match the hand-run launch in verification.md, but the tool itself has not started DCS yet.
+- `dcs_miz_save_as` answers with `saveSummary` (`src/miz/save-summary.ts`), read from the mission, never inferred.
+
+## Build flow from real missions (2026-12-22) — offline only
+
+- `dcs_miz_next_steps` (`src/miz/next-steps.ts`) is THE build order in code: `STAGES` lists what each stage adds and with
+  which tools. `dcs_miz_save_as` repeats its must/usual gaps. A new authoring tool that adds a new kind of content needs a
+  step there and a feature in `mission-features.ts`; `tests/next-steps.test.ts` checks every toolset belongs to a stage.
+- `data/mission-patterns.json` holds shares only, from `scripts/dev/sweep-mission-build.ts` (about 10 s for 1000 missions).
+  Never add names or text from those missions. DCS's paid campaigns under `Mods/campaigns` ship with their triggers
+  stripped, so they are excluded: counting them would say "most missions have no logic".
+- `must` = unplayable without it (our judgement); `usual`/`common` = share of missions of the same kind. It says what
+  is present, never that a mission is good, and the user's wishes always win.
+- **Claude Code shows the model only `structuredContent`, never the text beside it** (seen in stream-json logs,
+  2026-12-22). Advice, warnings and next steps must be in the data (`notes`, `plan`, `unfinished`).
+- In four trial builds the model hardly called `dcs_miz_next_steps` on its own, but always `dcs_miz_new` and
+  `dcs_miz_validate`. So `new` returns the plan and `validate`/`save_as` return what is unfinished.
+
+## Known ground, amounts and placement (2026-12-22) — offline only
+
+- `src/dcs/known-ground.ts` + `dcs_find_ground_spots`: positions of vehicles (and "On Road" route points) in missions on
+  THIS PC, read once and kept in the user's data folder (`DCS_MCP_GROUND_DIR`). Positions and counts only; never ship or commit
+  such a file, the missions belong to other people. A spot means "the editor accepted a vehicle here", never "flat" or "clear".
+- Missions this server wrote are skipped: `options` is empty until the editor saves the file (115 of 121 of ours, 0 of 1380
+  others), or they embed our telemetry/report. Without this our own guesses would come back as evidence.
+- Reading stops after 40 s and carries on in the next call (`filesLeft`), because clients give up on slow tools.
+- `dcs_miz_add_ground_group` and `dcs_miz_create_ground_plan` answer with a note on their position, and
+  `validate`/`save_as` list unconfirmed groups. "Unconfirmed" is not "wrong": keep the wording honest.
+- Amounts in `next-steps.ts` are the middle half (25-75%) of similar missions; `few` = below that. `placement` in
+  `data/mission-patterns.json` takes one number per mission, so a mission with 200 groups does not outvote the rest.
+
+## AI behaviour and defended areas (2026-12-22) — offline only
+
+- Option values and per-task presets come from ED's own `MissionEditor/modules/me_action_db.lua` (`optionValues`,
+  `autoActions`), checked against ~1500 editor-saved missions with `scripts/dev/sweep-ai-behaviour.ts`. Vehicles and ships:
+  weapons free = 0. Hoggit's OPEN_FIRE (2) is the scripting API and appears in none of those missions.
+- `createFlight` always applies `applyEditorPreset`. DCS's default reaction to threat is "allow abort mission", so a
+  strike flight without it may turn back. `loadout` and `landAt` act only when passed; the MCP tool passes `auto`.
+- `a_ai_task` pushes a task from `group.tasks` (`storeTask`). `addTrigger` refuses a number that is not stored: all 3165
+  pushes in real missions point at a stored task, and before this nothing here could store one.
+- Placing an early-warning radar adds the EWR task, as the editor does (482 of 590 have it).
+- `buildDefendedArea` takes amounts from `mission-patterns.json` and accepts a spot only when EVERY unit stands on known
+  ground (it tries 12 headings). Too little ground = fewer groups and a note, never a guess. Rings, the dark SAM and the
+  reserves' trigger are our conventions; the 50% launchers copy the commonest activation in real missions.
+- `aiProblems` feeds `unfinished`: late activation nothing triggers (skipped when the mission runs scripts), unarmed combat
+  flights, flights with no route and no task.
+- To verify in DCS: a dark SAM waking up, a pushed ROE change, reserves driving, a preset flight pressing its attack.
+
+## The other aircraft (2026-12-22) — offline only
+
+- `buildAirPicture` (`dcs_miz_add_air_picture`) fills friendly and enemy flights up to the usual number for the player's kind of
+  mission. Heights, speeds, track lengths: medians from `scripts/dev/sweep-air-picture.ts` (~2,700 missions). Station geometry and
+  the intercept zone are our conventions.
+- `typesFor`: being offered a type proves nothing when every country is offered it (all playable modules are). Order: really
+  operated (Wikipedia list), then offered to some countries only. None left = no flight and a note, never a stand-in.
+- `c_random_less` on a `once` trigger is rolled again every second while the other conditions hold, so "50%" always comes up.
+  `addReactiveSpawn` rolls it in a start trigger that sets a flag. Do the same for any new chance.
+- `parser.ts` reference lists decide what removal refuses and what the validator checks. A new trigger predicate with a group,
+  unit, zone or flag goes in them; `tests/trig.test.ts` compares them with the oracle. An AI task names its group in
+  `ai_task[1]` / `set_ai_task[1]`, never in `group`.
+- `sweep-validator.ts` takes about 10 s now (one process per core). 2,788 missions, zero ERRORs on 2026-12-22.
+- To verify in DCS: patrols holding their track, late fighters coming up, attack flights going home.

@@ -24,6 +24,7 @@
  *   - lat/lon is per sampled airbase only. A pack does NOT give a theatre projection, so
  *     arbitrary lat/lon <-> x/y conversion stays unavailable for an unbundled theatre.
  */
+import { reportProgress } from '../request.js';
 import { jsonFiles } from '../json-files.js';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -148,6 +149,7 @@ export async function buildAirbasePack(a: BuildAirbaseArgs, options: BridgeOptio
       if (!Number.isFinite(ab?.id) || !Number.isFinite(ab?.x) || !Number.isFinite(ab?.y)) continue;
       airbases.push({ ...ab, runways: ab.runways ?? [], parking: ab.parking ?? [] });
     }
+    await reportProgress(airbases.length, total, `Sampled ${airbases.length} of ${total} airfields`);
     if (!data.airbases.length || airbases.length >= total || airbases.length >= limit) break;
   }
   if (!airbases.length) throw new Error('DCS reported no airbases; is a mission running?');

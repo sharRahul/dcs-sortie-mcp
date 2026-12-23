@@ -41,3 +41,14 @@ export function applyLoadout(mission: LuaTable, target: { group?: string; unit?:
   return { loadout: loadoutName, type: types[0], units: units.map(u => String(u.name)), pylons: loadout.pylons.length, tasks: loadout.tasks,
     source: loadout.file, warnings };
 }
+
+/**
+ * A stock loadout for this task: the fullest one that uses only weapons the bundled catalogue knows on each pylon,
+ * so nothing from a mod the user may not have.
+ */
+export function defaultLoadout(type: string, task: string, scan = scanPayloads()): string | undefined {
+  const catalogue = authoringData().aircraft[type]?.pylons ?? {};
+  return loadoutsFor(type, task, scan).loadouts
+    .filter(l => l.pylons.length && l.pylons.every(p => catalogue[String(p.pylon)]?.includes(p.CLSID)))
+    .sort((a, b) => b.pylons.length - a.pylons.length)[0]?.name;
+}

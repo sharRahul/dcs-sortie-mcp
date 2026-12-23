@@ -59,6 +59,18 @@ function newId(): string {
 const missionBytes = (mission: LuaTable) => Buffer.from(serializeLuaAssignment("mission", mission), "utf8");
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
+/** Run a change of several steps; if it fails or is cancelled part-way, the session is as it was. */
+export async function allOrNothing<T>(session: MissionSession, change: () => Promise<T>): Promise<T> {
+  const { mission, dictionary, mapResource, warehouses, files } = session;
+  const before = { ...structuredClone({ mission, dictionary, mapResource, warehouses }), files: new Map(files) };
+  try {
+    return await change();
+  } catch (error) {
+    Object.assign(session, before);
+    throw error;
+  }
+}
+
 /** Recompute the derived document after a mutation, and snapshot the session. */
 export function refresh(session: MissionSession): void {
   const bytes = missionBytes(session.mission);

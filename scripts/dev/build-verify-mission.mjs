@@ -144,13 +144,12 @@ checks.push(`SA-2 from template ${sa2.id} (provenance ${sa2.provenance}): ${sa2.
 // A SAM group with no ROE or alarm-state option left both at the DCS default, and in the
 // flown sortie of 2026-11-17 the site never engaged the player at all — so the HARMs had
 // nothing radiating to home on and the group-dead half of the test could not be reached.
-// Ground ROE has no WEAPON_FREE value (that is air only): the three documented ground
-// values are OPEN_FIRE, RETURN_FIRE and WEAPON_HOLD, so OPEN_FIRE is "weapons free" here.
+// Weapons free for ground units is WEAPON_FREE (0), the value the Mission Editor writes.
 // Alarm state RED is what puts the search and track radars up from t=0.
-for (const [action, value] of [["option:alarmState", "RED"], ["option:roe", "OPEN_FIRE"]]) {
+for (const [action, value] of [["option:alarmState", "RED"], ["option:roe", "WEAPON_FREE"]]) {
   addWaypointAction(s.mission, "SAM-SA2-Verify", 1, { action, value });
 }
-checks.push("SA-2 at alarm state RED, ROE open fire (it has to shoot for the test to work)");
+checks.push("SA-2 at alarm state RED, ROE weapons free (it has to shoot for the test to work)");
 
 addTriggerZone(s.mission, { name: "INGRESS", x: 63000, y: -290000, radius: 12000 });
 addTriggerZone(s.mission, { name: "SA2ZONE", x: 66950, y: -252874, radius: 15000 });

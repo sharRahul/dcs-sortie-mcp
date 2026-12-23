@@ -83,6 +83,7 @@ export const PER_TOOL: Record<string, Record<string, string>> = {
     topic:
       "Part of the guide to return: section words, a toolset id, an example name, or for guide=schema a tool or path such as dcs_scenario_generate.specification.forces",
     query: "Plain words for what you want to do, e.g. 'place a sam site'. Best matches come first",
+    enable: "Toolset ids to turn on, from guide=checklist or a search result, when only the core tools are listed",
     offset: "Entries to skip when searching; characters to skip in a guide. Pass the returned nextOffset",
     limit: "Maximum number of tools to return",
   },

@@ -28,6 +28,7 @@
  * that needs those must treat a learned type as unknown rather than assume a
  * default, and `learnedTypeSource` marks every entry so callers can.
  */
+import { reportProgress, throwIfCancelled } from "../request.js";
 import { jsonFiles } from '../json-files.js';
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, type Dirent } from "node:fs";
@@ -144,7 +145,9 @@ export async function learnFromMissions(args: LearnArgs): Promise<{ pack: Learne
   const sources: { file: string; sha256: string }[] = [];
   const unreadable: string[] = [];
 
-  for (const file of files) {
+  for (const [i, file] of files.entries()) {
+    throwIfCancelled();
+    if (i % 10 === 0) await reportProgress(i, files.length, `Reading mission ${i + 1} of ${files.length}`);
     let mission: LuaTable;
     let digest: string;
     try {

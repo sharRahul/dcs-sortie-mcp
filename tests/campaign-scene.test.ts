@@ -318,15 +318,16 @@ test('a reactive spawn needs a late-activated group and compiles to real trig', 
     },
     {}
   );
-  assert.equal(out.triggers.length, 1);
+  assert.equal(out.triggers.length, 2, 'the chance is rolled once, in a start trigger of its own');
   const { compiled, skipped } = compileTrig(mission);
   assert.deepEqual(skipped, [], 'every predicate a reactive spawn writes has a compiler');
   assert.deepEqual(compiled, out.triggers);
   const trig = asTable(mission['trig'])!;
-  const condition = String(asTable(trig['conditions'])![out.triggers[0]]);
+  assert.match(String(asTable(trig['conditions'])![out.triggers[0]]), /^return\(c_random_less\(70\) \)$/);
+  const condition = String(asTable(trig['conditions'])![out.triggers[1]]);
   assert.match(condition, /c_part_of_coalition_in_zone\("blue", \d+, "AIRPLANE"\)/);
-  assert.match(condition, /c_random_less\(70\)/);
-  const action = String(asTable(trig['actions'])![out.triggers[0]]);
+  assert.match(condition, /c_flag_is_true\(\d+\)/);
+  const action = String(asTable(trig['actions'])![out.triggers[1]]);
   assert.match(action, /a_activate_group\(\d+\)/);
   assert.match(action, /a_set_flag\(12\)/);
   assert.match(action, /mission\.trig\.func\[\d+\]=nil;$/, 'a once trigger disarms itself');

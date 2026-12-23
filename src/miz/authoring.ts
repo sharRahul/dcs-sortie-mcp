@@ -723,6 +723,10 @@ export function addGroundGroup(mission: LuaTable, category: GroundCategory, args
     x: args.x,
     y: args.y,
   };
+  // An early-warning radar reports what it sees only with this task; the editor adds it by itself.
+  if (category === "vehicle" && luaArray(group.units).some((unit) => unit.type === "55G6 EWR" || unit.type === "1L13 EWR")) {
+    luaArray(asTable(group.route)?.points)[0].task = { id: "ComboTask", params: { tasks: { 1: { id: "EWR", enabled: true, auto: true, number: 1, params: {} } } } };
+  }
   groups[nextIndex(groups)] = group;
   return group;
 }

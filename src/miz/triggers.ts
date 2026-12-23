@@ -621,6 +621,9 @@ function actionRule(mission: LuaTable, a: ActionSpec, dictionary?: LuaTable): Lu
     case "resize_zone":
       return { predicate: "a_zone_increment_resize", zone: resolveZoneId(mission, a.zone), meters: a.metres };
     case "ai_task": {
+      // Every AI TASK PUSH in ~1500 editor-saved missions points at a task stored in the group. Without one it does nothing.
+      if (!asTable(asTable(findGroup(mission, a.group)?.group.tasks)?.[a.taskNumber]))
+        throw new Error(`'${a.group}' has no stored task ${a.taskNumber} to push. Store one with dcs_miz_add_waypoint_action triggered=true, or use dcs_miz_set_ai_behaviour.`);
       const task: LuaTable = {};
       task[1] = resolveGroupId(mission, a.group);
       task[2] = a.taskNumber;

@@ -7,6 +7,7 @@
  * coverage. It is bare-earth (DCS's height field, no buildings or trees) and only as
  * fine as its spacing. Nothing is invented: no flat fallback, no data from elsewhere.
  */
+import { reportProgress } from '../request.js';
 import { jsonFiles } from '../json-files.js';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -83,6 +84,7 @@ export async function buildPack(live: TerrainProvider, a: BuildArgs, dir = packD
   for (let r = 0; r < a.rows; r++) for (let c = 0; c < a.columns; c++) points.push({ x: a.origin.x + r * a.spacingMetres, y: a.origin.y + c * a.spacingMetres });
   const heights: (number | null)[] = [], surfaces: (number | null)[] = [];
   for (let i = 0; i < points.length; i += MAX_SAMPLES) {
+    await reportProgress(i, points.length, `Sampled ${i} of ${points.length} terrain points`);
     for (const s of await live.sample(points.slice(i, i + MAX_SAMPLES))) {
       heights.push(s.height === null || !Number.isFinite(s.height) ? null : Math.round(s.height * 100) / 100);
       surfaces.push(s.surface !== undefined && [1, 2, 3, 4, 5].includes(s.surface) ? s.surface : null);

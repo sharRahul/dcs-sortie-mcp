@@ -32,6 +32,9 @@ export const validationReportSchema = z.object({
   warnings: z.array(validationIssueSchema),
 });
 
+/** Things to know or do that the data alone does not say. */
+export const notesField = z.array(z.string()).optional();
+
 export const weatherSchema = z.object({
   temperatureCelsius: z.number().optional(),
   qnhMmHg: z.number().optional(),
@@ -103,7 +106,10 @@ export function fitText(text: string, limit = CHARACTER_LIMIT): string {
   return `${kept}\n\n[Shortened: ${text.length - kept.length} more characters. Filter or page the call to see the rest.]`;
 }
 
-/** Build a tool result: text that fits one response, plus the complete structured data. */
+/**
+ * Build a tool result: text that fits one response, plus the complete structured data. Claude Code gives the
+ * model ONLY the structured data when there is any, so nothing the model needs may be in the text alone.
+ */
 export function buildResult(text: string, structured?: Record<string, unknown>): ToolResult {
   return {
     content: [{ type: "text", text: fitText(text) }],

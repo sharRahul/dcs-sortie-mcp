@@ -366,7 +366,8 @@ export function registerMizExtendedTools(server: McpServer) {
         .object({
           sessionId,
           group: z.string().min(1),
-          waypointIndex: z.number().int().min(1),
+          waypointIndex: z.number().int().min(1).optional().describe("Waypoint that carries the action, from 1; leave out with triggered=true"),
+          triggered: z.boolean().default(false).describe("Store it to be set off by a trigger's ai_task action instead of a waypoint; returns its taskNumber"),
           action: z.string().min(1),
           params: z.record(z.string(), z.unknown()).optional(),
           value: z.unknown().optional(),
@@ -376,7 +377,7 @@ export function registerMizExtendedTools(server: McpServer) {
     },
     async (a) =>
       mutate(a.sessionId, (s) =>
-        addWaypointAction(s.mission, a.group, a.waypointIndex, { action: a.action, params: a.params, value: a.value }),
+        addWaypointAction(s.mission, a.group, a.triggered ? undefined : a.waypointIndex, { action: a.action, params: a.params, value: a.value }, a.triggered),
       ),
   );
   server.registerTool(

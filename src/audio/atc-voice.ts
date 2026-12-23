@@ -14,6 +14,7 @@ import type { z } from 'zod';
 import { addFlightAtc, atcSchema, type AtcAudioStep, type AtcResult } from '../miz/atc.js';
 import { addResource } from '../miz/resources.js';
 import type { LuaTable } from '../miz/lua.js';
+import { reportProgress, throwIfCancelled } from '../request.js';
 import { speechAvailable, synthesizeSpeech } from './speech.js';
 
 interface Store { mission: LuaTable; dictionary: LuaTable; mapResource: LuaTable; files: Map<string, Buffer> }
@@ -52,8 +53,9 @@ export async function writeFlightAtc(s: Store, group: string, input: z.input<typ
   const restore = () => { for (const [key, f, b] of dropped) { s.mapResource[key] = f; if (b) s.files.set(f, b); } };
   let provider = '';
   try {
-    for (const [step, text] of Object.entries(dry.lines) as [AtcAudioStep, string][]) {
-      if (audio[step]) continue;
+    const lines = (Object.entries(dry.lines) as [AtcAudioStep, string][]).filter(([step]) => !audio[step]);
+    for (const [i, [step, text]] of lines.entries()) {
+      await reportProgress(i, lines.length, `Speaking line ${i + 1} of ${lines.length} for ${group}`);
       const r = role(step), file = `atc_${safe}_${step}.ogg`;
       const out = path.join(dir, file);
       const made = await synthesizeSpeech({ text: spoken(step, text), provider: voice.provider, ...(voice[r] ? { voice: voice[r] } : {}) }, out,
@@ -66,6 +68,7 @@ export async function writeFlightAtc(s: Store, group: string, input: z.input<typ
   } catch (e) {
     for (const key of added) { const f = String(s.mapResource[key]); delete s.mapResource[key]; s.files.delete(f); }
     restore();
+    throwIfCancelled();
     return dcsAtc(s, group, spec, `Voice generation failed (${(e as Error).message})`);
   } finally { await rm(dir, { recursive: true, force: true }); }
   const result = addFlightAtc(s.mission, group, { ...spec, audio }, s.dictionary);

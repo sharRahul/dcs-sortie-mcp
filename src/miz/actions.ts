@@ -116,10 +116,16 @@ function resolveIds(mission: LuaTable, params: Record<string, unknown>): Record<
   return out;
 }
 
+/**
+ * The Mission Editor offers vehicles and ships WEAPON FREE (0), RETURN FIRE and WEAPON HOLD, and that is what
+ * editor-saved missions carry. The wiki lists the scripting API's OPEN_FIRE (2) instead, which stays accepted.
+ */
+const SURFACE_ROE: Record<string, number> = { WEAPON_FREE: 0, OPEN_FIRE: 2, RETURN_FIRE: 3, WEAPON_HOLD: 4 };
+
 function optionValue(entry: ActionEntry, key: string, category: Category, value: unknown): LuaValue {
   const domain = DOMAIN[category];
   const spec = entry.values ?? { kind: 'unknown' };
-  const enumValues = entry.valuesByDomain?.[domain] ?? (spec.kind === 'enum' ? spec.values as Record<string, number> : undefined);
+  const enumValues = key === 'option:roe' && domain !== 'Air' ? SURFACE_ROE : entry.valuesByDomain?.[domain] ?? (spec.kind === 'enum' ? spec.values as Record<string, number> : undefined);
   switch (spec.kind) {
     case 'enum': {
       const values = enumValues!;
@@ -170,6 +176,7 @@ export function buildWaypointAction(mission: LuaTable, found: FoundGroup, req: A
     if (id === undefined) throw new Error(`'${req.action}' has no documented option id for ${DOMAIN[category]} groups`);
     const value = optionValue(entry, req.action, category, req.value);
     const params: LuaTable = { name: id, value };
+    if (req.action === 'option:roe' && value === 2 && DOMAIN[category] !== 'Air') warnings.push('OPEN_FIRE (2) is the scripting value; the Mission Editor writes WEAPON_FREE (0) for vehicles and ships. Use WEAPON_FREE.');
     // Same extra fields flight.ts writes for the fixed-wing formation option.
     if (req.action === 'option:formation' && typeof value === 'number') Object.assign(params, { formationIndex: Math.floor(value / 65536), variantIndex: value % 65536 });
     return { task: { id: 'WrappedAction', params: { action: { id: 'Option', params } } } as LuaTable, warnings, page: entry.page };
@@ -217,10 +224,21 @@ export function appendTaskTable(group: LuaTable, index: number, task: LuaTable):
   return next;
 }
 
-export function addWaypointAction(mission: LuaTable, groupName: string, index: number, req: ActionRequest) {
+/** Store a task that does nothing until an AI TASK PUSH trigger action fires it. Returns its number. */
+export function storeTask(group: LuaTable, task: LuaTable): number {
+  const tasks = (group.tasks ??= {}) as LuaTable;
+  const number = Math.max(0, ...Object.keys(tasks).map(Number).filter(Number.isFinite)) + 1;
+  tasks[number] = { ...task, enabled: true, auto: false, number };
+  return number;
+}
+
+export function addWaypointAction(mission: LuaTable, groupName: string, index: number | undefined, req: ActionRequest, triggered = false) {
+  if (!triggered && index === undefined) throw new Error('Give waypointIndex, or triggered=true to store the action for a trigger');
   const found = findGroup(mission, groupName);
   if (!found) throw new Error(`No group named '${groupName}' in this mission`);
   const { task, warnings, page } = buildWaypointAction(mission, found, req);
-  const next = appendTaskTable(found.group, index, task as LuaTable);
+  if (triggered) return { group: groupName, taskNumber: storeTask(found.group, task as LuaTable), action: req.action, source: page,
+    warnings: [...warnings, 'Stored, not active: set it off with a trigger action {kind: "ai_task", group, taskNumber}.'] };
+  const next = appendTaskTable(found.group, index!, task as LuaTable);
   return { group: groupName, waypointIndex: index, taskIndex: next, action: req.action, source: page, warnings };
 }

@@ -19,7 +19,7 @@ test("server exposes tools, resources and prompts, and authors a mission end to 
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ["--import", "tsx", "src/index.ts"],
-    env: { ...process.env, DCS_MISSION_OUTPUT_DIR: outputDir, DCS_MCP_STATE_DIR: "off" } as Record<string, string>,
+    env: { ...process.env, DCS_MISSION_OUTPUT_DIR: outputDir, DCS_MCP_STATE_DIR: "off", DCS_MCP_CORE_TOOLS: "false" } as Record<string, string>,
     stderr: "ignore",
   });
   const client = new Client({ name: "test", version: "0" });

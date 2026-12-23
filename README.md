@@ -89,13 +89,14 @@ The assistant can draw on 14 built-in mission types (deep strike, tank breakthro
 ## Fly the mission
 
 1. Find the `.miz` file at the path your assistant gives you.
-2. Open it from DCS World's Missions screen or Mission Editor.
+2. Open it from DCS World's Missions screen or Mission Editor. With DCS closed, you can also ask your assistant to start DCS in the mission.
 3. Check the briefing, player aircraft and required modules, then fly.
 
 Existing source missions are preserved. Replacing an existing output requires an explicit overwrite. Validation checks the file's structure; test the mission in DCS to confirm its AI, audio and objectives behave as intended.
 
 ## Need help?
 
+- **Not sure what is wrong?** Ask your assistant to "check my DCS setup", or run the [setup check](docs/user/clients.md#check-any-connection).
 - **No DCS tools in your chat?** Follow the setup for your app, restart it and open a new chat.
 - **DCS is not connected?** File creation still works. Live controls need the optional DCS connection script and a running simulator. [Setup](docs/reference/technical-reference.md#live-bridge-setup)
 - **Audio conversion fails?** It needs optional FFmpeg. [Audio setup](docs/user/mission-audio.md)

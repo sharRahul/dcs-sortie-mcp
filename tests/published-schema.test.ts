@@ -13,7 +13,7 @@ type Listed = Awaited<ReturnType<typeof client.listTools>>["tools"];
 let tools: Listed;
 before(async () => {
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", "src/index.ts"],
-    env: { ...process.env, DCS_MCP_STATE_DIR: "off" } as Record<string, string>, stderr: "ignore" }));
+    env: { ...process.env, DCS_MCP_STATE_DIR: "off", DCS_MCP_CORE_TOOLS: "false" } as Record<string, string>, stderr: "ignore" }));
   tools = (await client.listTools()).tools;
 });
 after(() => client.close());

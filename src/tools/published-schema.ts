@@ -21,6 +21,8 @@ const OUTLINED: Record<string, string> = {
   dcs_campaign_generate: "campaign",
   dcs_miz_direct_mission: "director",
   dcs_miz_replace_trigger: "trigger",
+  dcs_miz_add_counter: "conditions",
+  dcs_miz_add_unit_activation: "conditions",
 };
 /** Inside an outline, a part whose schema is longer than this is replaced by a pointer. */
 const OUTLINE_PART = 500;
@@ -49,7 +51,11 @@ function convert(schema: z.ZodType, io: "input" | "output"): JsonSchema {
 /** `schema` with every large part replaced by its type and where to read it. */
 function outline(schema: JsonSchema, topic: string, limit = OUTLINE_PART): JsonSchema {
   const target = schema.items?.properties ? schema.items : schema;
-  if (!target.properties) return schema;
+  // A list whose entries are one of many shapes, such as trigger conditions: the pointer is all that fits.
+  if (!target.properties) {
+    if (size(schema) <= limit) return schema;
+    return { type: schema.type, description: `${schema.description ? `${schema.description}. ` : ""}Same as in dcs_miz_add_trigger. Full schema: guide=schema topic=${topic}` };
+  }
   const properties = Object.fromEntries(
     Object.entries(target.properties).map(([key, part]) => {
       if (size(part) <= limit) return [key, part];

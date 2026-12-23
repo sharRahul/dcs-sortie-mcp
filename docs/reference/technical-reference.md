@@ -21,7 +21,7 @@ Node 20 or newer and Git are needed to build from source. Ready-to-install packa
 
 ```powershell
 git clone https://github.com/sharRahul/dcs-sortie-mcp.git
-cd dcs-mcp
+cd dcs-sortie-mcp
 npm ci
 npm run build
 node dist/index.js --version
@@ -660,7 +660,7 @@ This checkout adds `dcs_runtime_inspect` (bounded groups, unit states, flags and
 telemetry event cursors), `dcs_tool_catalogue` (paginated discovery), and shared
 acceptance tools: `dcs_acceptance_check`, `dcs_acceptance_generate`,
 `dcs_acceptance_job`, `dcs_acceptance_collect`. Generation returns a job id to poll;
-CLI and MCP use the same implementation. The catalogue currently has 198 tools.
+CLI and MCP use the same implementation. The catalogue currently has 205 tools.
 
 Aircraft contact/history queries, option inspection, task lifecycle control and
 support-flight/transport evidence monitoring are described in

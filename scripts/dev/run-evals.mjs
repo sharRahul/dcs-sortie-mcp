@@ -3,7 +3,7 @@
  * Ask a real model the questions in evals/questions.mjs with only this server's tools, and
  * compare its answers. Uses the installed `claude` CLI and its account, so it costs usage;
  * tests/evals.test.ts is the free check that the questions are still answerable.
- *   npm run build && node scripts/dev/run-evals.mjs [--model <name>] [--only <id,id>] [--parallel <n>]
+ *   npm run build && node scripts/dev/run-evals.mjs [--model <name>] [--only <id,id>] [--parallel <n>] [--all-tools]
  */
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { questions } from "../../evals/questions.mjs";
 
-const { values } = parseArgs({ options: { model: { type: "string" }, only: { type: "string" }, parallel: { type: "string", default: "4" } } });
+const { values } = parseArgs({ options: { model: { type: "string" }, only: { type: "string" }, parallel: { type: "string", default: "4" }, "all-tools": { type: "boolean", default: false } } });
 const only = values.only?.split(",");
 const chosen = questions.filter((q) => !only || only.includes(q.id));
 if (!chosen.length) throw new Error(`No such question. Ids: ${questions.map((q) => q.id).join(", ")}`);
@@ -22,7 +22,7 @@ if (!chosen.length) throw new Error(`No such question. Ids: ${questions.map((q) 
 const work = mkdtempSync(path.join(tmpdir(), "dcs-evals-"));
 const config = path.join(work, "mcp.json");
 const entry = fileURLToPath(new URL("../../dist/index.js", import.meta.url));
-writeFileSync(config, JSON.stringify({ mcpServers: { dcs: { command: process.execPath, args: [entry], env: { DCS_MCP_STATE_DIR: "off" } } } }));
+writeFileSync(config, JSON.stringify({ mcpServers: { dcs: { command: process.execPath, args: [entry], env: { DCS_MCP_STATE_DIR: "off", DCS_MCP_CORE_TOOLS: String(!values["all-tools"]) } } } }));
 
 function ask(q) {
   const args = ["-p", "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--mcp-config", config,
