@@ -29,7 +29,7 @@
   "dcs_miz_embed_asset": "2a56c4b813df91560fd268e3a9fb2cd1ed9344251c0cc4bcca6fbb52b76b0d3e",
   "dcs_miz_list_assets": "3a2ee1e12a5e18140028f5b4705d461771034611a60444b8d2e76c6ce8d23799",
   "dcs_miz_remove_asset": "2c2c6f8f884e6743a75a204f4f6fda269b5aeeed254e9d32676f5e843f7814af",
-  "dcs_miz_add_goal": "e6938d0d638936f574c856a4a93e23378caf354bf28966569fbf71035131a152",
+  "dcs_miz_add_goal": "c5110fd0255b54b1424290b44919c3faebdfa52882da722db78939937388b63a",
   "dcs_miz_replace_trigger": "28f92ecd07bb4be3dbb5949a88ed1f03dc1773d8943a9b4de0d94ac932b2158f",
   "dcs_miz_add_counter": "b83fafa8db1f3118dc887029a6dfce2d589bb02fe4787088909095a6f5d2c6e4",
   "dcs_miz_direct_mission": "6e73ffa02bd4e9e6b9d32987e6b40ec466f65d5a832dffcc814f51c6f41c544e",
@@ -134,7 +134,7 @@
   "dcs_miz_modify_unit": "f1fb5c57729508a71dc27883b60ca07afbfb65d5e822cd41009970ee29a9fe5a",
   "dcs_miz_list_goals": "3a2ee1e12a5e18140028f5b4705d461771034611a60444b8d2e76c6ce8d23799",
   "dcs_miz_get_goal": "d9897af456ff9f0d955d4a97e3a8664e430519c3775536dade6d191543e3d70f",
-  "dcs_miz_modify_goal": "6f6d4e18ce644d2aa9de689373ac8e5d64f8bfdb98f46d3a8c4dc0bf6d13a616",
+  "dcs_miz_modify_goal": "3d292ada6e49300493c45b7d983e16e514b3ebf5a2ead187562bde5da4031f3b",
   "dcs_miz_remove_goal": "d9897af456ff9f0d955d4a97e3a8664e430519c3775536dade6d191543e3d70f",
   "dcs_miz_add_quad_zone": "2e3932ade80af35e3207885dccb9454b477bdfbeae4117d619c9f26bbd592a41",
   "dcs_miz_set_airbase_coalition": "584545282384462001e6df7393c153a1221ab664e5d21bfd435a56dc2c8c6c67",
@@ -201,7 +201,9 @@
   "dcs_run_tool": "75bf4147f0767158e23bf01f67bec2042965d8eab1409942c3393b8e96c8ef50",
   "dcs_miz_next_steps": "c038b8a437dbe9277f64fff8340060fbd62d2bfc493526aa9ded8ec0e3aa8df6",
   "dcs_find_ground_spots": "52587f5f10cc5d7fe91b181359ac38be6015cc576d38c246bc7349a084bb294f",
-  "dcs_miz_add_defended_area": "a9933f9f2e8c550ab30ce1ed0207e46079f5546ccd51ac16d3936f10a24dfc92",
+  "dcs_miz_add_defended_area": "34342df9756d20b77c4e160c825bf05c488fbba8eb1a0050cc01e784f0a02c11",
   "dcs_miz_set_ai_behaviour": "89afc74aa386fe58c303ef1a690bd87ac299cd029bc88ada60950765b2628be9",
-  "dcs_miz_add_air_picture": "55b15d38598a5dcdfcea41f77dff6a0edfad027540ec1c81ceb38cf6d3ce8dea"
+  "dcs_miz_add_air_picture": "55b15d38598a5dcdfcea41f77dff6a0edfad027540ec1c81ceb38cf6d3ce8dea",
+  "dcs_miz_build_mission": "df7062f56d9c7cf9d0958d6cf90efc30a33a51610496323f01caca40c0114229",
+  "dcs_miz_add_random_event": "9c8465ce9960f25171ab7dec4a42685ea5d217b17f21cd62ceef17eb17dd6955"
 }

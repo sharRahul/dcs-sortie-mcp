@@ -20,6 +20,8 @@ For mission creators, campaign builders and players who want to spend more time 
 - Check for common mission problems before you fly.
 - Optionally connect to a running DCS session for live controls and diagnostics.
 
+Ask for a mission in a few words, for example "a strike mission in the Hornet on the Persian Gulf map". What you leave out is chosen from what you fly and from the missions on this PC, and the choices are listed so that you can change them.
+
 DCS can stay closed while you build a mission. You need the appropriate DCS maps and aircraft to fly it.
 
 ## Quick start

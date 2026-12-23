@@ -14,7 +14,6 @@ import {
   findCountry,
   findCountryById,
   findUnitType,
-  resolveTheatreName,
   SLOT_AIRPLANES,
   SLOT_HELI,
   type Airport,
@@ -569,14 +568,8 @@ export function addAircraftGroup(mission: LuaTable, category: AirCategory, args:
       extra["linkUnit"] = ship["unitId"];
       extra["helipadId"] = ship["unitId"];
     } else {
-      const theatreName = resolveTheatreName(String(mission["theatre"] ?? ""));
-      if (!theatreName) {
-        throw new Error(
-          `Airfield starts need a known theatre; this mission's is '${String(mission["theatre"])}'.`
-        );
-      }
       const airfieldStart = start as Extract<AircraftStart, { airfield: string | number }>;
-      const airport = findAirport(theatreName, airfieldStart.airfield);
+      const airport = findAirport(String(mission["theatre"] ?? ""), airfieldStart.airfield);
       extra["airdromeId"] = airport.id;
       if (airfieldStart.kind === "runway") {
         for (let i = 0; i < types.length; i++) placements.push({ x: airport.x, y: airport.y });

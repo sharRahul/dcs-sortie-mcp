@@ -1346,3 +1346,23 @@ with tests. The rules they leave behind:
   `ai_task[1]` / `set_ai_task[1]`, never in `group`.
 - `sweep-validator.ts` takes about 10 s now (one process per core). 2,788 missions, zero ERRORs on 2026-12-22.
 - To verify in DCS: patrols holding their track, late fighters coming up, attack flights going home.
+
+## One-call missions and learning from the user (2026-12-23) — offline only
+
+- `dcs_miz_build_mission` = `planMission` (`mission-choices.ts`: what is chosen and why) + `buildMission` (`build-mission.ts`: the steps, in the
+  order of `next-steps.ts`). Every choice goes into `choices` with a reason; the tool never asks. A new must/usual step in `next-steps.ts` needs a step
+  in the builder: `tests/build-mission.test.ts` fails when a build leaves something unfinished.
+- It tries up to 8 places and skips thin ones (`ThinArea`, below 60% of the usual forces), then takes the best of those. A failed try closes its session.
+- It uses Windows voices only. Never make it use a paid voice service unasked.
+- `src/dcs/flown.ts`: who flew what, where and against whom. Recorded flights (`Tracks/*.trk`, which are missions with a track inside) weigh 3, own
+  missions 1, DCS's own 0. `readZipEntry` reads one member, because a track can be over 100 MB.
+- `src/dcs/learned-airfields.ts`: airfields of maps pydcs lacks (Iraq). Only slots seen in use are known. A name needs ED's beacons, and the numbering is
+  trusted only when at least 5 checked airfields all agree. A bundled airfield or an airbase pack always wins.
+- `learnInBackground` starts 15 s after connecting in 3 s slices (off: `DCS_MCP_BACKGROUND_LEARNING=false`; tests set it). A first build without it
+  may take 40 s.
+- Tests that start a server must not read this PC: set `DCS_SAVED_GAMES`, `DCS_INSTALL_DIR` and `DCS_MCP_GROUND_DIR` to an empty folder. That test found
+  that a PC without missions got no CAP mission.
+- `addRandomEvent` draws one number in a start trigger (`a_set_flag_random`) and gives each outcome its own trigger. `c_unit_altitude_lower_AGL` has one
+  oracle record, from a real mission.
+- `node scripts/dev/run-evals.mjs --missions` (costs usage) gives a real model the requests in `evals/requests.mjs` and scores the saved file.
+- To verify in DCS: one mission of each kind flown to the end (goals reached, landing noticed, raid drawn), the briefing picture, a parking start in Iraq.

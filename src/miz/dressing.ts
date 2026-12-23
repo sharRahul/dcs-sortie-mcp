@@ -18,7 +18,6 @@ import {
   findCountry,
   findUnitType,
   realWorldInventory,
-  resolveTheatreName,
   type ParkingSlotTuple,
 } from "../data/reference.js";
 
@@ -302,9 +301,7 @@ function clearSpot(slots: ParkingSlotTuple[], pts: [number, number][], x: number
  * and the statics placed here are skipped in turn by later flights.
  */
 export function populateAirfield(mission: LuaTable, args: PopulateAirfieldArgs): PopulateAirfieldResult {
-  const theatreName = resolveTheatreName(String(mission["theatre"] ?? ""));
-  if (!theatreName) throw new Error(`Unknown theatre '${String(mission["theatre"])}'.`);
-  const airport = findAirport(theatreName, args.airfield);
+  const airport = findAirport(String(mission["theatre"] ?? ""), args.airfield);
   if (!args.types.length) throw new Error("Give at least one type to park.");
   const taken = occupiedParking(mission, airport);
   const pts = objectPoints(mission);

@@ -21,6 +21,7 @@ const OUTLINED: Record<string, string> = {
   dcs_campaign_generate: "campaign",
   dcs_miz_direct_mission: "director",
   dcs_miz_replace_trigger: "trigger",
+  dcs_miz_modify_goal: "change",
   dcs_miz_add_counter: "conditions",
   dcs_miz_add_unit_activation: "conditions",
 };

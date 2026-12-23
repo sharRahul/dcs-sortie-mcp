@@ -332,7 +332,7 @@ export function theatreAirports(theatreName: string): {
     const known = [...new Set([...Object.keys(theatres()), ...extraTheatres])].join(", ");
     throw new Error(
       `Unknown theatre '${theatreName}'. Supported: ${known}.` +
-        (extraTheatres.length ? "" : " A theatre with no bundled data needs an airbase pack sampled from a running mission (dcs_airbase_build_pack).")
+        (extraTheatres.length ? "" : " A map with no bundled data gets its airfields from missions on this PC (dcs_find_ground_spots reads them) or from an airbase pack sampled from a running mission (dcs_airbase_build_pack).")
     );
   }
   const seen = new Set(bundled.map((a) => a.id));

@@ -51,10 +51,12 @@ import { registerDataQualityTools } from "./tools/data-quality.js";
 import { registerCampaignSceneTools } from "./tools/campaign-scene.js";
 import { registerLearnedTypeTools } from "./tools/learned-types.js";
 import { registerKnownGroundTools } from "./tools/known-ground.js";
+import { registerBuildMissionTools } from "./tools/build-mission.js";
 import { registerBattlefieldTools } from "./tools/battlefield.js";
 import { registerDiagnosticTools } from "./tools/diagnostics.js";
 import { registerPrompts, registerResources } from "./tools/resources.js";
 import { enableSessionPersistence } from "./miz/sessions.js";
+import { learnInBackground } from "./dcs/known-ground.js";
 import { enableAirbasePacks } from "./dcs/airbase-packs.js";
 import { enableLearnedTypes } from "./dcs/mission-learned.js";
 import { enableCoreModTypes } from "./dcs/coremods.js";
@@ -93,6 +95,7 @@ function createServer({ names: selected, expandable }: Selection): { server: Mcp
   registerCampaignSceneTools(server);
   registerLearnedTypeTools(server);
   registerKnownGroundTools(server);
+  registerBuildMissionTools(server);
   registerBattlefieldTools(server);
   registerReferenceTools(server);
   registerBridgeTools(server);
@@ -238,6 +241,7 @@ async function main(): Promise<void> {
   transport.beforeMessage = beforeCall;
   await server.connect(transport);
   void refreshKnownUpdate();
+  learnInBackground();
   console.error(
     `dcs-sortie-mcp ${PACKAGE_VERSION} running on stdio` +
       (stateDir ? ` (session snapshots: ${stateDir})` : " (session snapshots disabled)")

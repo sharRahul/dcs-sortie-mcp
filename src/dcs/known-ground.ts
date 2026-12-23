@@ -5,22 +5,28 @@
  *
  * Missions are only read. What is learned stays in this user's data folder and holds positions and
  * counts, no names or text. Missions made by this server are skipped: their positions were never checked.
+ *
+ * The same reading also collects what people fly (flown.ts) and, for maps without bundled airfields, the airfields
+ * and parking slots those missions use (learned-airfields.ts).
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { findUnitType, resolveTheatreName } from "../data/reference.js";
+import { findUnitType, resolveTheatreName, theatres } from "../data/reference.js";
 import { missionOutputDirectory } from "../mission-output.js";
 import { readMizArchive, type MizArchive } from "../miz/archive.js";
 import { allGroups } from "../miz/lookup.js";
 import { asTable, luaArray, parseLuaAssignment, type LuaTable } from "../miz/lua.js";
 import { reportProgress, throwIfCancelled } from "../request.js";
 import { atomicWrite } from "../security/files.js";
+import { flownIn, type Flown } from "./flown.js";
 import { findInstallDirs } from "./install-info.js";
 import { findSavedGamesDirs } from "./install.js";
+import { learnAirfields, type LearnedAirfield } from "./learned-airfields.js";
+import { readZipEntry } from "./zip-entry.js";
 
-const FORMAT = "dcs-mcp-known-ground/1";
+const FORMAT = "dcs-mcp-known-ground/2";
 /** Positions closer than this count as the same place. */
 const CELL = 100;
 /** A unit this close to known ground counts as standing on it. */
@@ -36,7 +42,14 @@ export interface GroundSpot {
   airDefence: boolean;
 }
 interface TheatreGround { spots: Map<string, GroundSpot>; roads: Map<string, GroundSpot> }
-interface Learned { files: Set<string>; missions: Set<string>; theatres: Map<string, TheatreGround> }
+interface Learned {
+  files: Set<string>;
+  missions: Set<string>;
+  theatres: Map<string, TheatreGround>;
+  flights: Flown[];
+  /** Per map without bundled airfields. */
+  airfields: Record<string, LearnedAirfield[]>;
+}
 
 export function groundDir(env: NodeJS.ProcessEnv = process.env): string {
   if (env.DCS_MCP_GROUND_DIR) return env.DCS_MCP_GROUND_DIR;
@@ -62,36 +75,39 @@ function load(dir = groundDir()): Learned {
     if (cache?.file === file && cache.stamp === stamp) return cache.data;
     const raw = JSON.parse(readFileSync(file, "utf8")) as {
       format: string; files: string[]; missions: string[]; theatres: Record<string, { spots: Row[]; roads: Row[] }>;
+      flights: Flown[]; airfields: Record<string, LearnedAirfield[]>;
     };
     if (raw.format === FORMAT) {
       const theatres = new Map(Object.entries(raw.theatres).map(([name, t]) => [name, { spots: fromRows(t.spots), roads: fromRows(t.roads) }]));
-      cache = { file, stamp, data: { files: new Set(raw.files), missions: new Set(raw.missions), theatres } };
+      cache = { file, stamp, data: { files: new Set(raw.files), missions: new Set(raw.missions), theatres, flights: raw.flights, airfields: raw.airfields } };
       return cache.data;
     }
   } catch { /* nothing learned yet, or unreadable: start again */ }
-  return { files: new Set(), missions: new Set(), theatres: new Map() };
+  return { files: new Set(), missions: new Set(), theatres: new Map(), flights: [], airfields: {} };
 }
 
 async function store(data: Learned, dir = groundDir()): Promise<void> {
   mkdirSync(dir, { recursive: true });
   const theatres = Object.fromEntries([...data.theatres].map(([name, t]) => [name, { spots: toRows(t.spots), roads: toRows(t.roads) }]));
-  await atomicWrite(path.join(dir, "known-ground.json"),
-    JSON.stringify({ format: FORMAT, files: [...data.files], missions: [...data.missions], theatres }), { overwrite: true });
+  const file = path.join(dir, "known-ground.json");
+  await atomicWrite(file, JSON.stringify({ format: FORMAT, files: [...data.files], missions: [...data.missions], theatres, flights: data.flights, airfields: data.airfields }), { overwrite: true });
+  cache = { file, stamp: statSync(file).mtimeMs, data };
 }
 
 // --- learning ---------------------------------------------------------------------------------------
 
-/** The user's own missions first, then the ones DCS ships. */
+/** Recorded flights and the user's own missions first, then the ones DCS ships. */
 export function missionFolders(env: NodeJS.ProcessEnv = process.env): string[] {
   return [
-    ...findSavedGamesDirs(env).map((dir) => path.join(dir.path, "Missions")),
+    ...findSavedGamesDirs(env).flatMap((dir) => [path.join(dir.path, "Tracks"), path.join(dir.path, "Missions")]),
     ...findInstallDirs(env).flatMap((dir) => ["aircraft", "campaigns", "terrains"].map((name) => path.join(dir.path, "Mods", name))),
   ];
 }
 
 function mizFiles(folder: string): string[] {
   try {
-    return readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.toLowerCase().endsWith(".miz")).map((f) => path.join(folder, f));
+    const extension = path.basename(folder).toLowerCase() === "tracks" ? ".trk" : ".miz";
+    return readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.toLowerCase().endsWith(extension)).map((f) => path.join(folder, f));
   } catch { return []; }
 }
 
@@ -128,11 +144,19 @@ function learnMission(mission: LuaTable, ground: TheatreGround): void {
   }
 }
 
+let queue: Promise<unknown> = Promise.resolve();
+/** One reader at a time: the background reader and a tool call would otherwise overwrite each other's file. */
+export function learnGround(folders = missionFolders(), budgetMs = 40_000, dir = groundDir()): Promise<{ read: number; left: number }> {
+  const turn = queue.then(() => learn(folders, budgetMs, dir));
+  queue = turn.catch(() => undefined);
+  return turn;
+}
+
 /**
  * Read missions not read before, for at most `budgetMs` so the client does not give up waiting; what was read
  * is kept, and the next call carries on. `left` is how many files remain.
  */
-export async function learnGround(folders = missionFolders(), budgetMs = 40_000, dir = groundDir()): Promise<{ read: number; left: number }> {
+async function learn(folders: string[], budgetMs: number, dir: string): Promise<{ read: number; left: number }> {
   const data = load(dir), own = path.resolve(missionOutputDirectory()).toLowerCase() + path.sep;
   const todo = folders.flatMap(mizFiles).filter((file) => !path.resolve(file).toLowerCase().startsWith(own)).flatMap((file) => {
     try {
@@ -141,13 +165,21 @@ export async function learnGround(folders = missionFolders(), budgetMs = 40_000,
       return data.files.has(key) ? [] : [{ file, key }];
     } catch { return []; }
   });
-  const until = Date.now() + budgetMs;
+  const until = Date.now() + budgetMs, shipped = findInstallDirs().map((install) => path.resolve(install.path).toLowerCase() + path.sep);
   let read = 0;
   try {
     for (const { file, key } of todo) {
       if (Date.now() > until) break;
       if (read % 25 === 0) await reportProgress(read, todo.length, `Reading missions to learn good ground (${read} of ${todo.length})`);
+      // Let other calls in between two missions.
+      await new Promise((resolve) => setImmediate(resolve));
       try {
+        if (file.toLowerCase().endsWith(".trk")) {
+          const mission = parseLuaAssignment(readZipEntry(file, "mission")?.toString("utf8") ?? "", "mission");
+          const flown = flownIn(mission, canon(String(mission.theatre ?? "").trim()), "track");
+          if (flown) data.flights.push(flown);
+          continue;
+        }
         const archive = await readMizArchive(file), text = archive.entries.get("mission");
         const id = text && createHash("sha256").update(text).digest("hex").slice(0, 16);
         // The same mission in two folders is one piece of evidence.
@@ -157,11 +189,16 @@ export async function learnGround(folders = missionFolders(), budgetMs = 40_000,
           const ground = data.theatres.get(theatre) ?? { spots: new Map(), roads: new Map() };
           learnMission(mission, ground);
           data.theatres.set(theatre, ground);
+          const own = path.resolve(file).toLowerCase(), flown = flownIn(mission, theatre, shipped.some((root) => own.startsWith(root)) ? "dcs" : "own");
+          if (flown) data.flights.push(flown);
+          if (!theatres()[theatre]) data.airfields[theatre] = learnAirfields(mission, data.airfields[theatre] ?? []);
           data.missions.add(id);
         }
-      } catch { throwIfCancelled(); /* otherwise: an unreadable mission teaches nothing */ }
-      data.files.add(key);
-      read++;
+      } catch { throwIfCancelled(); /* otherwise: an unreadable mission teaches nothing */
+      } finally {
+        data.files.add(key);
+        read++;
+      }
     }
   } finally {
     if (read) await store(data, dir);
@@ -169,7 +206,22 @@ export async function learnGround(folders = missionFolders(), budgetMs = 40_000,
   return { read, left: todo.length - read };
 }
 
+/**
+ * Read everything there is in short turns while nobody waits, so the first mission does not have to. Never holds the
+ * process open; stops at the first problem, and the next tool call reads what it needs itself.
+ */
+export function learnInBackground(delayMs = 15_000, sliceMs = 3_000): void {
+  if (/^(0|false|off|no)$/i.test(process.env.DCS_MCP_BACKGROUND_LEARNING?.trim() ?? "")) return;
+  const next = (wait: number) => setTimeout(() => {
+    learnGround(undefined, sliceMs).then(({ read, left }) => { if (read && left) next(500); }, (error) => console.error(`Reading missions stopped: ${(error as Error).message}`));
+  }, wait).unref();
+  next(delayMs);
+}
+
 // --- asking -----------------------------------------------------------------------------------------
+
+export const flownMissions = (dir = groundDir()): Flown[] => load(dir).flights;
+export const learnedAirfields = (dir = groundDir()): Record<string, LearnedAirfield[]> => load(dir).airfields;
 
 export interface FoundSpot extends GroundSpot { distanceMetres: number }
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);

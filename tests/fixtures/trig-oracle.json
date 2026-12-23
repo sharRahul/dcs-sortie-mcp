@@ -833,6 +833,18 @@
       "lua": "c_unit_altitude_lower(419, 1566)"
     },
     {
+      "predicate": "c_unit_altitude_lower_AGL",
+      "role": "condition",
+      "spec": {
+        "altitude": 50,
+        "coalitionlist": "red",
+        "zone": 48,
+        "predicate": "c_unit_altitude_lower_AGL",
+        "unit": 91
+      },
+      "lua": "c_unit_altitude_lower_AGL(91, 50)"
+    },
+    {
       "predicate": "c_unit_damaged",
       "role": "condition",
       "spec": {

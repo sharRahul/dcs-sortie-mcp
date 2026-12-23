@@ -166,7 +166,7 @@ export function aiProblems(mission: LuaTable): string[] {
       out.push(`${name} waits for activation, but nothing activates it, so it never appears: dcs_miz_add_reactive_spawn.`);
     if (!isAir(category) || units.some((unit) => unit.skill === "Player" || unit.skill === "Client")) continue;
     const points = luaArray(asTable(group.route)?.points), task = String(group.task ?? "");
-    if (!UNARMED_TASKS.has(task) && !units.some((unit) => luaArray(asTable(asTable(unit.payload)?.pylons)).length))
+    if (!UNARMED_TASKS.has(task) && !units.some((unit) => Object.keys(asTable(asTable(unit.payload)?.pylons) ?? {}).length))
       out.push(`${name} (${task}) carries no weapons: dcs_list_loadouts, then dcs_miz_apply_loadout.`);
     if (points.length < 2 && !luaArray(startTasks(group)).some((t) => optionId(t) === undefined && t.id !== "WrappedAction"))
       out.push(`${name} has nowhere to go and nothing to do: dcs_miz_set_route and dcs_miz_add_waypoint_task.`);

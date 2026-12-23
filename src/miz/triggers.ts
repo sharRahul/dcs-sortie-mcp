@@ -50,6 +50,7 @@ export type ConditionSpec =
   | { kind: "unit_altitude_higher"; unit: string; altitudeMetres: number }
   | { kind: "unit_altitude_higher_agl"; unit: string; altitudeMetres: number }
   | { kind: "unit_altitude_lower"; unit: string; altitudeMetres: number }
+  | { kind: "unit_altitude_lower_agl"; unit: string; altitudeMetres: number }
   // `types` is the editor's own four-number weapon selector, which this server
   // does not interpret: copy it from a mission that already does what you want.
   | { kind: "missile_in_zone"; zone: string; types: number[]; count?: number }
@@ -279,6 +280,12 @@ function conditionRule(mission: LuaTable, c: ConditionSpec): LuaTable {
     case "unit_altitude_lower":
       return {
         predicate: "c_unit_altitude_lower",
+        unit: resolveUnitId(mission, c.unit),
+        altitude: c.altitudeMetres,
+      };
+    case "unit_altitude_lower_agl":
+      return {
+        predicate: "c_unit_altitude_lower_AGL",
         unit: resolveUnitId(mission, c.unit),
         altitude: c.altitudeMetres,
       };
@@ -771,6 +778,7 @@ const CONDITION_COMPILERS: Record<string, (r: LuaTable) => string> = {
   c_unit_altitude_higher: (r) => `c_unit_altitude_higher(${argNumber(r, "unit")}, ${argNumber(r, "altitude")})`,
   c_unit_altitude_higher_AGL: (r) =>
     `c_unit_altitude_higher_AGL(${argNumber(r, "unit")}, ${argNumber(r, "altitude")})`,
+  c_unit_altitude_lower_AGL: (r) => `c_unit_altitude_lower_AGL(${argNumber(r, "unit")}, ${argNumber(r, "altitude")})`,
   c_unit_altitude_lower: (r) => `c_unit_altitude_lower(${argNumber(r, "unit")}, ${argNumber(r, "altitude")})`,
   c_missile_in_zone: (r) =>
     `c_missile_in_zone(${argWeaponSelector(r, "typemissile")}, ${argNumber(r, "nummissiles")}, ${argNumber(r, "zone")})`,

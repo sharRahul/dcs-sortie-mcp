@@ -200,16 +200,14 @@ export function registerPrompts(server: McpServer): void {
             type: "text",
             text:
               `Build a DCS mission on ${theatre}: ${objective}. Save it to ${outPath}.\n\n` +
-              `For a complete mission production project, read dcs://skills/mission-production and use produce_mission. ` +
-              `Read dcs://guide/conventions and dcs_tool_catalogue guide=checklist first. Settle the choices I left open ` +
-              `first, in one question: my aircraft (one I own), difficulty and length. Follow its execution-order ` +
-              `table and toolsets (guide=checklist topic=<id> retrieves one set): check installation/exact types and ` +
-              `objectives → dcs_miz_new (theatre ${theatre}) and mission settings → place carrier/FARP platforms ` +
-              `before their aircraft/helicopters → dcs_miz_load_scripts for requested frameworks in one ordered ` +
-              `start trigger → check payloads/fuel → terrain-checked ground forces and scenery → routes, recovery, ` +
-              `tasks, IADS setup, zones and outcome triggers → final frequencies, controller voices and briefing. ` +
-              `Call dcs_miz_next_steps after each stage: it names what is still missing and the tools for it → ` +
-              `dcs_miz_validate and fix every error → dcs_miz_save_as.\n\n` +
+              `Call dcs_miz_build_mission first, with only what I said (map, kind, aircraft, target, title as the file ` +
+              `name). It builds, checks and saves the whole mission. Do not ask me about the rest; tell me its choices ` +
+              `afterwards. Then add what I asked for and it did not do with the single tools on the returned sessionId, ` +
+              `call dcs_miz_validate, fix every error and save with dcs_miz_save_as.\n\n` +
+              `If the request needs a carrier, a FARP start, troop transport or several phases, build it by hand: read ` +
+              `dcs://guide/conventions and dcs_tool_catalogue guide=checklist, start with dcs_miz_new, and call ` +
+              `dcs_miz_next_steps after each stage: it names what is still missing and the tools for it. For a complete ` +
+              `mission production project, read dcs://skills/mission-production and use produce_mission.\n\n` +
               `Mission saves use DCS_MISSION_OUTPUT_DIR; only the filename of ${outPath} is kept. Use the returned ` +
               `path. Report missing terrain/slope/clearance evidence and all behaviour not observed in DCS; ` +
               `offline terrain analysis needs a sourced grid or matching pack. Flight-test only when authorised.`,

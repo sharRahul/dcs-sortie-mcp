@@ -24,7 +24,7 @@ export const conditionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('all_of_group_in_zone'), group: name, zone: name }).strict(),
   z.object({ kind: z.literal('part_of_group_out_zone'), group: name, zone: name }).strict(),
   z.object({ kind: z.literal('unit_in_zone_unit'), unit: name, zone: name, zoneUnit: name }).strict(),
-  ...(['unit_altitude_higher', 'unit_altitude_higher_agl', 'unit_altitude_lower'] as const)
+  ...(['unit_altitude_higher', 'unit_altitude_higher_agl', 'unit_altitude_lower', 'unit_altitude_lower_agl'] as const)
     .map(kind => z.object({ kind: z.literal(kind), unit: name, altitudeMetres: z.number().finite() }).strict()),
   // `types` is the editor's own four-number weapon selector; this server does not
   // interpret it, so copy it from a mission whose condition already works.

@@ -223,6 +223,13 @@ ${FULL_RULES}
 - Authoritative sensor models remain unsupported.
 - All new authoring/analysis is offline-tested only. Do not promote a SAM template's provenance from reasoning or unit tests.
 
+## A whole mission in one call
+- \`dcs_miz_build_mission\` needs no arguments. Pass what the user said and nothing else. It takes aircraft, kind, map and start from the flights and missions on this PC, puts the target area where real missions have forces, and returns \`choices\` with a reason for each. Tell the user those choices; do not ask first.
+- It saves the file. To change something, use the single tools on the returned sessionId and save again, or call it again with more arguments.
+- It does not build carrier or FARP starts, troop transport, or stories with several phases: use the single tools or \`dcs_scenario_generate\`.
+- \`dcs_miz_add_random_event\` makes exactly one of several things happen; the draw is made at mission start.
+- On maps without bundled airfields (Iraq), airfields and parking come from missions on this PC. Only parking slots seen in use are known, and there is no lat/lon.
+
 ## Structured design, assets and cinematic direction
 - \`dcs_miz_configure_mission\` edits date/time/static weather, countries, briefings, bullseyes and forced options atomically.
 - \`dcs_miz_assign_country\` moves an entire country and its groups. Review coalition-specific references and warehouse ownership.
@@ -253,13 +260,12 @@ ${FULL_RULES}
  * must never be missed, most important first. tests/guide.test.ts holds it under 3800 characters (Claude Code cut the old text at character 4081).
  */
 export const SERVER_INSTRUCTIONS = `DCS World mission authoring (offline .miz) and live control of a running sim.
-BEFORE AUTHORING read resource dcs://guide/conventions (full rules) and dcs://skills/mission-production/checklist (mission execution order and every tool grouped into purpose-based toolsets). Retrieve one toolset with dcs_tool_catalogue guide=checklist topic=<id>, e.g. terrain-placement, mission-scripting, voice-comms. BUILD LOOP: dcs_miz_next_steps -> do the step it names -> call it again, until only things the user does not want are left -> validate -> save. It lists the stages in order with the tools for each. Mission ideas: dcs_tool_catalogue guide=archetypes [topic=<words>]; scenario spec examples: guide=scenario [topic=<name>]. Complete mission with evidence: prompt produce_mission / dcs://skills/mission-production.
+BEFORE AUTHORING read resource dcs://guide/conventions (full rules) and dcs://skills/mission-production/checklist (mission execution order and every tool grouped into purpose-based toolsets). Retrieve one toolset with dcs_tool_catalogue guide=checklist topic=<id>, e.g. terrain-placement, mission-scripting, voice-comms. NEW MISSION: call dcs_miz_build_mission first, with only what the user said; it builds, checks and saves a whole mission in one call. Do not ask about the rest: tell the user its choices afterwards. BY HAND, or to extend a mission: dcs_miz_next_steps -> do the step it names -> call it again, until only things the user does not want are left -> validate -> save. It lists the stages in order with the tools for each. Mission ideas: dcs_tool_catalogue guide=archetypes [topic=<words>]; scenario spec examples: guide=scenario [topic=<name>]. Complete mission with evidence: prompt produce_mission / dcs://skills/mission-production.
 
 Which tool:
 - First use, or something does not work: dcs_status setup=true lists what is wrong and the fix.
 - Live or offline? dcs_bridge_status (phase must be "running" for live tools); after loading read dcs_get_log_errors. Fly a saved mission: dcs_load_mission (start=true when DCS is closed; ask first).
-- User named no aircraft, map or difficulty? Ask once, all together, before building; never assume they own a module.
-- Whole mission from a spec: dcs_scenario_generate. Edit a file: dcs_miz_open/new -> dcs_miz_* -> dcs_miz_validate -> dcs_miz_save_as (always a new file).
+- Mission with phases from a detailed spec: dcs_scenario_generate. Edit a file: dcs_miz_open/new -> dcs_miz_* -> dcs_miz_validate -> dcs_miz_save_as (always a new file).
 - Unit ids: dcs_list_unit_types (never guess; playerFlyable=false means AI-only). Real orders of battle: dcs_country_inventory.
 - Flights: dcs_list_flight_roles -> dcs_miz_create_flight / configure_flight. SAM sites: dcs_list_site_templates. Airfield dressing: dcs_miz_populate_airfield. FARP/targets/naval: dcs_list_scene_templates.
 - Triggers: dcs_miz_add_trigger (dcs_miz_trigger_capabilities lists the surface); scripts: dcs_miz_load_scripts. Audio: dcs_audio_convert (file or speech).

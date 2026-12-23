@@ -36,6 +36,7 @@ const CORE_TOOLS = [
   "dcs_load_mission",
   "dcs_scenario_validate",
   "dcs_scenario_generate",
+  "dcs_miz_build_mission",
   "dcs_miz_new",
   "dcs_miz_open",
   "dcs_miz_get_summary",

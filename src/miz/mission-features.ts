@@ -45,8 +45,9 @@ export function missionFeatures(mission: LuaTable, dictionary: LuaTable = {}, en
     type: String(luaArray(mine.group.units).find(isPlayer)?.type ?? ""), start: String(routeOf(mine.group)[0]?.type ?? ""),
   };
 
+  // Until there is a player, blue counts as the player's side: that is who flies most missions.
   for (const { side, category, group } of groups) {
-    const units = luaArray(group.units), friendly = !player || side === player.side, points = routeOf(group);
+    const units = luaArray(group.units), friendly = side === (player?.side ?? "blue"), points = routeOf(group);
     const flown = units.some(isPlayer), flying = category === "plane" || category === "helicopter";
     if (category === "static") {
       add("statics", units.length);

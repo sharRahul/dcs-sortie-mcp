@@ -30,6 +30,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { bridgeRequest, type BridgeOptions } from '../bridge/client.js';
+import { learnedAirfields } from './known-ground.js';
+import { namedAirfields } from './learned-airfields.js';
+import { installTerrainData } from './terrain-files.js';
 import { registerAirportSource, resolveTheatreName, type Airport, type ParkingSlotTuple } from '../data/reference.js';
 
 export const AIRBASE_PACK_FORMAT = 'dcs-mcp-airbase-pack/1';
@@ -178,6 +181,20 @@ export async function buildAirbasePack(a: BuildAirbaseArgs, options: BridgeOptio
   };
 }
 
+const learned = new WeakMap<object, (Airport & { source: string })[]>();
+/** Airfields read from missions on this PC, for maps without bundled data; a pack sampled from DCS wins over them. */
+function missionAirfields(theatre: string): (Airport & { slotsUnverified?: boolean; source?: string })[] {
+  const fields = learnedAirfields()[canon(theatre)];
+  if (!fields?.length) return [];
+  let named = learned.get(fields);
+  if (!named) {
+    let files: Parameters<typeof namedAirfields>[1] = { radios: [], beacons: [] };
+    try { const data = installTerrainData(theatre); files = { radios: data.atc, beacons: data.beacons }; } catch { /* no install found: numbers instead of names */ }
+    learned.set(fields, (named = namedAirfields(fields, files)));
+  }
+  return named;
+}
+
 /**
  * Make installed packs visible to the airfield lookup (dcs_list_airfields, flight starts,
  * validation). Called once at server start; tests call it with their own directory.
@@ -185,8 +202,11 @@ export async function buildAirbasePack(a: BuildAirbaseArgs, options: BridgeOptio
  */
 export function enableAirbasePacks(dir = airbasePackDir()): void {
   registerAirportSource({
-    theatres: () => [...new Set(loadAirbasePacks(undefined, dir).map(p => p.theatre))],
-    airports: (theatre: string) => packAirports(theatre, loadAirbasePacks(theatre, dir)),
+    theatres: () => [...new Set([...loadAirbasePacks(undefined, dir).map(p => p.theatre), ...Object.keys(learnedAirfields())])],
+    airports: (theatre: string) => {
+      const sampled = packAirports(theatre, loadAirbasePacks(theatre, dir)), ids = new Set(sampled.map(a => a.id));
+      return [...sampled, ...missionAirfields(theatre).filter(a => !ids.has(a.id))];
+    },
   });
 }
 

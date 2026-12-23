@@ -64,6 +64,8 @@ const USUAL_SITES = ["SA-6", "SA-2", "SA-11", "SA-3", "Hawk", "NASAMS", "Rapier"
 const distance = (a: XY, b: XY) => Math.hypot(a.x - b.x, a.y - b.y);
 const offered = (country: string, types: string[]) => types.filter((type) => countryOffers(country, type) !== false);
 
+export const hasGroundForces = (country: string) => MIXES.some(({ role, blocks }) => role === "Armour" && blocks.some((block) => offered(country, block.types).length > 0));
+
 /** Where each unit of a column or a template ends up, to check it before placing. */
 function footprint(at: XY, heading: number, units: number, spacing: number, offsets?: SiteTemplate["offsets"]): XY[] {
   const h = (heading * Math.PI) / 180;
@@ -73,7 +75,46 @@ function footprint(at: XY, heading: number, units: number, spacing: number, offs
   });
 }
 
-export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amounts: Record<"enemyAirDefence" | "enemyGround" | "friendlyGround", Amounts>, ground: Ground) {
+type AreaAmounts = Record<"enemyAirDefence" | "enemyGround" | "friendlyGround", Amounts>;
+
+/** The nearest places with enough known ground for an area of this size, at most three, not overlapping. */
+export function placesWithRoom(ground: Ground, centre: XY, size: AreaSize, amounts: AreaAmounts, within = Infinity): FoundSpot[] {
+  const radius = RADIUS[size], room = Math.min(amounts.enemyGround[LEVEL[size]] + amounts.enemyAirDefence[LEVEL[size]], 25);
+  const all = ground.find({ ...centre, radiusMetres: within === Infinity ? Infinity : within + radius, kind: "any", minUnits: 1, limit: 4_000, apartMetres: 200 });
+  const apart: FoundSpot[] = [];
+  for (const spot of all) {
+    if (apart.length === 3) break;
+    if (spot.distanceMetres > within || spot.distanceMetres <= radius / 2 || apart.some((other) => distance(other, spot) <= radius)) continue;
+    if (all.filter((other) => distance(other, spot) <= radius).length >= room) apart.push(spot);
+  }
+  return apart;
+}
+
+/**
+ * The same, but where the point asked for has too little known ground, the area moves to the best place within
+ * `mayMoveMetres`. The answer says how far it moved.
+ */
+export function buildAreaWhereItFits(target: LuaTable, args: DefendedAreaArgs, amounts: AreaAmounts, ground: Ground, mayMoveMetres: number): ReturnType<typeof buildDefendedArea> {
+  const attempt = (at: XY) => {
+    const mission = structuredClone(target);
+    try { return { mission, area: buildDefendedArea(mission, { ...args, ...at }, amounts, ground) }; } catch (error) { return { error: error as Error }; }
+  };
+  const strength = (tried: ReturnType<typeof attempt>) => (tried.area ? tried.area.counts.enemyGround + tried.area.counts.enemyAirDefence : 0);
+  const wanted = amounts.enemyGround[LEVEL[args.size]] + amounts.enemyAirDefence[LEVEL[args.size]];
+  let best = attempt(args), moved = 0;
+  if (strength(best) < wanted * 0.6 && mayMoveMetres > 0)
+    for (const place of placesWithRoom(ground, args, args.size, amounts, mayMoveMetres)) {
+      const tried = attempt(place);
+      if (strength(tried) > strength(best) * 1.3) { best = tried; moved = place.distanceMetres; }
+      if (strength(best) >= wanted * 0.8) break;
+    }
+  if (!best.area) throw best.error;
+  if (moved) best.area.notes.unshift(`The area was moved ${Math.round(moved / 1000)} km to x=${best.area.centre.x}, y=${best.area.centre.y}: there was too little known ground at the point you gave.`);
+  Object.assign(target, best.mission);
+  return best.area;
+}
+
+export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amounts: AreaAmounts, ground: Ground) {
   const mission = structuredClone(target), attackers: Side = args.side === "red" ? "blue" : "red";
   const level = LEVEL[args.size], radius = RADIUS[args.size], centre = { x: args.x, y: args.y };
   const placed: PlacedGroup[] = [], used: XY[] = [], notes: string[] = [];
@@ -113,12 +154,8 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
     return choices.length ? [{ role, make: (n: number): UnitComposition[] => choices.map(({ types, count }) => ({ type: types[n % types.length], count })) }] : [];
   });
 
-  /** The nearest places with room for an area of this size. */
   const roomier = (): string => {
-    const all = search("any", centre, Infinity, 4_000), room = Math.min(amounts.enemyGround[level] + amounts.enemyAirDefence[level], 25);
-    const best = all.filter((spot) => distance(spot, centre) > radius && all.filter((other) => distance(other, spot) <= radius).length >= room);
-    const apart: FoundSpot[] = [];
-    for (const spot of best) if (apart.length < 3 && apart.every((other) => distance(other, spot) > radius)) apart.push(spot);
+    const apart = placesWithRoom(ground, centre, args.size, amounts);
     return apart.length ? `Nearest places with room for a ${args.size} area: ${apart.map((s) => `x=${s.x}, y=${s.y} (${Math.round(s.distanceMetres / 1000)} km away)`).join("; ")}.` : "";
   };
 

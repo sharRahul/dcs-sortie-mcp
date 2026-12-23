@@ -250,6 +250,7 @@ Remove learned data only for requested cleanup; inspect provenance when sources 
 before editing. Save a new file after validation; use its returned path. Close only after saving or intentionally
 discarding changes. Production revisions use the production checkpoint path instead of an unrelated save.
 
+- `dcs_miz_build_mission`
 - `dcs_miz_new`
 - `dcs_miz_open`
 - `dcs_miz_list_sessions`
@@ -428,6 +429,7 @@ IADS or proof of engagement. Director audio placeholders are not playable voices
 - `dcs_miz_add_counter`
 - `dcs_miz_add_unit_activation`
 - `dcs_miz_add_reactive_spawn`
+- `dcs_miz_add_random_event`
 - `dcs_miz_set_ai_behaviour`
 - `dcs_miz_set_dynamic_spawn`
 - `dcs_miz_direct_mission`

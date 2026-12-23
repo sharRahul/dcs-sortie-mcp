@@ -36,6 +36,8 @@ export interface AirPictureArgs {
   enemyTypes?: string[];
   /** Part of the enemy fighters come up later instead of flying from the start. */
   events: boolean;
+  /** Enemy groups the friendly flights must leave to the player. */
+  leave?: string[];
 }
 export interface PlacedFlight { name: string; role: Role; type: string; count: number; side: Side; loadout?: string; frequencyMHz?: number; state: string }
 
@@ -81,6 +83,9 @@ export function typesFor(country: string, role: Role, wanted: string[]): string[
   const flown = known.filter((type) => operated.has(type));
   return [...flown, ...known.filter((type) => !operated.has(type) && countryOffers(country, type) === true && !offeredToAll(type))];
 }
+
+export const hasFighters = (country: string, side: Side) =>
+  typesFor(country, "CAP", [...(side === "red" ? EAST : WEST).CAP!, ...(side === "red" ? WEST : EAST).CAP!]).length > 0;
 
 export function buildAirPicture(target: LuaTable, args: AirPictureArgs, found: MissionFeatures, amounts: Record<FeatureId, Amounts & { share?: number }>) {
   const mission = structuredClone(target), notes: string[] = [], placed: PlacedFlight[] = [], triggers: number[] = [];
@@ -148,7 +153,7 @@ export function buildAirPicture(target: LuaTable, args: AirPictureArgs, found: M
   support("AWACS", args.awacs ?? usual("awacs"), found.counts.awacs, at(home, -40_000), 251);
   support("tanker", args.tanker ?? usual("tanker"), found.counts.tanker, at(home, 0, 45_000), 253);
 
-  const opposing = [...allGroups(mission)].filter((entry) => entry.side === enemySide && entry.category === "vehicle" && entry.group.lateActivation !== true)
+  const opposing = [...allGroups(mission)].filter((entry) => entry.side === enemySide && entry.category === "vehicle" && entry.group.lateActivation !== true && !args.leave?.includes(String(entry.group.name)))
     .map(({ group }) => ({ name: String(group.name), x: Number(group.x), y: Number(group.y), types: luaArray(group.units).map((unit) => (findUnitType(String(unit.type))?.entry as { group?: string } | undefined)?.group) }))
     .sort((a, b) => distance(a, front) - distance(b, front));
   const sams = opposing.filter((group) => group.types.includes("AirDefence") && group.types.length > 2), 

@@ -30,7 +30,7 @@ const SUPPORTED_CONDITIONS = new Set([
   // Added from the 2026-11-17 sweep of Mission-Editor-saved missions.
   "c_group_alive", "c_unit_damaged", "c_all_of_group_in_zone", "c_part_of_group_out_zone",
   "c_unit_in_zone_unit", "c_unit_altitude_higher", "c_unit_altitude_higher_AGL",
-  "c_unit_altitude_lower", "c_missile_in_zone", "c_bomb_in_zone",
+  "c_unit_altitude_lower", "c_unit_altitude_lower_AGL", "c_missile_in_zone", "c_bomb_in_zone",
   // Not a call: a bare separator entry that makes the compiled chunk join with ` or `.
   "or",
 ]);
