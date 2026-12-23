@@ -1592,3 +1592,17 @@ duplicates. Before this work one mission was measured with an earlier script: 58
 
 Trigger sweep: 2,788 missions, 43,032 of 43,594 triggers compiled (98.7%, 74% before), 96.8% of the compiled strings
 identical. Validator sweep: 2,790 missions, no errors. No rebuilt mission was opened in the Mission Editor or flown.
+
+### Same day: rebuilding became a tool
+
+`dcs_miz_explain` and `dcs_miz_rebuild` replaced the script's own logic. Rebuilt through the tool, with missions the first run did not all cover:
+
+| Source | Rebuilt | Mission content the same | Lowest mission | Without any refusal |
+|---|---|---|---|---|
+| Local mission folder | 23 of 25 | 99.1% | 92.4% | 20 |
+| DCS, `Mods/aircraft` | 25 | 99.9% | 99.1% | 24 |
+| DCS, `Mods/campaigns` (stored without triggers) | 23 of 25 | over 99.9% | 99.9% | 22 |
+
+Two campaign missions with 1,522 and 2,140 groups did not finish in 50 seconds; two local files are RAR
+archives. The mission first measured at 58% now comes out 99.9% the same with no refusal. A smaller model given two plain requests built two complete missions
+in one and two calls. Player attack flights in built missions now peak at 2,000-5,500 m instead of always 4,500 or 6,100 m, as real ones do. Nothing was opened in the Mission Editor or flown.

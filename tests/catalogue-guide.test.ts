@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readGuide } from "../src/tools/catalogue.js";
+import { toolsetOf } from "../src/tools/toolsets.js";
 
 test("guide=archetypes lists every recipe and returns one by topic", async () => {
   const all = await readGuide("archetypes");
@@ -12,6 +13,14 @@ test("guide=archetypes lists every recipe and returns one by topic", async () =>
   const farp = await readGuide("archetypes", "helicopter");
   assert.match(farp.text, /^### 11\./);
   await assert.rejects(readGuide("archetypes", "submarine warfare"), /No archetypes section matches/);
+});
+
+test("guide=real-missions names only tools that exist", async () => {
+  const { text, sections } = await readGuide("real-missions");
+  assert.ok(sections.length >= 8);
+  const known = toolsetOf();
+  for (const name of new Set(text.match(/dcs_[a-z_]+/g))) assert.ok(known.has(name) || name === "dcs_tool_catalogue", name);
+  assert.match((await readGuide("real-missions", "triggers")).text, /^### Triggers/);
 });
 
 test("guide=checklist returns the build-order checklist", async () => {

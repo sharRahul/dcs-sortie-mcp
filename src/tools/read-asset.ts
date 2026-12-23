@@ -2,15 +2,28 @@
 import { open } from "node:fs/promises";
 import path from "node:path";
 import { ARCHIVE_LIMITS } from "../constants.js";
+import { readZipEntry } from "../dcs/zip-entry.js";
 
 const KINDS = { sound: [".ogg", ".wav"], picture: [".png", ".jpg", ".jpeg", ".bmp"], script: [".lua"] } as const;
 export type AssetKind = keyof typeof KINDS;
 
-export async function readAsset(file: string, kind: AssetKind): Promise<Buffer> {
+/** A file inside a mission is named <mission>.miz::<file>. */
+const INSIDE = /^(.+\.miz)::([^\\/:]+)$/i;
+export const assetName = (file: string) => INSIDE.exec(file)?.[2] ?? path.basename(file);
+
+/** Without `kind` the caller checks what sort of file it is. */
+export async function readAsset(file: string, kind?: AssetKind): Promise<Buffer> {
   // \\server\share would send the user's Windows sign-in to that server; \\.\ and \\?\ are devices.
   if (/^[\\/]{2}/.test(file)) throw new Error("Network and device paths are not read; copy the file to this PC first");
-  const allowed: readonly string[] = KINDS[kind];
-  if (!allowed.includes(path.extname(file).toLowerCase())) throw new Error(`A ${kind} file must end in ${allowed.join(", ")}`);
+  const allowed: readonly string[] | undefined = kind && KINDS[kind];
+  if (allowed && !allowed.includes(path.extname(file).toLowerCase())) throw new Error(`A ${kind} file must end in ${allowed.join(", ")}`);
+  if (!path.isAbsolute(file)) throw new Error(`Give the full path of '${file}'`);
+  const [, mission, name] = INSIDE.exec(file) ?? [];
+  if (mission) {
+    const bytes = readZipEntry(mission, `l10n/DEFAULT/${name}`);
+    if (!bytes) throw new Error(`${path.basename(mission)} holds no file '${name}'`);
+    return bytes;
+  }
   const handle = await open(file, "r");
   try {
     const info = await handle.stat();

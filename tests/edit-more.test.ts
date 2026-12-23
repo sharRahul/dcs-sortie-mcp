@@ -157,3 +157,13 @@ test("payload library files are read as data with only main-task identifiers all
   assert.throws(() => applyLoadout(m, { group: "Viper" }, "Nope", scan), /No loadout 'Nope'/);
   assert.throws(() => applyLoadout(m, { group: "Armor" }, "Test CAP", scan), /not an aircraft group/);
 });
+
+test("editing goals leaves one without conditions unchecked", () => {
+  const m = newMissionTable("Caucasus", 0) as any;
+  addGoal(m, { side: "offline", comment: "By script", score: 5, conditions: [] });
+  addGoal(m, { side: "offline", comment: "Flag", score: 10, conditions: [{ kind: "flag_is_true", flag: 1 }] });
+  modifyGoal(m, 2, { score: 20 });
+  assert.deepEqual(Object.keys(m.result.offline.conditions), ["2"]);
+  modifyGoal(m, 1, { conditions: [{ kind: "flag_is_true", flag: 2 }] });
+  assert.deepEqual(Object.keys(m.result.offline.conditions), ["1", "2"]);
+});

@@ -1388,3 +1388,18 @@ with tests. The rules they leave behind:
   new case. The oracle builder replaces written words with "sample": never put mission text into the fixture.
 - Real files say `CJTF Blue`, `CJTF Red`, `UN` (pydcs has longer names) and `GROUND` for ground vehicles in a zone. `EDITOR_COUNTRY_NAMES` holds the names.
 - Still refused on purpose: a group attacking itself, a trigger pushing a task that is not stored, fields fewer than 3 missions have.
+
+## Learning goes into the server (2026-12-23) — offline only
+
+- **What is learned about missions belongs where every agent gets it**, not only in this file: a check or default in a tool first, else
+  `skills/dcs-mission-production/references/real-missions.md` (served as `dcs_tool_catalogue guide=real-missions`). This file is for contributors.
+- **The standing loop** (the user's request): take real missions not tried before (`replicate-missions.ts --skip <another number>`), read "Refusals", fix the
+  tool, add a test, then build new missions and compare (`compare-with-reference.ts`). New missions always go to the MCP mission folder
+  (`missionOutputDirectory()`), including evaluation runs (`Evaluation/<id>`). Delete only test copies the run made itself.
+- `src/miz/rebuild.ts` holds how each part of a mission becomes tool calls. `dcs_miz_explain` lists the calls, `dcs_miz_rebuild` runs them through the
+  same handlers and schemas a client uses, and the script calls the tool. A new kind of content needs a step there.
+- Files a client names are read only through `readAsset` (`src/tools/read-asset.ts`): kind by extension, full path, no network path, size limits.
+  `<mission>.miz::<file>` reads one file out of a mission.
+- Learned types, installed scenery and install definitions each have their own slot in `reference.ts`. Sharing one made learning drop the scenery.
+- A goal without conditions has no entry in `mission.result` (54 of 54 cases in DCS's own missions) but keeps its number.
+- `dcs_miz_rebuild` needs more than 50 s above roughly 1,500 groups, because every call re-serialises the mission.

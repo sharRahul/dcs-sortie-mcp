@@ -43,7 +43,7 @@ const common = { name: z.string().min(1).max(128), layer: z.enum(STANDARD_LAYERS
   style: z.enum(LINE_STYLES).default('solid') };
 const angle = z.number().finite().min(-360).max(360).default(0)
   .describe('Rotation as the editor stores it (pydcs passes it through unconverted; degrees by its usage). Not ME-verified.');
-const size = z.number().positive().max(1000000);
+const size = z.number().positive().max(5_000_000);
 export const drawingSchema = z.discriminatedUnion('kind', [
   z.object({ ...common, kind: z.literal('line'), points: z.array(xySchema).min(2).max(5000), closed: z.boolean().default(false),
     mode: z.enum(['segment', 'segments', 'free']).optional().describe('Default: segment for 2 points, segments otherwise. free = freehand line.') }).strict(),

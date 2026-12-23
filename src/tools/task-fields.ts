@@ -1,11 +1,10 @@
 /** Arguments every tool that writes AI tasks shares: one task, command or option, and when it runs. */
-import { basename } from "node:path";
 import { z } from "zod";
 import type { ActionRequest } from "../miz/actions.js";
 import { addResource } from "../miz/resources.js";
 import type { MissionSession } from "../miz/sessions.js";
 import { allocateDictKey } from "../miz/triggers.js";
-import { assetBudget, readAsset } from "./read-asset.js";
+import { assetBudget, assetName, readAsset } from "./read-asset.js";
 
 const window = {
   flag: z.union([z.number().int().nonnegative(), z.string().min(1).max(200)]).optional().describe("Mission flag"),
@@ -42,7 +41,7 @@ export async function withTransmissions<T>(session: MissionSession, requests: Ac
     return work(requests.map((request) => {
       if (request.action !== "TransmitMessage" || !request.params) return request;
       const params = { ...request.params }, { file, subtitle } = params;
-      if (typeof file === "string" && sounds.has(file)) params.file = addResource({ mission, mapResource, files }, basename(file), sounds.get(file)!, "ResKey_advancedFile_").key;
+      if (typeof file === "string" && sounds.has(file)) params.file = addResource({ mission, mapResource, files }, assetName(file), sounds.get(file)!, "ResKey_advancedFile_").key;
       if (typeof subtitle === "string" && !/^DictKey_/.test(subtitle)) params.subtitle = allocateDictKey(mission, dictionary, subtitle, "DictKey_subtitle_");
       return { ...request, params };
     }));

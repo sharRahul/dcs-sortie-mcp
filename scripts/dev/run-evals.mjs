@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { questions } from "../../evals/questions.mjs";
 import { requests } from "../../evals/requests.mjs";
+import { missionOutputDirectory } from "../../dist/mission-output.js";
 
 const { values } = parseArgs({ options: { model: { type: "string" }, only: { type: "string" }, parallel: { type: "string", default: "4" }, "all-tools": { type: "boolean", default: false }, missions: { type: "boolean", default: false } } });
 const only = values.only?.split(",");
@@ -28,7 +29,8 @@ const work = mkdtempSync(path.join(tmpdir(), "dcs-evals-"));
 const entry = fileURLToPath(new URL("../../dist/index.js", import.meta.url));
 /** Each run gets its own server and its own folder for missions. */
 function configFor(q) {
-  const folder = path.join(work, q.id), config = path.join(folder, "mcp.json");
+  // Missions go to the MCP mission folder like any other, each request in a folder of its own.
+  const folder = values.missions ? path.join(missionOutputDirectory(), "Evaluation", q.id) : path.join(work, q.id), config = path.join(work, `${q.id}.json`);
   mkdirSync(folder, { recursive: true });
   writeFileSync(config, JSON.stringify({ mcpServers: { dcs: { command: process.execPath, args: [entry], env: { DCS_MCP_STATE_DIR: "off", DCS_MISSION_OUTPUT_DIR: folder, DCS_MCP_CORE_TOOLS: String(!values["all-tools"]) } } } }));
   return config;

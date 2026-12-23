@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import AdmZip from "adm-zip";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -9,6 +10,7 @@ import { readMizArchive } from "../src/miz/archive.js";
 import { applyEditorFields, editorFields } from "../src/miz/editor-fields.js";
 import { findGroup } from "../src/miz/lookup.js";
 import { parseLuaAssignment } from "../src/miz/lua.js";
+import { loadMission } from "../src/miz/rebuild.js";
 import { ROW_BY_KIND } from "../src/miz/trigger-table.js";
 import { conditionSchema, actionSchema } from "../src/miz/trigger-schema.js";
 
@@ -97,10 +99,51 @@ test("only sound, picture and script files on this PC are embedded", async () =>
     route: [{ x: -281000, y: 647000, tasks: [{ action: "TransmitMessage", params: { file, subtitle: "", duration: 5, loop: false } }] }] });
   await refused("dcs_miz_add_group", send(secret), /must end in/);
   await refused("dcs_miz_add_group", send("\\\\server\\share\\a.ogg"), /Network and device paths/);
+  await refused("dcs_miz_add_group", send("a.ogg"), /full path/);
   await refused("dcs_miz_add_group", send(directory), /regular file|EISDIR|EPERM|EACCES/);
   const play = (kind: string, file: string) => ({ sessionId, type: "once", conditions: [], actions: [{ kind, file }] });
   await refused("dcs_miz_add_trigger", play("sound", secret), /must end in/);
   await refused("dcs_miz_add_trigger", play("do_script_file", secret), /must end in/);
+});
+
+test("a real mission can be explained as tool calls and rebuilt from them", async () => {
+  const { sessionId } = await call("dcs_miz_new", { theatre: "Caucasus" });
+  const sound = path.join(folder, "alarm.ogg");
+  writeFileSync(sound, "OggS-test");
+  await call("dcs_miz_add_group", { sessionId, side: "red", country: "Russia", category: "vehicle", name: "Column", units: [{ type: "BTR-80", x: -281000, y: 647000, heading: 90 }, { type: "BTR-80", x: -281000, y: 646950, heading: 90 }] });
+  await call("dcs_miz_add_static", { sessionId, side: "red", country: "Russia", name: "Store", unitName: "Store itself", type: "Hangar A", x: -281200, y: 647200 });
+  await call("dcs_miz_add_trigger_zone", { sessionId, name: "Everywhere", x: -281000, y: 647000, radius: 575757 });
+  await call("dcs_miz_add_trigger", { sessionId, type: "once", comment: "Alarm", conditions: [{ kind: "group_dead", group: "Column" }], actions: [{ kind: "sound", file: sound }] });
+  await call("dcs_miz_add_goal", { sessionId, goal: { side: "blue", comment: "Awarded by a script", score: 10, conditions: [] } });
+  await call("dcs_miz_add_goal", { sessionId, goal: { side: "blue", comment: "Column gone", score: 50, conditions: [{ kind: "group_dead", group: "Column" }] } });
+  const source = path.join(folder, "source.miz"), made = (await call("dcs_miz_save_as", { sessionId, outPath: "made.miz" })).outPath;
+  await refused("dcs_miz_rebuild", { path: made }, /not saved by the Mission Editor/);
+  // The editor fills in the options on its first save.
+  const zip = new AdmZip(made);
+  zip.deleteFile("options");
+  zip.addFile("options", Buffer.from('options = { ["difficulty"] = { ["units"] = "imperial" } }'));
+  zip.writeZip(source);
+  const before = readFileSync(source);
+
+  const { overview, groups } = await call("dcs_miz_explain", { path: source });
+  assert.deepEqual(groups, ["Column"]);
+  assert.equal(overview.triggers, 1);
+  const [trigger] = (await call("dcs_miz_explain", { path: source, part: "triggers" })).steps;
+  assert.equal(trigger.arguments.actions[0].file, `${source}::alarm.ogg`);
+  // The call works as given, sound included.
+  const next = await call("dcs_miz_new", { theatre: "Caucasus" });
+  await call("dcs_miz_add_group", { sessionId: next.sessionId, ...(await call("dcs_miz_explain", { path: source, part: "groups", name: "col" })).steps[0].arguments });
+  await call(trigger.tool, { sessionId: next.sessionId, ...trigger.arguments });
+
+  const copy = await call("dcs_miz_rebuild", { path: source });
+  assert.equal(path.dirname(copy.outPath), path.dirname(made), "the copy belongs in the mission folder");
+  assert.equal(path.basename(copy.outPath), "Rebuilt source.miz");
+  assert.deepEqual(copy.refused, []);
+  assert.equal(copy.samePercent, 100, JSON.stringify(copy.different));
+  assert.deepEqual(readFileSync(source), before);
+  await refused("dcs_miz_rebuild", { path: source }, /not saved/);
+  const { mission } = await loadMission(copy.outPath);
+  assert.deepEqual(Object.keys(mission.result.blue.conditions), ["2"], "a goal without conditions keeps its number but has no check");
 });
 
 test("editor settings are checked by name and type", async () => {

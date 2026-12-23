@@ -10,7 +10,7 @@ import { toolsetOf, toolsets } from "./toolsets.js";
 import { runInRequest } from "../request.js";
 
 /** The mission-production guides, served through this tool as well as resources: some clients never let the model read a resource. */
-const GUIDES = { archetypes: "mission-archetypes.md", checklist: "mission-content.md" } as const;
+const GUIDES = { archetypes: "mission-archetypes.md", checklist: "mission-content.md", "real-missions": "real-missions.md" } as const;
 
 /**
  * guide=scenario: the shipped example specifications for dcs_scenario_validate/generate. No topic = the examples
@@ -167,10 +167,10 @@ export function registerCatalogueTool(server: McpServer, entries: Map<string, Ca
     {
       title: "Find DCS Sortie MCP tools",
       description:
-        "Find the right tool from plain words (query), or read a guide. Search results are ranked, name each tool's toolset and are paged with nextOffset. guide=archetypes: mission-type recipes (deep interdiction, Fulda Gap, emergency CAS, SEAD, scramble, fleet defense, CAP, escort, convoy/SCUD hunt, helicopter ops, strike package, historical, night). guide=checklist: mission build order and toolsets; topic=<toolset id> (terrain-placement, mission-scripting, voice-comms, ...) for when to use one, its calling order and tools. guide=scenario: example specifications; topic=<name> for one full JSON to copy and edit. guide=schema: the complete argument schema of a tool that is listed in outline; topic=<tool>.<argument>.<field>. enable=[<toolset id>]: turn on toolsets when only the core tools are listed (a search result with listed=false needs this first; if it still cannot be called, use dcs_run_tool).",
+        "Find the right tool from plain words (query), or read a guide. Search results are ranked, name each tool's toolset and are paged with nextOffset. guide=archetypes: mission-type recipes (deep interdiction, Fulda Gap, emergency CAS, SEAD, scramble, fleet defense, CAP, escort, convoy/SCUD hunt, helicopter ops, strike package, historical, night). guide=checklist: mission build order and toolsets; topic=<toolset id> (terrain-placement, mission-scripting, voice-comms, ...) for when to use one, its calling order and tools. guide=real-missions: how real missions are built, how to learn from one, and mistakes to avoid. guide=scenario: example specifications; topic=<name> for one full JSON to copy and edit. guide=schema: the complete argument schema of a tool that is listed in outline; topic=<tool>.<argument>.<field>. enable=[<toolset id>]: turn on toolsets when only the core tools are listed (a search result with listed=false needs this first; if it still cannot be called, use dcs_run_tool).",
       inputSchema: z
         .object({
-          guide: z.enum(["archetypes", "checklist", "scenario", "schema"]).optional(),
+          guide: z.enum(["archetypes", "checklist", "real-missions", "scenario", "schema"]).optional(),
           topic: z.string().max(200).default(""),
           query: z.string().max(200).default(""),
           enable: z.array(z.string().max(60)).min(1).max(30).optional(),

@@ -46,6 +46,7 @@ import { registerRuntimeTools } from "./tools/runtime.js";
 import { registerAircraftRuntimeTools } from "./tools/aircraft-runtime.js";
 import { hostField, portField, registerBridgeTools } from "./tools/bridge.js";
 import { registerMizExtendedTools } from "./tools/miz-extended.js";
+import { registerMizRebuildTools } from "./tools/miz-rebuild.js";
 import { registerMizExactTools } from "./tools/miz-exact.js";
 import { registerMizInspectEditTools } from "./tools/miz-inspect-edit.js";
 import { registerDataQualityTools } from "./tools/data-quality.js";
@@ -108,6 +109,7 @@ function createServer({ names: selected, expandable }: Selection): { server: Mcp
   registerDiagnosticTools(server);
   registerResources(server);
   registerPrompts(server);
+  registerMizRebuildTools(server, catalogue.entries);
   registerCatalogueTool(server, catalogue.entries);
   const unknown = [...(selected ?? [])].filter(name => !catalogue.known.has(name));
   if (unknown.length) throw new Error(`Unknown --tools names: ${unknown.join(', ')}`);

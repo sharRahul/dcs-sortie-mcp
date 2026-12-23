@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import luaparse from 'luaparse';
 import { parseLuaAssignment } from '../miz/lua.js';
-import { registerTypeSource, type StaticType } from '../data/reference.js';
+import { registerSceneryTypeSource, type StaticType } from '../data/reference.js';
 import { findSavedGamesDirs } from './install.js';
 
 export interface SceneryAsset extends StaticType { file: string }
@@ -86,9 +86,9 @@ export function installedSceneryAssets(env: NodeJS.ProcessEnv = process.env): Sc
 }
 export function enableInstalledSceneryTypes(env: NodeJS.ProcessEnv = process.env): SceneryAsset[] {
   const assets = installedSceneryAssets(env), byType = new Map(assets.map(a => [a.type, a]));
-  if (assets.length) registerTypeSource({
+  registerSceneryTypeSource(assets.length ? {
     find(type) { const entry = byType.get(type); return entry ? { category: 'static', entry } : undefined; },
     list() { return assets.map(a => ({ type: a.type, category: 'static' as const })); },
-  }, true);
+  } : undefined);
   return assets;
 }

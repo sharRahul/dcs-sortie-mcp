@@ -39,6 +39,7 @@ const CORE_TOOLS = [
   "dcs_miz_build_mission",
   "dcs_miz_new",
   "dcs_miz_open",
+  "dcs_miz_explain",
   "dcs_miz_get_summary",
   "dcs_miz_list_groups",
   "dcs_miz_get_group",

@@ -46,8 +46,7 @@ import { countryOffers } from "../data/reference.js";
 import type { MissionSession } from "../miz/sessions.js";
 import { claimStartAirfields } from "../miz/logistics.js";
 import type { MissionDocument } from "../types.js";
-import { basename } from "node:path";
-import { assetBudget, readAsset } from "./read-asset.js";
+import { assetBudget, assetName, readAsset } from "./read-asset.js";
 
 const sessionIdField = z.string().min(1).describe("Session id from dcs_miz_open or dcs_miz_new");
 
@@ -73,7 +72,7 @@ async function materializeResources(
     const content = within(await readAsset(filePath, type));
     const result = addResource(
       { mission: session.mission, mapResource: session.mapResource, files: session.files },
-      basename(filePath),
+      assetName(filePath),
       content
     );
     action.resourceKey = result.key;
@@ -357,7 +356,7 @@ ${n}`).join(""), {
           sessionId: sessionIdField,
           name: z.string().min(1).max(64),
           ...positionFields,
-          radius: z.number().min(1).max(500000).describe("Zone radius in metres"),
+          radius: z.number().min(1).max(1_000_000).describe("Zone radius in metres"),
         })
         .strict(),
       outputSchema: z.object({ added: z.string(), zoneCount: z.number() }),

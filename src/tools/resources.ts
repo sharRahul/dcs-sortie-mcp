@@ -25,6 +25,7 @@ export function registerResources(server: McpServer): void {
     ["mission-production-contracts", "dcs://skills/mission-production/contracts", "references/workflow.md"],
     ["mission-content-checklist", "dcs://skills/mission-production/checklist", "references/mission-content.md"],
     ["mission-archetypes", "dcs://skills/mission-production/archetypes", "references/mission-archetypes.md"],
+    ["real-missions", "dcs://skills/mission-production/real-missions", "references/real-missions.md"],
   ] as const)
     server.registerResource(
       name,
@@ -37,11 +38,15 @@ export function registerResources(server: McpServer): void {
               ? "Mission build order and toolsets"
               : name === "mission-archetypes"
                 ? "Mission archetypes"
+                : name === "real-missions"
+                  ? "What real missions taught this server"
                 : "Mission production tool contracts",
         description:
           name === "mission-content-checklist"
             ? "Mission execution order and complete toolsets: when to call every tool, prerequisites, platforms/flights, ordered Lua, payloads, terrain, scenery, routes/logic, voices and validation."
-            : name === "mission-archetypes"
+            : name === "real-missions"
+              ? "How missions saved by the Mission Editor are built, how to learn from one, and the mistakes generated missions make."
+              : name === "mission-archetypes"
               ? "Fourteen common mission types (deep interdiction, Fulda Gap, emergency CAS, SEAD, scramble, fleet defense, CAP, escort, convoy/SCUD hunt, helicopter ops, strike package, historical, night) as build recipes with tools and verified status."
               : "Built-in workflow for planning, generation, validation, revision and flight evidence.",
         mimeType: "text/markdown",

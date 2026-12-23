@@ -283,7 +283,8 @@ function route(kind: MissionKind, helicopter: boolean, slow: boolean, home: XY, 
   const at = (along: number, right = 0) => ({ x: Math.round(home.x + ahead.x * along - ahead.y * right), y: Math.round(home.y + ahead.y * along + ahead.x * right) });
   // In from the left or the right, by a wider or a tighter way.
   const bend = (options.pick(2) ? -1 : 1) * (0.8 + options.pick(6) / 10);
-  const low = helicopter, speedMps = low ? 45 : slow ? 130 : 220, cruise = low ? 100 : slow ? 4_500 : 6_100;
+  // Real attack flights peak at 2,000-5,500 m in fast jets and 1,500-4,000 m in slow ones (middle half); drawn from the safer upper part.
+  const low = helicopter, speedMps = low ? 45 : slow ? 130 : 220, cruise = low ? 100 : slow ? 2_000 + options.pick(5) * 500 : 3_000 + options.pick(6) * 500;
   const point = (name: string, where: XY, altitudeMetres = cruise): WaypointArgs => ({ name, ...where, altitudeMetres, speedMps });
   if (kind === "CAP") {
     const height = 6_000 + options.pick(5) * 500, half = 15_000 + options.pick(4) * 5_000, ahead = reach - 10_000 - options.pick(4) * 2_000;
@@ -295,8 +296,8 @@ function route(kind: MissionKind, helicopter: boolean, slow: boolean, home: XY, 
   }
   const goal = first ?? target;
   return [
-    point("Departure", at(Math.min(15_000, reach * 0.2)), low ? 100 : 3_000), point("Ingress", at(reach * 0.5, reach * 0.12 * bend)), point("Initial point", at(reach - Math.min(low ? 7_000 : 20_000, reach * 0.35), reach * 0.05 * bend)),
-    point("Target", { x: Math.round(goal.x), y: Math.round(goal.y) }), point("Egress", at(reach - Math.min(low ? 8_000 : 18_000, reach * 0.35), -reach * 0.2 * bend)), point("Return", at(Math.min(15_000, reach * 0.25), -4_000 * bend), low ? 100 : 2_500),
+    point("Departure", at(Math.min(15_000, reach * 0.2)), low ? 100 : Math.min(cruise, 3_000)), point("Ingress", at(reach * 0.5, reach * 0.12 * bend)), point("Initial point", at(reach - Math.min(low ? 7_000 : 20_000, reach * 0.35), reach * 0.05 * bend)),
+    point("Target", { x: Math.round(goal.x), y: Math.round(goal.y) }), point("Egress", at(reach - Math.min(low ? 8_000 : 18_000, reach * 0.35), -reach * 0.2 * bend)), point("Return", at(Math.min(15_000, reach * 0.25), -4_000 * bend), low ? 100 : Math.min(cruise, 2_500)),
   ];
 }
 /** The two ends of the patrol, called by where they really lie. */

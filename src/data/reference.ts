@@ -276,13 +276,10 @@ let extraTypes: ExtraTypeSource | undefined;
  */
 let installTypes: ExtraTypeSource | undefined;
 export function registerInstallTypeSource(source: ExtraTypeSource | undefined): void { installTypes = source; }
-export function registerTypeSource(source: ExtraTypeSource | undefined, append = false): void {
-  const previous = extraTypes;
-  extraTypes = append && source && previous ? {
-    find(type) { return previous.find(type) ?? source.find(type); },
-    list() { return [...new Map([...previous.list(), ...source.list()].map(t => [t.type, t])).values()]; },
-  } : source;
-}
+/** Objects declared by the install and by mods. A slot of its own for the same reason: learning types used to drop them. */
+let sceneryTypes: ExtraTypeSource | undefined;
+export function registerSceneryTypeSource(source: ExtraTypeSource | undefined): void { sceneryTypes = source; }
+export function registerTypeSource(source: ExtraTypeSource | undefined): void { extraTypes = source; }
 
 type TypeHit = { category: UnitCategory; entry: NamedType | FlyingType | StaticType; source: "bundled" | "install" | "learned" };
 
@@ -312,7 +309,7 @@ export function findUnitType(type: string): TypeHit | undefined {
   // The bundled catalogue always wins, so a learned entry can never shadow it.
   const installed = installTypes?.find(type);
   if (installed) return { ...installed, source: "install" };
-  const extra = extraTypes?.find(type);
+  const extra = extraTypes?.find(type) ?? sceneryTypes?.find(type);
   return extra ? { ...extra, source: "learned" } : undefined;
 }
 

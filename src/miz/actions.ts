@@ -76,7 +76,8 @@ function enumFor(param: string): (string | number)[] | undefined {
   switch (param) {
     case 'expend': return ['Auto', ...values('DCS_enum_AI_expend_list')];
     case 'pattern': return [...values('DCS_enum_AI_orbitPattern'), 'Anchored'];
-    case 'designation': return values('DCS_enum_AI_designate_list');
+    // The wiki does not list the combination; the editor offers it and missions DCS ships use it.
+    case 'designation': return [...values('DCS_enum_AI_designate_list'), 'WP+Laser'];
     case 'modulation': return [0, 1];
     default: return undefined;
   }

@@ -415,6 +415,8 @@ export interface AddStaticArgs {
   country: string;
   countryId?: number;
   name: string;
+  /** Default: the same as `name`. */
+  unitName?: string;
   type: string;
   x: number;
   y: number;
@@ -501,7 +503,8 @@ function staticCategory(type: string): { category: string; shape?: string; rate?
 export function addStatic(mission: LuaTable, args: AddStaticArgs): LuaTable {
   const names = allNames(mission);
   if (names.groups.has(args.name)) throw new Error(`A group named '${args.name}' already exists`);
-  if (names.units.has(args.name)) throw new Error(`A unit named '${args.name}' already exists`);
+  const unitName = args.unitName ?? args.name;
+  if (names.units.has(unitName)) throw new Error(`A unit named '${unitName}' already exists`);
   const meta = staticCategory(args.type);
   if (args.massKg !== undefined && !meta.canCargo) {
     throw new Error(`'${args.type}' is not a cargo static; massKg only applies to cargo.`);
@@ -535,7 +538,7 @@ export function addStatic(mission: LuaTable, args: AddStaticArgs): LuaTable {
   const ids = maxIds(mission);
   const heading = normalizeRadians((args.heading ?? 0) * DEG);
   const unit: LuaTable = {
-    name: args.name,
+    name: unitName,
     unitId: ids.unitId + 1,
     type: args.type,
     x: args.x,

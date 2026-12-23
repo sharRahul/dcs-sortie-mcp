@@ -472,7 +472,7 @@ export function registerMizEditingTools(server: McpServer): void {
         "needs effectPreset 1-8; the editor's preset labels live in a table this server cannot read, so they are not " +
         "named. liveryId applies to aircraft and ship statics. hiddenOnPlanner/hiddenOnMFD hide the object from the " +
         "planner map or cockpit moving maps only.\n\n" +
-        "Args: sessionId, side, country, name, type, x/y or lat/lon, heading? (degrees), hidden?, dead?, massKg?, " +
+        "Args: sessionId, side, country, name, unitName?, type, x/y or lat/lon, heading? (degrees), hidden?, dead?, massKg?, " +
         "effectPreset?, effectTransparency?, effectCourseDegrees?, liveryId?, hiddenOnPlanner?, hiddenOnMFD?\n\n" +
         "Returns JSON: { added, category }.",
       inputSchema: z
@@ -482,6 +482,7 @@ export function registerMizEditingTools(server: McpServer): void {
           country: z.string().min(1),
           countryId: z.number().int().optional(),
           name: z.string().min(1).max(64),
+          unitName: z.string().min(1).max(128).optional().describe("Name of the object itself; default: the same as name"),
           type: z.string().min(1),
           ...positionFields,
           heading: z.number().min(0).max(360).default(0),
@@ -507,6 +508,7 @@ export function registerMizEditingTools(server: McpServer): void {
         country: a.country,
         countryId: a.countryId,
         name: a.name,
+        unitName: a.unitName,
         type: a.type,
         x: pos.x,
         y: pos.y,

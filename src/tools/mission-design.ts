@@ -1,8 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { writeFlightAtc } from "../audio/atc-voice.js";
-import { readFile, stat } from "node:fs/promises";
-import { basename } from "node:path";
 import { missionReport } from "../miz/report.js";
 import {
   configurationSchema,
@@ -22,7 +20,7 @@ import { CHARACTER_LIMIT } from "../constants.js";
 import { generateCampaign, campaignSchema, generateScenario, scenarioSchema } from "../scenario/engine.js";
 import { refresh, requireSession, closeSession } from "../miz/sessions.js";
 import { buildResult } from "./format.js";
-import { ARCHIVE_LIMITS } from "../constants.js";
+import { assetName, readAsset } from "./read-asset.js";
 const sessionId = z.string().min(1);
 const writes = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 const read = { readOnlyHint: true, openWorldHint: false } as const;
@@ -176,12 +174,9 @@ export function registerMissionDesignTools(server: McpServer) {
           [...s.files].map(([n, b]) => [n, b.toString("base64")]),
           [...(s.removedEntries ?? [])],
         ]);
-      const info = await stat(a.path);
-      if (!info.isFile() || info.size > ARCHIVE_LIMITS.maxEntryUncompressed)
-        throw new Error("Asset path is not a file or exceeds size limit");
-      const bytes = await readFile(a.path),
+      const bytes = await readAsset(a.path),
         copy = copySession(s);
-      const data = embedAsset(copy, a.kind, a.fileName ?? basename(a.path), bytes, a.side, a.aircraft);
+      const data = embedAsset(copy, a.kind, a.fileName ?? assetName(a.path), bytes, a.side, a.aircraft);
       if (
         JSON.stringify([
           s.mission,
