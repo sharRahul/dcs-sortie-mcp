@@ -71,7 +71,7 @@ SA-6, SA-11, S-300), Patriot against Su-25T, a stand-off glide-bomb SEAD.
 - Map: site templates with real compositions (a launcher-only group never fires); EWR
   coverage; a friendly strike package that waits.
 - Logic: Skynet; the strike package pushes on a flag set when the radar group is dead.
-  Note `c_group_dead` fires on the launchers before every radar reports dead (CLAUDE.md).
+  Note `c_group_dead` fires on the launchers before every radar reports dead.
 
 ### 5. Airbase under attack: scramble
 The enemy strikes the player's base. The player takes off under fire. Variants: a surprise

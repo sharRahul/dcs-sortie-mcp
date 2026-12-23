@@ -71,8 +71,30 @@ export async function allOrNothing<T>(session: MissionSession, change: () => Pro
   }
 }
 
+const batched = new WeakSet<MissionSession>();
+
+/**
+ * For one call that makes many edits: the mission is serialised for its digest and snapshot once, at the end,
+ * instead of after every edit. The document stays current throughout; its digest is out of date until the end.
+ */
+export async function asOneEdit<T>(session: MissionSession, edits: () => Promise<T>): Promise<T> {
+  if (batched.has(session)) return edits();
+  batched.add(session);
+  try {
+    return await edits();
+  } finally {
+    batched.delete(session);
+    // A session closed on the way has no snapshot to keep.
+    if (sessions.get(session.id) === session) refresh(session);
+  }
+}
+
 /** Recompute the derived document after a mutation, and snapshot the session. */
 export function refresh(session: MissionSession): void {
+  if (batched.has(session)) {
+    session.document = buildMissionDocument(session.mission, session.dictionary, session.document.sourceDigest);
+    return;
+  }
   const bytes = missionBytes(session.mission);
   session.document = buildMissionDocument(session.mission, session.dictionary, sha256(bytes));
   snapshot(session, bytes);

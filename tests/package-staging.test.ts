@@ -9,7 +9,7 @@ import { stagePackage } from '../scripts/build/stage-package.mjs';
 
 test('package staging excludes ignored local files under an included documentation directory', { skip: !process.env.npm_execpath }, async t => {
   const stage = await mkdtemp(path.join(tmpdir(), 'dcs-stage-test-'));
-  const sentinel = path.join('docs/reviews', `local-release-sentinel-${randomUUID()}.log`);
+  const sentinel = path.join('docs/reference', `local-release-sentinel-${randomUUID()}.log`);
   t.after(async () => { await rm(sentinel, { force: true }); await rm(stage, { recursive: true, force: true }); });
   await writeFile(sentinel, 'local content must never ship');
   const staged = await stagePackage(process.cwd(), stage, process.env.npm_execpath);

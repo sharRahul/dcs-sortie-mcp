@@ -11,7 +11,7 @@ bridge-thread fixes, inventory and 0.2.0 authoring commits. GitHub open-issue se
 This document tracks DCS Sortie MCP's own authoring capabilities, validation coverage and
 remaining implementation work. Evidence comes from the source files and tests
 listed below, the repository history, local checks, and the existing verification
-notes in CLAUDE.md. The public pydcs implementation (https://github.com/pydcs/dcs)
+notes in CLAUDE.md and docs/development/notes. The public pydcs implementation (https://github.com/pydcs/dcs)
 is mission-format/reference-data evidence, not proof that this project's output
 runs inside DCS World.
 
@@ -40,7 +40,7 @@ T = implemented but insufficient runtime verification. Offline tests do not impl
 | Ground formations, convoys/patrols/assault/defence | P | authoring.ts mixed composition/spacing/routes | authoring.test.ts; column only |
 | Activation/deactivation, triggers/zones | F | authoring.ts trigger compiler, editing.ts reference protection | trig/oracle/runtime tests; prior DCS evidence in CLAUDE.md only for listed predicates |
 | SAM/EWR batteries, SA series/Patriot/NASAMS | T | miz/templates.ts; mixed groups | inventory.test.ts; per-template provenance, do not upgrade |
-| Skynet configuration | P | miz/frameworks.ts; ordered embedding, e2e setup | scripts.test.ts, prior sortie evidence in CLAUDE.md; no generic typed IADS configurator |
+| Skynet configuration | P | miz/frameworks.ts; ordered embedding, e2e setup | scripts.test.ts, prior sortie evidence in docs/development/notes; no generic typed IADS configurator |
 | Country compatibility / historical period | P/M | data/countries.json, real-world inventory | inventory.test.ts; no service-date dataset |
 | Carrier groups, escorts, naval routes | T | dressing.ts naval formations/air wings, authoring.ts routes | dressing.test.ts; offline only |
 | Carrier landing/recovery and deck compatibility | P | ship-relative departure link only | no recovery tests; no aircraft/carrier compatibility table |
@@ -59,7 +59,7 @@ verification.md and authoring.md.
 
 ## Changes implemented in this checkout
 
-New behavior is **offline tested only**. Historical DCS evidence in CLAUDE.md is
+New behavior is **offline tested only**. Historical DCS evidence in docs/development/notes is
 retained as prior project evidence, not a test performed during this assessment.
 
 | Capability | Result / implementation | Evidence and remaining limits |

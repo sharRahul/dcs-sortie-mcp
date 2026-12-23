@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseLuaAssignment, type LuaTable } from "../src/miz/lua.js";
 import { serializeLuaAssignment } from "../src/miz/serializer.js";
-import { closeSession, enableSessionPersistence, newSession, refresh, saveSessionAs } from "../src/miz/sessions.js";
+import { asOneEdit, closeSession, enableSessionPersistence, newSession, refresh, saveSessionAs } from "../src/miz/sessions.js";
 import { addGroundGroup, assertNamesFree, findGroup } from "../src/miz/authoring.js";
 import { missionReport } from "../src/miz/report.js";
 
@@ -92,4 +92,26 @@ test("an edit made while a save is running survives in the snapshot and stays un
   await saveSessionAs(s, path.join(state, "after.miz"));
   assert.equal(s.dirty, false);
   closeSession(s.id);
+});
+
+test("many edits as one: the document stays current, the snapshot is written once at the end, also after a failure", async () => {
+  enableSessionPersistence(state);
+  const s = newSession("Caucasus", 0), file = path.join(state, s.id, "mission.lua");
+  const add = (name: string) => { addGroundGroup(s.mission, "vehicle", group(name)); refresh(s); };
+  add("Before");
+  const digest = s.document.sourceDigest;
+  await assert.rejects(asOneEdit(s, async () => {
+    add("Inside");
+    await asOneEdit(s, async () => add("Nested"));
+    assert.equal(s.document.groups.length, 3);
+    assert.doesNotMatch(readFileSync(file, "utf8"), /"Inside"|"Nested"/);
+    throw new Error("stopped");
+  }), /stopped/);
+  assert.match(readFileSync(file, "utf8"), /"Inside"[^]*"Nested"/);
+  assert.notEqual(s.document.sourceDigest, digest);
+  add("After");
+  assert.match(readFileSync(file, "utf8"), /"After"/);
+
+  await asOneEdit(s, async () => { add("Late"); closeSession(s.id); });
+  assert.throws(() => statSync(file), "a closed session must not get its snapshot back");
 });

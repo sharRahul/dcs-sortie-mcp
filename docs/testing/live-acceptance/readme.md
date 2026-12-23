@@ -83,7 +83,7 @@ connection gaps and the initial batch) remain in `events.jsonl` as `UNCORRELATED
 and do not count toward the previous mission's results. The current hook supplies
 filename, generation and process identity; older hooks offer weaker identification.
 
-See [the 2026-11-26 workflow test](results-2026-11-26.md) for observed flight operations,
+See [the 2026-11-26 workflow test](https://github.com/sharRahul/dcs-sortie-mcp/blob/93b2932f627c3e525c3b9e8a2fa5c003c1bf18aa/docs/testing/live-acceptance/results-2026-11-26.md) for observed flight operations,
 framework startup and remaining combat/controller checks.
 
 While DCS is running, query `dcs_runtime_inspect` with the manifest group names and outcome flag; save the response alongside operator evidence. Log collection works after DCS closes and does not require bridge access.

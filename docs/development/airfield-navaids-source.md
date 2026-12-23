@@ -7,12 +7,17 @@ The source charts are **Aerodrome Data and Frequencies**, dated 01 February 2026
 by **Dima Kozyrev (DimOn)**. The author's DCS user-files listing describes the
 licence as “Freeware — free version, unlimited distribution”. See the
 [author's forum topic](https://forum.dcs.world/topic/269908-aerodrome-data-and-frequencies/)
-for the source. GitHub retains only the 32 DAY table PNGs used to generate the
-dataset, plus the author's original `Readme.txt`, in `sources/airfield-navaids/`.
-These source images are excluded from the npm package. NIGHT, map and unused pages
-are excluded from Git.
+for the source. The 32 DAY table PNGs used to generate the dataset, and the author's
+original `Readme.txt`, are no longer in the current tree. They remain in the repository's
+history: [sources/airfield-navaids](https://github.com/sharRahul/dcs-sortie-mcp/tree/93b2932f627c3e525c3b9e8a2fa5c003c1bf18aa/sources/airfield-navaids).
 
-Contributors can regenerate from the retained images in a clone. The generated
+To regenerate, first restore them into the ignored `sources/` folder of a full clone:
+
+```sh
+git restore --source=93b2932f627c3e525c3b9e8a2fa5c003c1bf18aa --worktree -- sources/airfield-navaids
+```
+
+The generated
 JSON retains the SHA-256 hashes of the table images used, under `_images_sha256`,
 so contributors can compare their source copy with the original inputs.
 

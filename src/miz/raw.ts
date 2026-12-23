@@ -25,8 +25,6 @@ import { serializeLuaAssignment } from './serializer.js';
 const MAX_DEPTH = 24;
 const MAX_NODES = 50_000;
 
-export interface PathStep { key: string | number }
-
 /**
  * Parse `coalition.blue.country[1].plane.group[2].name` into steps. Bracket indices are
  * numbers (Lua tables in a .miz are 1-based arrays), dotted names are strings. A quoted

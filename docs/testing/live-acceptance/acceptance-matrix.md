@@ -1,7 +1,7 @@
 # Release acceptance matrix
 
 This page is the current status of live acceptance. It supersedes the status lines in
-[results-2026-11-17.md](results-2026-11-17.md) and the first bullet of
+[results-2026-11-17.md](https://github.com/sharRahul/dcs-sortie-mcp/blob/93b2932f627c3e525c3b9e8a2fa5c003c1bf18aa/docs/testing/live-acceptance/results-2026-11-17.md) and the first bullet of
 [known_limitations.md](known_limitations.md), which describe the state on 17 November.
 Dated evidence is in [verification.md](../../development/verification.md); each row names
 the section.
@@ -55,7 +55,7 @@ that the files open; a full ME_OPEN check still needs every panel compared again
 | Event monitoring | SUPERSEDED → PASS | 17 Nov: `available=false`. Fixed by the hook observer (`source=hook_observer`) | "eventMonitoring" + "Resolved since" |
 | Mission swap via `dcs_load_mission` | OPEN (DCS limit) | `net.load_mission` does nothing in single player started from `DCS.exe <miz>`; relaunching DCS is the working route | "Installed-client live run" |
 | Paused-runtime contract | OPEN | 17 Nov: returned frozen state where the test plan expects an unavailable error | results-2026-11-17 |
-| Triggers: start/once/change/group_dead/zones | PASS | — | CLAUDE.md "Verified in DCS" |
+| Triggers: start/once/change/group_dead/zones | PASS | — | docs/development/notes/triggers.md "Verified in DCS" |
 | MIST/MOOSE/Skynet/Splash load order | PASS | — | Multiple sorties |
 | Reactive spawn, late activation | PASS | — | 0.6.3 run, Black Dagger |
 | Scripted ATC, ground phase | PASS | Startup/taxi/takeoff F10 sequence | "Depth sortie, live (2026-11-21)" |
