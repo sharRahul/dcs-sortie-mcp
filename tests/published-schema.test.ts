@@ -42,7 +42,7 @@ test("argument documentation names only arguments that exist", () => {
 test("the tool list stays within its size budget", () => {
   // It was 646,000 characters before outlines. Clients carry this in every conversation.
   const total = JSON.stringify(tools).length;
-  assert.ok(total < 375_000, `tools/list is ${total} characters`);
+  assert.ok(total < 382_000, `tools/list is ${total} characters`);
   for (const t of tools) assert.ok(JSON.stringify(t).length < 20_000, `${t.name} is too large; outline it in published-schema.ts`);
 });
 

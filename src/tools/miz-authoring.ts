@@ -1,4 +1,5 @@
 /** Offline `.miz` authoring tools: create, modify, and save missions (copy-on-write). */
+import { conditionSchema, fileActionSchema, kindsOf } from "../miz/trigger-schema.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { missionOutputPath } from '../mission-output.js';
@@ -45,37 +46,11 @@ import { countryOffers } from "../data/reference.js";
 import type { MissionSession } from "../miz/sessions.js";
 import { claimStartAirfields } from "../miz/logistics.js";
 import type { MissionDocument } from "../types.js";
-import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
+import { assetBudget, assetName, readAsset } from "./read-asset.js";
 
 const sessionIdField = z.string().min(1).describe("Session id from dcs_miz_open or dcs_miz_new");
 
 const sideField = z.enum(["red", "blue", "neutrals"]).describe("Coalition side");
-
-const unitTypeField = z
-  .enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND_UNIT", "SHIP"])
-  .describe("Unit category filter");
-
-/** Shared shape of the text-message actions. */
-const messageFields = {
-  text: z.string().min(1).describe("Message text (stored in the mission dictionary)"),
-  seconds: z.number().int().min(1).optional().describe("How long the message stays on screen"),
-  clearview: z.boolean().optional().describe("Clear other messages first"),
-  delaySeconds: z.number().int().min(0).optional().describe("Delay before the message appears"),
-};
-
-/** The per-group message is the one text action DCS gives no delay parameter. */
-const { delaySeconds: _groupMessageHasNoDelay, ...groupMessageFields } = messageFields;
-
-/** Actions that reference a file embedded in the .miz take a path on disk. */
-const RESOURCE_ACTION_KINDS = new Set([
-  "sound",
-  "sound_to_coalition",
-  "sound_to_group",
-  "sound_to_unit",
-  "radio_transmission",
-  "do_script_file",
-]);
 
 /**
  * Turn `file` (a path on disk) into an embedded resource + key, in place.
@@ -87,15 +62,17 @@ async function materializeResources(
   session: MissionSession,
   actions: Record<string, unknown>[]
 ): Promise<{ fileName: string; key: string; bytes: number; reused: boolean }[]> {
-  const embedded: { fileName: string; key: string; bytes: number; reused: boolean }[] = [];
+  const embedded: { fileName: string; key: string; bytes: number; reused: boolean }[] = [], within = assetBudget();
   for (const action of actions) {
-    if (!RESOURCE_ACTION_KINDS.has(String(action.kind))) continue;
+    if (typeof action.file === "string" && action.resourceKey !== undefined) throw new Error(`${String(action.kind)}: give file or resourceKey, not both`);
+    if ("file" in action && typeof action.file !== "string") delete action.file;
     const filePath = action.file;
     if (typeof filePath !== "string") continue;
-    const content = await readFile(filePath);
+    const kind = String(action.kind), type = kind === "do_script_file" ? "script" : /picture/.test(kind) ? "picture" : "sound";
+    const content = within(await readAsset(filePath, type));
     const result = addResource(
       { mission: session.mission, mapResource: session.mapResource, files: session.files },
-      basename(filePath),
+      assetName(filePath),
       content
     );
     action.resourceKey = result.key;
@@ -379,7 +356,7 @@ ${n}`).join(""), {
           sessionId: sessionIdField,
           name: z.string().min(1).max(64),
           ...positionFields,
-          radius: z.number().min(1).max(500000).describe("Zone radius in metres"),
+          radius: z.number().min(1).max(1_000_000).describe("Zone radius in metres"),
         })
         .strict(),
       outputSchema: z.object({ added: z.string(), zoneCount: z.number() }),
@@ -533,19 +510,10 @@ ${n}`).join(""), {
         "exist in the mission is an error rather than a silently dead trigger. Flags are integers.\n\n" +
         "Trigger types: 'once' (fires once), 'continuous' (every time the condition holds), " +
         "'change' (each false->true transition), 'start' (mission start).\n\n" +
-        "Conditions (ANDed): time_after{seconds}, time_since_flag{flag,seconds}, flag_is_true{flag}, " +
-        "flag_is_false{flag}, flag_equals{flag,value}, flag_more{flag,value}, unit_in_zone{unit,zone}, " +
-        "unit_out_zone{unit,zone}, unit_dead{unit}, group_dead{group}, group_life_less{group,percent}, " +
-        "part_of_group_in_zone{group,zone}, part_of_coalition_in_zone{coalition,zone,unitType?}, " +
-        "random_less{percent}. Put {kind:'or'} between conditions to OR the groups on either side " +
-        "(A, B, or, C means (A and B) or C), as the editor's OR rule does.\n\n" +
-        "Actions: message{text,seconds?,clearview?,delaySeconds?}, " +
-        "message_to_coalition{coalition,text,...}, set_flag{flag,value?}, clear_flag{flag}, " +
-        "activate_group{group}, deactivate_group{group}, group_on{group}, group_off{group}, " +
-        "explode{zone,power?,altitudeMetres?}, smoke{zone,preset?,density?}, " +
-        "signal_flare{zone,color?,altitudeMetres?,bearing?}, end_mission{winner,delaySeconds?}, " +
-        "add_radio_item{text,flag,value?} (F10 item for everyone), add_radio_item_for_coalition{coalition,text,flag,value?} " +
-        "(only that side sees it), sound / sound_to_coalition / sound_to_group / sound_to_unit{file,...}, do_script{text}.\n\n" +
+        "Conditions (all must hold; put {kind:'or'} between two to start an OR group, so A, B, or, C means (A and B) or C): " +
+        `${kindsOf(conditionSchema)}.\n\n` +
+        `Actions: ${kindsOf(fileActionSchema)}.\n\n` +
+        "file is a path on this PC and is embedded for you. Speeds are m/s, angles as the editor shows them. cockpit_* use the aircraft's own argument, device and command numbers: copy them from its files or a working mission.\n\n" +
         "Args:\n  - sessionId\n  - type ('once'|'continuous'|'change'|'start')\n  - comment?\n" +
         "  - conditions: [ ... ] (empty means 'always')\n  - actions: [ ... ]\n\n" +
         "Returns JSON: { triggerIndex, triggerCount, compiled }.",
@@ -554,242 +522,8 @@ ${n}`).join(""), {
           sessionId: sessionIdField,
           type: z.enum(["once", "continuous", "change", "start"]).default("once"),
           comment: z.string().max(200).optional(),
-          conditions: z
-            .array(
-              z.union([
-                z.object({ kind: z.literal("time_after"), seconds: z.number().int().min(0) }).strict(),
-                z
-                  .object({
-                    kind: z.literal("time_since_flag"),
-                    flag: z.number().int(),
-                    seconds: z.number().int().min(0),
-                  })
-                  .strict(),
-                z.object({ kind: z.literal("flag_is_true"), flag: z.number().int() }).strict(),
-                z.object({ kind: z.literal("flag_is_false"), flag: z.number().int() }).strict(),
-                z
-                  .object({ kind: z.literal("flag_equals"), flag: z.number().int(), value: z.number().int() })
-                  .strict(),
-                z
-                  .object({ kind: z.literal("flag_more"), flag: z.number().int(), value: z.number().int() })
-                  .strict(),
-                z
-                  .object({ kind: z.literal("unit_in_zone"), unit: z.string().min(1), zone: z.string().min(1) })
-                  .strict(),
-                z
-                  .object({ kind: z.literal("unit_out_zone"), unit: z.string().min(1), zone: z.string().min(1) })
-                  .strict(),
-                z.object({ kind: z.literal("unit_dead"), unit: z.string().min(1) }).strict(),
-                z.object({ kind: z.literal("group_dead"), group: z.string().min(1) }).strict(),
-                z
-                  .object({
-                    kind: z.literal("group_life_less"),
-                    group: z.string().min(1),
-                    percent: z.number().int().min(0).max(100),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("part_of_group_in_zone"),
-                    group: z.string().min(1),
-                    zone: z.string().min(1),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("part_of_coalition_in_zone"),
-                    coalition: sideField,
-                    zone: z.string().min(1),
-                    unitType: unitTypeField.optional(),
-                  })
-                  .strict(),
-                z.object({ kind: z.literal("random_less"), percent: z.number().int().min(0).max(100) }).strict(),
-                // Not a predicate: splits the ANDed list into OR groups, as the editor's OR rule does.
-                z.object({ kind: z.literal("or") }).strict(),
-              ])
-            )
-            .describe("Trigger conditions, ANDed together. An empty list means 'always'."),
-          actions: z
-            .array(
-              z.union([
-                z.object({ kind: z.literal("message"), ...messageFields }).strict(),
-                z
-                  .object({ kind: z.literal("message_to_coalition"), coalition: sideField, ...messageFields })
-                  .strict(),
-                z
-                  .object({ kind: z.literal("set_flag"), flag: z.number().int(), value: z.number().int().optional() })
-                  .strict(),
-                z.object({ kind: z.literal("clear_flag"), flag: z.number().int() }).strict(),
-                z.object({ kind: z.literal("activate_group"), group: z.string().min(1) }).strict(),
-                z.object({ kind: z.literal("deactivate_group"), group: z.string().min(1) }).strict(),
-                z.object({ kind: z.literal("group_on"), group: z.string().min(1) }).strict(),
-                z.object({ kind: z.literal("group_off"), group: z.string().min(1) }).strict(),
-                z
-                  .object({
-                    kind: z.literal("explode"),
-                    zone: z.string().min(1),
-                    power: z.number().min(1).max(10000).optional().describe("Explosion power"),
-                    altitudeMetres: z.number().min(0).optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("smoke"),
-                    zone: z.string().min(1),
-                    preset: z.number().int().min(1).max(8).optional().describe("DCS smoke preset"),
-                    density: z.number().int().min(1).max(4).optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("signal_flare"),
-                    zone: z.string().min(1),
-                    color: z.number().int().min(0).max(3).optional().describe("0=green 1=red 2=white 3=yellow"),
-                    altitudeMetres: z.number().min(0).optional(),
-                    bearing: z.number().min(0).max(359).optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("end_mission"),
-                    winner: sideField,
-                    delaySeconds: z.number().int().min(0).optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("message_to_group"),
-                    group: z.string().min(1),
-                    ...groupMessageFields,
-                  })
-                  .strict(),
-                z.object({ kind: z.literal("message_to_unit"), unit: z.string().min(1), ...messageFields }).strict(),
-                z
-                  .object({
-                    kind: z.literal("message_to_country"),
-                    countryId: z.number().int().min(0).describe("DCS country id, e.g. 2 = USA, 0 = Russia"),
-                    ...messageFields,
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("set_flag_random"),
-                    flag: z.number().int(),
-                    min: z.number().int(),
-                    max: z.number().int(),
-                  })
-                  .strict(),
-                z.object({ kind: z.literal("group_resume"), group: z.string().min(1) }).strict(),
-
-                // --- radio menu (F10 "Other") ---
-                z
-                  .object({
-                    kind: z.literal("add_radio_item"),
-                    text: z.string().min(1).describe("Menu label"),
-                    flag: z.number().int().describe("Flag set when the player picks the item"),
-                    value: z.number().int().optional().describe("Value written to the flag (default 1)"),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("add_radio_item_for_coalition"),
-                    coalition: sideField,
-                    text: z.string().min(1).describe("Menu label, shown only to that coalition"),
-                    flag: z.number().int().describe("Flag set when a player picks the item"),
-                    value: z.number().int().optional().describe("Value written to the flag (default 1)"),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("add_radio_item_for_group"),
-                    group: z.string().min(1),
-                    text: z.string().min(1),
-                    flag: z.number().int(),
-                    value: z.number().int().optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("wait_for_user_flag"),
-                    flag: z.number().int().describe("Flag a radio menu item raises when picked"),
-                    flagBack: z.number().int().optional(),
-                  })
-                  .strict(),
-                z.object({ kind: z.literal("remove_radio_item"), text: z.string().min(1) }).strict(),
-                z
-                  .object({
-                    kind: z.literal("remove_radio_item_for_group"),
-                    group: z.string().min(1),
-                    text: z.string().min(1),
-                  })
-                  .strict(),
-
-                // --- sound / radio (file is a path on disk; it is embedded in the .miz) ---
-                z
-                  .object({
-                    kind: z.literal("sound"),
-                    file: z.string().min(1),
-                    delaySeconds: z.number().int().min(0).optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("sound_to_coalition"),
-                    coalition: sideField,
-                    file: z.string().min(1),
-                    delaySeconds: z.number().int().min(0).optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("sound_to_unit"),
-                    unit: z.string().min(1),
-                    file: z.string().min(1),
-                    delaySeconds: z.number().int().min(0).optional(),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("sound_to_group"),
-                    group: z.string().min(1),
-                    file: z.string().min(1),
-                    delaySeconds: z.number().int().min(0).optional(),
-                  })
-                  .strict(),
-                z.object({ kind: z.literal("stop_sound") }).strict(),
-                z
-                  .object({
-                    kind: z.literal("radio_transmission"),
-                    file: z.string().min(1).describe("Path to an .ogg to embed and broadcast"),
-                    zone: z.string().min(1).describe("Trigger zone the transmitter sits in"),
-                    frequencyMHz: z.number().min(0).describe("Frequency in MHz, e.g. 251 or 127.5"),
-                    name: z.string().min(1).describe("Transmission name (used to stop it later)"),
-                    power: z.number().int().min(1).optional(),
-                    modulationAM: z.boolean().optional().describe("true = AM (default), false = FM"),
-                    loop: z.boolean().optional(),
-                    delaySeconds: z.number().int().min(0).optional(),
-                    micEffects: z.boolean().optional(),
-                    squelchEffects: z.boolean().optional(),
-                  })
-                  .strict(),
-
-                // --- scripting ---
-                z
-                  .object({
-                    kind: z.literal("do_script"),
-                    text: z.string().min(1).describe("Inline Lua run in the mission environment"),
-                  })
-                  .strict(),
-                z
-                  .object({
-                    kind: z.literal("do_script_file"),
-                    file: z.string().min(1).describe("Path to a .lua file to embed and run"),
-                  })
-                  .strict(),
-              ])
-            )
-            .min(1)
-            .describe("Trigger actions"),
+          conditions: z.array(conditionSchema).max(100).describe("All must hold; {kind:'or'} between two starts an OR group; an empty list means always"),
+          actions: z.array(fileActionSchema).min(1).max(100).describe("Run in order"),
         })
         .strict(),
       outputSchema: z.object({

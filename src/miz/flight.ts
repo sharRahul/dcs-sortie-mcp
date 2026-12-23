@@ -209,7 +209,9 @@ export function createFlight(mission: LuaTable, args: CreateFlightArgs) {
   if (hasCountryCoverage && countryOffers(args.country, args.type) === false) throw new Error(`${args.country} is not offered '${args.type}' by the bundled DCS catalogue`);
   if (!Number.isInteger(args.count) || args.count < 1 || args.count > 4) throw new Error('Role templates support 1..4 aircraft');
   if (args.composition) throw new Error('Role flights require one aircraft type');
-  if (['escort', 'interception', 'strike'].includes(args.role) && !args.targetGroup) throw new Error(`${args.role} requires targetGroup`);
+  // A person can be given the target later: the target area is built around the player's flight.
+  const targetLater = args.role === 'strike' && !args.targetGroup && ['Player', 'Client'].includes(args.skill ?? '');
+  if (['escort', 'interception', 'strike'].includes(args.role) && !args.targetGroup && !targetLater) throw new Error(`${args.role} requires targetGroup. Place the target first; only a player's strike flight can be created before its target.`);
   if (args.targetGroup && !['escort', 'interception', 'strike', 'CAS', 'SEAD', 'DEAD'].includes(args.role)) throw new Error('targetGroup does not apply to this role');
   if (['BARCAP', 'TARCAP', 'AWACS', 'tanker'].includes(args.role) && !args.orbit) throw new Error(`${args.role} requires orbit geometry`);
   // A strike against a group needs the CAS task, whose AttackGroup action is documented.
@@ -261,6 +263,7 @@ export function createFlight(mission: LuaTable, args: CreateFlightArgs) {
   if (armed && !loadout) {
     warnings.push('No weapons are loaded: pick a stock preset with dcs_list_loadouts and apply it with dcs_miz_apply_loadout (or set pylons with dcs_miz_set_payload). An unarmed flight flies its tasks and cannot fire.');
   }
+  if (targetLater) warnings.push('No target yet. Build it next (dcs_miz_add_defended_area), then give the flight its route with dcs_miz_set_route and its target with dcs_miz_add_waypoint_task (attack_group).');
   if (landing) warnings.push(`Waypoint ${landing.waypointIndex} lands at ${landing.airfield}. To add points before it, give the whole route with dcs_miz_set_route.`);
   if (attackWaypoint && !landing) {
     warnings.push(`After the target leg (waypoint ${attackWaypoint}) the AI lands at the NEAREST airfield, which may be enemy-held: add dcs_miz_add_airfield_landing to send it home.`);

@@ -58,13 +58,15 @@ function assertGenerated(mission: LuaTable, side: Side) {
 }
 
 /** Rebuild one side's result tables from its goals, keeping each goal's compiled condition. */
-function rebuildSide(mission: LuaTable, side: Side, conditionFor: (resultIndexBefore: number | undefined, goalIndex: number) => string) {
+function rebuildSide(mission: LuaTable, side: Side, conditionFor: (goalIndex: number) => string | undefined) {
   const result = (mission.result ??= {}) as LuaTable;
   const sideGoals = ordinals(mission).filter(g => g.side === side);
   const r: LuaTable = { conditions: {}, actions: {}, func: {} };
   sideGoals.forEach((g, i) => {
     const k = i + 1;
-    (r.conditions as LuaTable)[k] = conditionFor(undefined, g.index);
+    const condition = conditionFor(g.index);
+    if (condition === undefined) return; // a goal without conditions has no entry, as in the editor's files
+    (r.conditions as LuaTable)[k] = condition;
     (r.actions as LuaTable)[k] = `a_set_mission_result(${g.goal.score})`;
     (r.func as LuaTable)[k] = funcstr(side, k);
   });
@@ -78,14 +80,14 @@ export function removeGoal(mission: LuaTable, index: number) {
   if (!hit) throw new Error(`No goal ${index}`);
   assertGenerated(mission, hit.side);
   const oldConditions = asTable(asTable(asTable(mission.result)?.[hit.side])?.conditions) ?? {};
-  const conditionByGoal = new Map(before.filter(g => g.side === hit.side).map(g => [g.index, String(oldConditions[g.resultIndex] ?? 'return(false)')]));
+  const conditionByGoal = new Map(before.filter(g => g.side === hit.side).map(g => [g.index, oldConditions[g.resultIndex] as string | undefined]));
   const goals = asTable(mission.goals)!;
   const kept = goalsOf(mission).filter(g => g.index !== index);
   const newIndexOf = new Map<number, number>();
   for (const k of Object.keys(goals)) delete goals[k];
   kept.forEach((g, i) => { goals[i + 1] = g.goal; newIndexOf.set(g.index, i + 1); });
   const conditionByNew = new Map([...conditionByGoal].map(([old, c]) => [newIndexOf.get(old)!, c]));
-  rebuildSide(mission, hit.side, (_, goalIndex) => conditionByNew.get(goalIndex)!);
+  rebuildSide(mission, hit.side, (goalIndex) => conditionByNew.get(goalIndex));
   return { removed: index, side: hit.side, remaining: kept.length };
 }
 
@@ -100,7 +102,7 @@ export function modifyGoal(mission: LuaTable, index: number, input: z.input<type
   if (!hit) throw new Error(`No goal ${index}`);
   assertGenerated(mission, hit.side);
   const side = asTable(asTable(mission.result)?.[hit.side]);
-  let condition = String(asTable(side?.conditions)?.[hit.resultIndex] ?? 'return(false)');
+  let condition = asTable(side?.conditions)?.[hit.resultIndex] as string | undefined;
   if (change.conditions) {
     // Compile on a scratch copy with the oracle-backed compiler, exactly as addGoal does.
     const scratch = structuredClone(mission);
@@ -111,7 +113,7 @@ export function modifyGoal(mission: LuaTable, index: number, input: z.input<type
   if (change.score !== undefined) hit.goal.score = change.score;
   if (change.comment !== undefined) hit.goal.comment = change.comment;
   const conditions = new Map(ordinals(mission).filter(g => g.side === hit.side)
-    .map(g => [g.index, g.index === index ? condition : String(asTable(side?.conditions)?.[g.resultIndex] ?? 'return(false)')]));
-  rebuildSide(mission, hit.side, (_, goalIndex) => conditions.get(goalIndex)!);
+    .map(g => [g.index, g.index === index ? condition : asTable(side?.conditions)?.[g.resultIndex] as string | undefined]));
+  rebuildSide(mission, hit.side, (goalIndex) => conditions.get(goalIndex));
   return { index, side: hit.side, changed: Object.keys(change) };
 }

@@ -234,10 +234,13 @@ export function theatre(name: string): Theatre {
 
 let countryIndex: Map<string, Country> | undefined;
 /** Find a country by name (case-insensitive) or short code. */
+/** The Mission Editor's own names in a mission file, where pydcs has another (measured in editor-saved missions). */
+export const EDITOR_COUNTRY_NAMES: Record<number, string> = { 80: "CJTF Blue", 81: "CJTF Red", 82: "UN" };
+
 export function findCountry(name: string): Country | undefined {
   if (!countryIndex) {
     countryIndex = new Map();
-    for (const c of countries()) for (const key of [normalize(c.name), normalize(c.short)]) if (!countryIndex.has(key)) countryIndex.set(key, c);
+    for (const c of countries()) for (const key of [c.name, c.short, EDITOR_COUNTRY_NAMES[c.id] ?? c.name].map(normalize)) if (!countryIndex.has(key)) countryIndex.set(key, c);
   }
   return countryIndex.get(normalize(name));
 }
@@ -273,13 +276,10 @@ let extraTypes: ExtraTypeSource | undefined;
  */
 let installTypes: ExtraTypeSource | undefined;
 export function registerInstallTypeSource(source: ExtraTypeSource | undefined): void { installTypes = source; }
-export function registerTypeSource(source: ExtraTypeSource | undefined, append = false): void {
-  const previous = extraTypes;
-  extraTypes = append && source && previous ? {
-    find(type) { return previous.find(type) ?? source.find(type); },
-    list() { return [...new Map([...previous.list(), ...source.list()].map(t => [t.type, t])).values()]; },
-  } : source;
-}
+/** Objects declared by the install and by mods. A slot of its own for the same reason: learning types used to drop them. */
+let sceneryTypes: ExtraTypeSource | undefined;
+export function registerSceneryTypeSource(source: ExtraTypeSource | undefined): void { sceneryTypes = source; }
+export function registerTypeSource(source: ExtraTypeSource | undefined): void { extraTypes = source; }
 
 type TypeHit = { category: UnitCategory; entry: NamedType | FlyingType | StaticType; source: "bundled" | "install" | "learned" };
 
@@ -309,7 +309,7 @@ export function findUnitType(type: string): TypeHit | undefined {
   // The bundled catalogue always wins, so a learned entry can never shadow it.
   const installed = installTypes?.find(type);
   if (installed) return { ...installed, source: "install" };
-  const extra = extraTypes?.find(type);
+  const extra = extraTypes?.find(type) ?? sceneryTypes?.find(type);
   return extra ? { ...extra, source: "learned" } : undefined;
 }
 
@@ -332,7 +332,7 @@ export function theatreAirports(theatreName: string): {
     const known = [...new Set([...Object.keys(theatres()), ...extraTheatres])].join(", ");
     throw new Error(
       `Unknown theatre '${theatreName}'. Supported: ${known}.` +
-        (extraTheatres.length ? "" : " A theatre with no bundled data needs an airbase pack sampled from a running mission (dcs_airbase_build_pack).")
+        (extraTheatres.length ? "" : " A map with no bundled data gets its airfields from missions on this PC (dcs_find_ground_spots reads them) or from an airbase pack sampled from a running mission (dcs_airbase_build_pack).")
     );
   }
   const seen = new Set(bundled.map((a) => a.id));

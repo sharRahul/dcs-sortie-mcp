@@ -678,8 +678,8 @@ node --import tsx scripts/dev/sweep-validator.ts "<missions folder>" ["<more>" .
 
 ### The trigger surface roughly doubled, all of it oracle-backed
 
-`tests/fixtures/trig-oracle.json` now holds **66 predicates and 41 whole triggers covering all
-four types** (was 45 and 36). New conditions: `c_group_alive`, `c_unit_damaged`,
+`tests/fixtures/trig-oracle.json` now holds **137 predicates and 41 whole triggers covering all
+four types** (66 before 2026-12-23, 45 and 36 before that). New conditions: `c_group_alive`, `c_unit_damaged`,
 `c_all_of_group_in_zone`, `c_part_of_group_out_zone`, `c_unit_in_zone_unit`,
 `c_unit_altitude_higher`, `c_unit_altitude_higher_AGL`, `c_unit_altitude_lower`,
 `c_missile_in_zone`, `c_bomb_in_zone`. New actions: `a_explosion_unit`, `a_explosion_marker`,
@@ -1346,3 +1346,60 @@ with tests. The rules they leave behind:
   `ai_task[1]` / `set_ai_task[1]`, never in `group`.
 - `sweep-validator.ts` takes about 10 s now (one process per core). 2,788 missions, zero ERRORs on 2026-12-22.
 - To verify in DCS: patrols holding their track, late fighters coming up, attack flights going home.
+
+## One-call missions and learning from the user (2026-12-23) — offline only
+
+- `dcs_miz_build_mission` = `planMission` (`mission-choices.ts`: what is chosen and why) + `buildMission` (`build-mission.ts`: the steps, in the
+  order of `next-steps.ts`). Every choice goes into `choices` with a reason; the tool never asks. A new must/usual step in `next-steps.ts` needs a step
+  in the builder: `tests/build-mission.test.ts` fails when a build leaves something unfinished.
+- It tries up to 8 places and skips thin ones (`ThinArea`, below 60% of the usual forces), then takes the best of those. A failed try closes its session.
+- It uses Windows voices only. Never make it use a paid voice service unasked.
+- `src/dcs/flown.ts`: who flew what, where and against whom. Recorded flights (`Tracks/*.trk`, which are missions with a track inside) weigh 3, own
+  missions 1, DCS's own 0. `readZipEntry` reads one member, because a track can be over 100 MB.
+- `src/dcs/learned-airfields.ts`: airfields of maps pydcs lacks (Iraq). Only slots seen in use are known. A name needs ED's beacons, and the numbering is
+  trusted only when at least 5 checked airfields all agree. A bundled airfield or an airbase pack always wins.
+- `learnInBackground` starts 15 s after connecting in 3 s slices (off: `DCS_MCP_BACKGROUND_LEARNING=false`; tests set it). A first build without it
+  may take 40 s.
+- Tests that start a server must not read this PC: set `DCS_SAVED_GAMES`, `DCS_INSTALL_DIR` and `DCS_MCP_GROUND_DIR` to an empty folder. That test found
+  that a PC without missions got no CAP mission.
+- `addRandomEvent` draws one number in a start trigger (`a_set_flag_random`) and gives each outcome its own trigger. `c_unit_altitude_lower_AGL` has one
+  oracle record, from a real mission.
+- `node scripts/dev/run-evals.mjs --missions` (costs usage) gives a real model the requests in `evals/requests.mjs` and scores the saved file.
+- To verify in DCS: one mission of each kind flown to the end (goals reached, landing noticed, raid drawn), the briefing picture, a parking start in Iraq.
+- `scripts/dev/compare-with-reference.ts --built <folder> <real missions...>` puts built missions beside real ones of the same kind (10-90% ranges). Run it after
+  changing the builder. In range means "as much as real missions have", never "good" or "flown".
+- The builder draws its amounts (`vary`), route shape, number of targets and extra events (`extras`) with `options.pick`, so missions differ. Tests pass a fixed or
+  seeded `pick`. Parked objects are counted against the kind's usual `statics`; a share of a big airfield's slots gave 230.
+- Moving columns start and end on known road points only. Maps with few of those get few or none: do not send them cross-country instead.
+
+## Rebuilding real missions through the tools (2026-12-23) — offline only
+
+- `scripts/dev/replicate-missions.ts` rebuilds editor-saved missions from nothing with ordinary tools (never `dcs_miz_set_value`) and compares every field.
+  Run `npm run build` first. It is the measure of what the tools cannot express: run it after changing any authoring tool, read "Refusals", fix the most
+  frequent. "Mission content" and "editor bookkeeping" (arrival times, road shapes, failures list, map view) are reported apart. The same fields do not
+  mean "flown".
+- `data/editor-fields.json` (`scripts/data/gen-editor-fields.ts`, about 10 s) lists every field, task parameter, option type and waypoint pair that at
+  least 3 of 3,269 editor-saved missions have. Names, types, counts and formation codes only. A field outside it is refused with the list of known ones.
+- `dcs_miz_add_group` (`full-group.ts`) writes one complete group exactly as told; `dcs_miz_set_fields` sets any known editor field. The convention-based
+  tools stay the first choice when the user has not given positions. Stores outside the pydcs list are only a warning in `add_group`.
+- `wrapTask` writes ControlledTask (`startWhen`/`stopWhen`). A route that loops is `GoToWaypoint` for vehicles and ships, `SwitchWaypoint` for aircraft.
+- `withTransmissions` embeds a TransmitMessage sound (`ResKey_advancedFile_`) and subtitle (`DictKey_subtitle_`), and undoes both on refusal.
+- `trigger-table.ts` holds 30 conditions and 38 actions as data; each has an oracle record (137 predicates, 41 whole triggers now). Add a row there, not a
+  new case. The oracle builder replaces written words with "sample": never put mission text into the fixture.
+- Real files say `CJTF Blue`, `CJTF Red`, `UN` (pydcs has longer names) and `GROUND` for ground vehicles in a zone. `EDITOR_COUNTRY_NAMES` holds the names.
+- Still refused on purpose: a group attacking itself, a trigger pushing a task that is not stored, fields fewer than 3 missions have.
+
+## Learning goes into the server (2026-12-23) — offline only
+
+- **What is learned about missions belongs where every agent gets it**, not only in this file: a check or default in a tool first, else
+  `skills/dcs-mission-production/references/real-missions.md` (served as `dcs_tool_catalogue guide=real-missions`). This file is for contributors.
+- **The standing loop** (the user's request): take real missions not tried before (`replicate-missions.ts --skip <another number>`), read "Refusals", fix the
+  tool, add a test, then build new missions and compare (`compare-with-reference.ts`). New missions always go to the MCP mission folder
+  (`missionOutputDirectory()`), including evaluation runs (`Evaluation/<id>`). Delete only test copies the run made itself.
+- `src/miz/rebuild.ts` holds how each part of a mission becomes tool calls. `dcs_miz_explain` lists the calls, `dcs_miz_rebuild` runs them through the
+  same handlers and schemas a client uses, and the script calls the tool. A new kind of content needs a step there.
+- Files a client names are read only through `readAsset` (`src/tools/read-asset.ts`): kind by extension, full path, no network path, size limits.
+  `<mission>.miz::<file>` reads one file out of a mission.
+- Learned types, installed scenery and install definitions each have their own slot in `reference.ts`. Sharing one made learning drop the scenery.
+- A goal without conditions has no entry in `mission.result` (54 of 54 cases in DCS's own missions) but keeps its number.
+- `dcs_miz_rebuild` needs more than 50 s above roughly 1,500 groups, because every call re-serialises the mission.

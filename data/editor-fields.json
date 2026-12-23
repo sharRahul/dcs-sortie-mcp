@@ -1,0 +1,3839 @@
+{
+ "_source": "Field names, types and counts from missions saved by the Mission Editor. No values, names, text or positions.",
+ "_missions": 3269,
+ "_sha256": "64e887341ea58f48d352248027b1b9f40ee17922c7f8167b0f41e7b815e92075",
+ "fields": {
+  "aircraft group": {
+   "DTC": {
+    "keys": [
+     "Presets"
+    ],
+    "missions": 158,
+    "types": [
+     "table"
+    ]
+   },
+   "INUFixPoints": {
+    "missions": 17,
+    "types": [
+     "table"
+    ]
+   },
+   "NavTargetPoints": {
+    "missions": 92,
+    "types": [
+     "table"
+    ]
+   },
+   "communication": {
+    "missions": 3268,
+    "types": [
+     "boolean"
+    ]
+   },
+   "condition": {
+    "missions": 3,
+    "types": [
+     "string"
+    ]
+   },
+   "dynSpawnTemplate": {
+    "missions": 1145,
+    "types": [
+     "boolean"
+    ]
+   },
+   "frequency": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "hidden": {
+    "missions": 3268,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnMFD": {
+    "missions": 206,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnPlanner": {
+    "missions": 477,
+    "types": [
+     "boolean"
+    ]
+   },
+   "lateActivation": {
+    "missions": 1474,
+    "types": [
+     "boolean"
+    ]
+   },
+   "modulation": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "probability": {
+    "missions": 25,
+    "types": [
+     "number"
+    ]
+   },
+   "radioSet": {
+    "missions": 3268,
+    "types": [
+     "boolean"
+    ]
+   },
+   "start_time": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "task": {
+    "missions": 3268,
+    "types": [
+     "string"
+    ]
+   },
+   "taskSelected": {
+    "missions": 2840,
+    "types": [
+     "boolean"
+    ]
+   },
+   "uncontrollable": {
+    "missions": 2362,
+    "types": [
+     "boolean"
+    ]
+   },
+   "uncontrolled": {
+    "missions": 3194,
+    "types": [
+     "boolean"
+    ]
+   }
+  },
+  "aircraft unit": {
+   "AddPropAircraft": {
+    "missions": 2590,
+    "types": [
+     "table"
+    ]
+   },
+   "DTC": {
+    "keys": [
+     "AutoLoad",
+     "Cartridges"
+    ],
+    "missions": 202,
+    "types": [
+     "table"
+    ]
+   },
+   "Radio": {
+    "missions": 1825,
+    "types": [
+     "table"
+    ]
+   },
+   "alt": {
+    "missions": 3267,
+    "types": [
+     "number"
+    ]
+   },
+   "alt_type": {
+    "missions": 3268,
+    "types": [
+     "string"
+    ]
+   },
+   "callsign": {
+    "keys": [
+     "name"
+    ],
+    "missions": 2932,
+    "types": [
+     "number",
+     "table"
+    ]
+   },
+   "civil_plane": {
+    "missions": 69,
+    "types": [
+     "boolean"
+    ]
+   },
+   "dataCartridge": {
+    "keys": [
+     "GroupsPoints",
+     "Points"
+    ],
+    "missions": 233,
+    "types": [
+     "table"
+    ]
+   },
+   "datalinks": {
+    "keys": [
+     "IDM",
+     "Link16",
+     "SADL"
+    ],
+    "missions": 945,
+    "types": [
+     "table"
+    ]
+   },
+   "hardpoint_racks": {
+    "missions": 2520,
+    "types": [
+     "boolean"
+    ]
+   },
+   "heading": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "livery_id": {
+    "missions": 3237,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "onboard_num": {
+    "missions": 3205,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "parking": {
+    "missions": 1759,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "parking_id": {
+    "missions": 2099,
+    "types": [
+     "string"
+    ]
+   },
+   "parking_landing": {
+    "missions": 561,
+    "types": [
+     "number"
+    ]
+   },
+   "parking_landing_id": {
+    "missions": 561,
+    "types": [
+     "string"
+    ]
+   },
+   "psi": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "ropeLength": {
+    "missions": 1264,
+    "types": [
+     "number"
+    ]
+   },
+   "skill": {
+    "missions": 3268,
+    "types": [
+     "string"
+    ]
+   },
+   "speed": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "type": {
+    "missions": 3268,
+    "types": [
+     "string"
+    ]
+   }
+  },
+  "aircraft waypoint": {
+   "ETA": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "ETA_locked": {
+    "missions": 3268,
+    "types": [
+     "boolean"
+    ]
+   },
+   "action": {
+    "missions": 3268,
+    "types": [
+     "string"
+    ]
+   },
+   "airdromeId": {
+    "missions": 2897,
+    "types": [
+     "number"
+    ]
+   },
+   "alt": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "alt_type": {
+    "missions": 3268,
+    "types": [
+     "string"
+    ]
+   },
+   "formation_template": {
+    "missions": 3220,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "helipadId": {
+    "missions": 863,
+    "types": [
+     "number"
+    ]
+   },
+   "linkUnit": {
+    "missions": 863,
+    "types": [
+     "number"
+    ]
+   },
+   "properties": {
+    "keys": [
+     "addopt",
+     "angle",
+     "scale",
+     "steer",
+     "vangle",
+     "vnav"
+    ],
+    "missions": 2409,
+    "types": [
+     "table"
+    ]
+   },
+   "speed": {
+    "missions": 3268,
+    "types": [
+     "number"
+    ]
+   },
+   "speed_locked": {
+    "missions": 3268,
+    "types": [
+     "boolean"
+    ]
+   },
+   "timeReFuAr": {
+    "missions": 146,
+    "types": [
+     "number"
+    ]
+   },
+   "type": {
+    "missions": 3268,
+    "types": [
+     "string"
+    ]
+   }
+  },
+  "ship group": {
+   "hidden": {
+    "missions": 1003,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnMFD": {
+    "missions": 29,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnPlanner": {
+    "missions": 110,
+    "types": [
+     "boolean"
+    ]
+   },
+   "lateActivation": {
+    "missions": 141,
+    "types": [
+     "boolean"
+    ]
+   },
+   "probability": {
+    "missions": 6,
+    "types": [
+     "number"
+    ]
+   },
+   "start_time": {
+    "missions": 1003,
+    "types": [
+     "number"
+    ]
+   },
+   "task": {
+    "missions": 5,
+    "types": [
+     "string"
+    ]
+   },
+   "taskSelected": {
+    "missions": 5,
+    "types": [
+     "boolean"
+    ]
+   },
+   "uncontrollable": {
+    "missions": 839,
+    "types": [
+     "boolean"
+    ]
+   },
+   "visible": {
+    "missions": 1003,
+    "types": [
+     "boolean"
+    ]
+   }
+  },
+  "ship unit": {
+   "Supercarrier": {
+    "keys": [
+     "air_wing"
+    ],
+    "missions": 6,
+    "types": [
+     "table"
+    ]
+   },
+   "frequency": {
+    "missions": 939,
+    "types": [
+     "number"
+    ]
+   },
+   "heading": {
+    "missions": 1003,
+    "types": [
+     "number"
+    ]
+   },
+   "livery_id": {
+    "missions": 353,
+    "types": [
+     "string"
+    ]
+   },
+   "modulation": {
+    "missions": 939,
+    "types": [
+     "number"
+    ]
+   },
+   "skill": {
+    "missions": 921,
+    "types": [
+     "string"
+    ]
+   },
+   "transportable": {
+    "keys": [
+     "randomTransportable"
+    ],
+    "missions": 158,
+    "types": [
+     "table"
+    ]
+   },
+   "type": {
+    "missions": 1003,
+    "types": [
+     "string"
+    ]
+   }
+  },
+  "ship waypoint": {
+   "ETA": {
+    "missions": 1003,
+    "types": [
+     "number"
+    ]
+   },
+   "ETA_locked": {
+    "missions": 1003,
+    "types": [
+     "boolean"
+    ]
+   },
+   "action": {
+    "missions": 1003,
+    "types": [
+     "string"
+    ]
+   },
+   "alt": {
+    "missions": 1003,
+    "types": [
+     "number"
+    ]
+   },
+   "alt_type": {
+    "missions": 1003,
+    "types": [
+     "string"
+    ]
+   },
+   "formation_template": {
+    "missions": 993,
+    "types": [
+     "string"
+    ]
+   },
+   "speed": {
+    "missions": 1003,
+    "types": [
+     "number"
+    ]
+   },
+   "speed_locked": {
+    "missions": 1003,
+    "types": [
+     "boolean"
+    ]
+   },
+   "type": {
+    "missions": 1003,
+    "types": [
+     "string"
+    ]
+   }
+  },
+  "static group": {
+   "dead": {
+    "missions": 2708,
+    "types": [
+     "boolean"
+    ]
+   },
+   "heading": {
+    "missions": 2709,
+    "types": [
+     "number"
+    ]
+   },
+   "hidden": {
+    "missions": 1910,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnMFD": {
+    "missions": 284,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnPlanner": {
+    "missions": 366,
+    "types": [
+     "boolean"
+    ]
+   },
+   "linkOffset": {
+    "missions": 1030,
+    "types": [
+     "boolean"
+    ]
+   }
+  },
+  "static unit": {
+   "canCargo": {
+    "missions": 914,
+    "types": [
+     "boolean"
+    ]
+   },
+   "cargo": {
+    "missions": 157,
+    "types": [
+     "number"
+    ]
+   },
+   "category": {
+    "missions": 2708,
+    "types": [
+     "string"
+    ]
+   },
+   "effectPreset": {
+    "missions": 321,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "effectTransparency": {
+    "missions": 394,
+    "types": [
+     "number"
+    ]
+   },
+   "heading": {
+    "missions": 2709,
+    "types": [
+     "number"
+    ]
+   },
+   "heliport_callsign_id": {
+    "missions": 595,
+    "types": [
+     "number"
+    ]
+   },
+   "heliport_frequency": {
+    "missions": 351,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "heliport_modulation": {
+    "missions": 536,
+    "types": [
+     "number"
+    ]
+   },
+   "lenght": {
+    "missions": 14,
+    "types": [
+     "number"
+    ]
+   },
+   "livery_id": {
+    "missions": 2458,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "mass": {
+    "missions": 572,
+    "types": [
+     "number"
+    ]
+   },
+   "offsets": {
+    "keys": [
+     "angle",
+     "x",
+     "y"
+    ],
+    "missions": 464,
+    "types": [
+     "table"
+    ]
+   },
+   "rate": {
+    "missions": 2296,
+    "types": [
+     "number",
+     "string"
+    ]
+   },
+   "shape_name": {
+    "missions": 1859,
+    "types": [
+     "string"
+    ]
+   },
+   "type": {
+    "missions": 2709,
+    "types": [
+     "string"
+    ]
+   }
+  },
+  "static waypoint": {
+   "action": {
+    "missions": 2709,
+    "types": [
+     "string"
+    ]
+   },
+   "alt": {
+    "missions": 2709,
+    "types": [
+     "number"
+    ]
+   },
+   "formation_template": {
+    "missions": 2709,
+    "types": [
+     "string"
+    ]
+   },
+   "linkUnit": {
+    "missions": 465,
+    "types": [
+     "number"
+    ]
+   },
+   "speed": {
+    "missions": 2709,
+    "types": [
+     "number"
+    ]
+   },
+   "type": {
+    "missions": 2709,
+    "types": [
+     "string"
+    ]
+   }
+  },
+  "vehicle group": {
+   "condition": {
+    "missions": 4,
+    "types": [
+     "string"
+    ]
+   },
+   "hidden": {
+    "missions": 2497,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnMFD": {
+    "missions": 249,
+    "types": [
+     "boolean"
+    ]
+   },
+   "hiddenOnPlanner": {
+    "missions": 413,
+    "types": [
+     "boolean"
+    ]
+   },
+   "lateActivation": {
+    "missions": 1034,
+    "types": [
+     "boolean"
+    ]
+   },
+   "manualHeading": {
+    "missions": 201,
+    "types": [
+     "boolean"
+    ]
+   },
+   "probability": {
+    "missions": 38,
+    "types": [
+     "number"
+    ]
+   },
+   "start_time": {
+    "missions": 2501,
+    "types": [
+     "number"
+    ]
+   },
+   "task": {
+    "missions": 2406,
+    "types": [
+     "string"
+    ]
+   },
+   "taskSelected": {
+    "missions": 2406,
+    "types": [
+     "boolean"
+    ]
+   },
+   "uncontrollable": {
+    "missions": 1513,
+    "types": [
+     "boolean"
+    ]
+   },
+   "visible": {
+    "missions": 2501,
+    "types": [
+     "boolean"
+    ]
+   }
+  },
+  "vehicle unit": {
+   "AddPropVehicle": {
+    "keys": [
+     "Branches",
+     "HedgeCutter",
+     "Hydraulic lifts extended",
+     "Shield",
+     "Tent",
+     "TentedRoof",
+     "Variant"
+    ],
+    "missions": 328,
+    "types": [
+     "table"
+    ]
+   },
+   "ammo": {
+    "keys": [
+     "WS"
+    ],
+    "missions": 29,
+    "types": [
+     "table"
+    ]
+   },
+   "coldAtStart": {
+    "missions": 1796,
+    "types": [
+     "boolean"
+    ]
+   },
+   "heading": {
+    "missions": 2501,
+    "types": [
+     "number"
+    ]
+   },
+   "livery_id": {
+    "missions": 415,
+    "types": [
+     "string"
+    ]
+   },
+   "playerCanDrive": {
+    "missions": 2500,
+    "types": [
+     "boolean"
+    ]
+   },
+   "skill": {
+    "missions": 2445,
+    "types": [
+     "string"
+    ]
+   },
+   "transportable": {
+    "keys": [
+     "randomTransportable"
+    ],
+    "missions": 587,
+    "types": [
+     "table"
+    ]
+   },
+   "type": {
+    "missions": 2501,
+    "types": [
+     "string"
+    ]
+   },
+   "wagons": {
+    "missions": 15,
+    "types": [
+     "table"
+    ]
+   }
+  },
+  "vehicle waypoint": {
+   "ETA": {
+    "missions": 2501,
+    "types": [
+     "number"
+    ]
+   },
+   "ETA_locked": {
+    "missions": 2501,
+    "types": [
+     "boolean"
+    ]
+   },
+   "action": {
+    "missions": 2501,
+    "types": [
+     "string"
+    ]
+   },
+   "alt": {
+    "missions": 2501,
+    "types": [
+     "number"
+    ]
+   },
+   "alt_type": {
+    "missions": 2501,
+    "types": [
+     "string"
+    ]
+   },
+   "formation_template": {
+    "missions": 2466,
+    "types": [
+     "string"
+    ]
+   },
+   "speed": {
+    "missions": 2501,
+    "types": [
+     "number"
+    ]
+   },
+   "speed_locked": {
+    "missions": 2501,
+    "types": [
+     "boolean"
+    ]
+   },
+   "type": {
+    "missions": 2501,
+    "types": [
+     "string"
+    ]
+   }
+  },
+  "weather": {
+   "atmosphere_type": {
+    "missions": 3269,
+    "types": [
+     "number"
+    ]
+   },
+   "clouds": {
+    "keys": [
+     "base",
+     "density",
+     "iprecptns",
+     "preset",
+     "thickness"
+    ],
+    "missions": 3269,
+    "types": [
+     "table"
+    ]
+   },
+   "cyclones": {
+    "missions": 3269,
+    "types": [
+     "table"
+    ]
+   },
+   "dust_density": {
+    "missions": 2998,
+    "types": [
+     "number"
+    ]
+   },
+   "enable_dust": {
+    "missions": 2998,
+    "types": [
+     "boolean"
+    ]
+   },
+   "enable_fog": {
+    "missions": 3221,
+    "types": [
+     "boolean"
+    ]
+   },
+   "fog": {
+    "keys": [
+     "density",
+     "mode",
+     "thickness",
+     "visibility"
+    ],
+    "missions": 3254,
+    "types": [
+     "table"
+    ]
+   },
+   "fog2": {
+    "keys": [
+     "manual",
+     "mode"
+    ],
+    "missions": 290,
+    "types": [
+     "table"
+    ]
+   },
+   "groundTurbulence": {
+    "missions": 3250,
+    "types": [
+     "number"
+    ]
+   },
+   "halo": {
+    "keys": [
+     "preset"
+    ],
+    "missions": 2214,
+    "types": [
+     "table"
+    ]
+   },
+   "modifiedTime": {
+    "missions": 2791,
+    "types": [
+     "boolean"
+    ]
+   },
+   "name_cn": {
+    "missions": 189,
+    "types": [
+     "string"
+    ]
+   },
+   "name_de": {
+    "missions": 238,
+    "types": [
+     "string"
+    ]
+   },
+   "name_es": {
+    "missions": 204,
+    "types": [
+     "string"
+    ]
+   },
+   "name_fr": {
+    "missions": 204,
+    "types": [
+     "string"
+    ]
+   },
+   "name_localize": {
+    "keys": [
+     "ru"
+    ],
+    "missions": 88,
+    "types": [
+     "table"
+    ]
+   },
+   "name_ru": {
+    "missions": 242,
+    "types": [
+     "string"
+    ]
+   },
+   "qnh": {
+    "missions": 3269,
+    "types": [
+     "number"
+    ]
+   },
+   "sea": {
+    "keys": [
+     "mode"
+    ],
+    "missions": 268,
+    "types": [
+     "table"
+    ]
+   },
+   "season": {
+    "keys": [
+     "iseason",
+     "temperature"
+    ],
+    "missions": 3269,
+    "types": [
+     "table"
+    ]
+   },
+   "turbulence": {
+    "keys": [
+     "at2000",
+     "at8000",
+     "atGround"
+    ],
+    "missions": 19,
+    "types": [
+     "table"
+    ]
+   },
+   "type_weather": {
+    "missions": 2786,
+    "types": [
+     "number"
+    ]
+   },
+   "visibility": {
+    "keys": [
+     "distance"
+    ],
+    "missions": 3265,
+    "types": [
+     "table"
+    ]
+   },
+   "wind": {
+    "keys": [
+     "at2000",
+     "at8000",
+     "atGround"
+    ],
+    "missions": 3269,
+    "types": [
+     "table"
+    ]
+   }
+  },
+  "zone": {
+   "color": {
+    "missions": 1799,
+    "types": [
+     "table"
+    ]
+   },
+   "heading": {
+    "missions": 658,
+    "types": [
+     "number"
+    ]
+   },
+   "hidden": {
+    "missions": 1799,
+    "types": [
+     "boolean"
+    ]
+   },
+   "linkUnit": {
+    "missions": 14,
+    "types": [
+     "number"
+    ]
+   },
+   "properties": {
+    "missions": 1122,
+    "types": [
+     "table"
+    ]
+   },
+   "radius": {
+    "missions": 1799,
+    "types": [
+     "number"
+    ]
+   },
+   "type": {
+    "missions": 1507,
+    "types": [
+     "number"
+    ]
+   }
+  }
+ },
+ "actions": {
+  "AWACS": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {}
+  },
+  "ActivateACLS": {
+   "categories": [
+    "ship"
+   ],
+   "kind": "command",
+   "params": {
+    "name": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "unitId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "ActivateBeacon": {
+   "categories": [
+    "plane",
+    "ship",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "AA": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "bearing": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "callsign": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "channel": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "frequency": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "modeChannel": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "name": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "system": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "type": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "unitId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "ActivateGCI": {
+   "categories": [
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "channel": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "radius": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "unitId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "ActivateICLS": {
+   "categories": [
+    "ship"
+   ],
+   "kind": "command",
+   "params": {
+    "channel": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "name": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "type": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "unitId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "ActivateLink4": {
+   "categories": [
+    "ship"
+   ],
+   "kind": "command",
+   "params": {
+    "frequency": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "name": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "unitId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "ActivateRSBN": {
+   "categories": [
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "callsign": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "channel": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Aerobatics": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "maneuversParams": {
+     "always": false,
+     "types": [
+      "table"
+     ]
+    },
+    "maneuversSequency": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    }
+   }
+  },
+  "AttackGroup": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "ship",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "altitudeEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackQty": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "counterbattaryRadius": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "direction": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "expend": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "groupId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "groupName": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "AttackMapObject": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "altitudeEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackQty": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "direction": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "expend": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "AttackUnit": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "altitudeEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackQty": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "direction": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "expend": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "unitId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Barcap": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "pattern": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "speed": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Bombing": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "altitudeEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackQty": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackType": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "defaultWeapon": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "direction": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "expend": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "BombingRunway": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "altitudeEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackQty": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "direction": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "expend": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "runwayId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "CargoTransportation": {
+   "categories": [
+    "helicopter"
+   ],
+   "kind": "task",
+   "params": {
+    "groupId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "unitId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "zoneId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "CarpetBombing": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "altitudeEnabled": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackQty": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackType": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "carpetLength": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "expend": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Disembarking": {
+   "categories": [
+    "helicopter"
+   ],
+   "kind": "task",
+   "params": {
+    "groupsForEmbarking": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "EPLRS": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "groupId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "value": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    }
+   }
+  },
+  "EWR": {
+   "categories": [
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "callname": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "number": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "EmbarkToTransport": {
+   "categories": [
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "concretteUnitChecked": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "selectedType": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "selectedUnit": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "zoneRadius": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Embarking": {
+   "categories": [
+    "helicopter",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "distribution": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "distributionFlag": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "duration": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "durationFlag": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "groupsForEmbarking": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "onStartMission": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "selectedTransport": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "EngageGroup": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "groupId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "groupName": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "priority": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "visible": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "EngageTargets": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "maxDist": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "maxDistEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "noTargetTypes": {
+     "always": false,
+     "types": [
+      "table"
+     ]
+    },
+    "priority": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "targetTypes": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "value": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    }
+   }
+  },
+  "EngageTargetsInZone": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "noTargetTypes": {
+     "always": false,
+     "types": [
+      "table"
+     ]
+    },
+    "priority": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "targetTypes": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "value": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "zoneRadius": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "EngageUnit": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEnabled": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "attackQty": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "direction": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "expend": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "priority": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "unitId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "visible": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Escort": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "engagementDistMax": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "groupId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndex": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndexFlag": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "lastWptIndexFlagChangedManually": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "noTargetTypes": {
+     "always": false,
+     "types": [
+      "table"
+     ]
+    },
+    "pos": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "targetTypes": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "value": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "x": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "FAC": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "callname": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "datalink": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "designation": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "frequency": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "modulation": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "number": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "FAC_AttackGroup": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "callname": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "callsign": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "counterbattaryRadius": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "datalink": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "designation": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "frequency": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "groupId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "groupName": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "laserCode": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "modulation": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "number": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "FAC_EngageGroup": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "callname": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "datalink": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "designation": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "frequency": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "groupId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "groupName": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    },
+    "modulation": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "number": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "priority": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "visible": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "FireAtPoint": {
+   "categories": [
+    "ship",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "MRSI": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "alt_type": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "altitude": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "counterbattaryRadius": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "expendQty": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "expendQtyEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "templateId": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "weaponType": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "zoneRadius": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Follow": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "escort": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "groupId": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndex": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndexFlag": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "lastWptIndexFlagChangedManually": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "pos": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    },
+    "x": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "GoToWaypoint": {
+   "categories": [
+    "ship",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "fromWaypointIndex": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "nWaypointIndx": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "GroundEscort": {
+   "categories": [
+    "helicopter"
+   ],
+   "kind": "task",
+   "params": {
+    "engagementDistMax": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "groupId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndex": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndexFlag": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "lastWptIndexFlagChangedManually": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "targetTypes": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    }
+   }
+  },
+  "Hold": {
+   "categories": [
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {
+    "templateId": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    }
+   }
+  },
+  "Land": {
+   "categories": [
+    "helicopter"
+   ],
+   "kind": "task",
+   "params": {
+    "combatLandingFlag": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "direction": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "duration": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "durationFlag": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "LoadingShip": {
+   "categories": [
+    "ship"
+   ],
+   "kind": "command",
+   "params": {
+    "cargo": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "unitId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "NoTask": {
+   "categories": [
+    "plane",
+    "vehicle"
+   ],
+   "kind": "task",
+   "params": {}
+  },
+  "Orbit": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "clockWise": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "hotLegDir": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "legLength": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "pattern": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "speed": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "speedEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "width": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "RecoveryTanker": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "altitude": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "altitudeEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "groupId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndex": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "lastWptIndexFlag": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "lastWptIndexFlagChangedManually": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "speed": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "speedEdited": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "targetTypes": {
+     "always": true,
+     "types": [
+      "table"
+     ]
+    }
+   }
+  },
+  "Refueling": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {}
+  },
+  "SMOKE_ON_OFF": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "command",
+   "params": {
+    "value": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    }
+   }
+  },
+  "Script": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "command": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    }
+   }
+  },
+  "SetCallsign": {
+   "categories": [
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "callname": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "callnameFlag": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "callsign": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "flag": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "frequency": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "modulation": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "number": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "SetFrequency": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "callname": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "frequency": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "modulation": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "number": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "power": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "SetFrequencyForUnit": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "command",
+   "params": {
+    "frequency": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "modulation": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "power": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "unitId": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "SetImmortal": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "ship",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "value": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    }
+   }
+  },
+  "SetInvisible": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "ship",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "flag": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    },
+    "frequency": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "modulation": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "value": {
+     "always": false,
+     "types": [
+      "boolean"
+     ]
+    }
+   }
+  },
+  "SetUnlimitedFuel": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "command",
+   "params": {
+    "value": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    }
+   }
+  },
+  "ShipHoldPoint": {
+   "categories": [
+    "ship"
+   ],
+   "kind": "task",
+   "params": {}
+  },
+  "Start": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "command",
+   "params": {}
+  },
+  "StopTransmission": {
+   "categories": [
+    "plane",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {}
+  },
+  "Strafing": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {
+    "attackQty": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "attackQtyLimit": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "direction": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "directionEnabled": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "expend": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "groupAttack": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "length": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "weaponType": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "x": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "y": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "SwitchWaypoint": {
+   "categories": [
+    "helicopter",
+    "plane"
+   ],
+   "kind": "command",
+   "params": {
+    "fromWaypointIndex": {
+     "always": false,
+     "types": [
+      "number"
+     ]
+    },
+    "goToWaypointIndex": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    }
+   }
+  },
+  "Tanker": {
+   "categories": [
+    "plane"
+   ],
+   "kind": "task",
+   "params": {}
+  },
+  "TransmitMessage": {
+   "categories": [
+    "helicopter",
+    "plane",
+    "vehicle"
+   ],
+   "kind": "command",
+   "params": {
+    "duration": {
+     "always": true,
+     "types": [
+      "number"
+     ]
+    },
+    "file": {
+     "always": true,
+     "types": [
+      "string"
+     ]
+    },
+    "loop": {
+     "always": true,
+     "types": [
+      "boolean"
+     ]
+    },
+    "subtitle": {
+     "always": false,
+     "types": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "options": {
+  "Air 0": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 1": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 10": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 13": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 14": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 15": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 16": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 17": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 18": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 19": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 21": {
+   "params": {
+    "noTargetTypes": [
+     "table"
+    ],
+    "targetTypes": [
+     "table"
+    ]
+   },
+   "types": [
+    "string",
+    "undefined"
+   ]
+  },
+  "Air 22": {
+   "params": {
+    "noTargetTypes": [
+     "table"
+    ],
+    "targetTypes": [
+     "table"
+    ]
+   },
+   "types": [
+    "string"
+   ]
+  },
+  "Air 23": {
+   "params": {
+    "noTargetTypes": [
+     "table"
+    ],
+    "targetTypes": [
+     "table"
+    ]
+   },
+   "types": [
+    "string"
+   ]
+  },
+  "Air 25": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 26": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 3": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 32": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 35": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Air 36": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 4": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Air 5": {
+   "codes": [
+    1114114,
+    131073,
+    131074,
+    131075,
+    196609,
+    196610,
+    196611,
+    2,
+    262145,
+    262146,
+    262147,
+    327681,
+    327682,
+    327683,
+    393217,
+    393218,
+    393219,
+    4,
+    458753,
+    458754,
+    524288,
+    589825,
+    589826,
+    589827,
+    590081,
+    6,
+    655361,
+    655362,
+    65537,
+    65538,
+    65539,
+    720896,
+    8,
+    917505,
+    917506
+   ],
+   "params": {
+    "formationIndex": [
+     "number"
+    ],
+    "variantIndex": [
+     "number"
+    ],
+    "zInverse": [
+     "number"
+    ]
+   },
+   "types": [
+    "number"
+   ]
+  },
+  "Air 6": {
+   "params": {},
+   "types": [
+    "boolean",
+    "number"
+   ]
+  },
+  "Air 7": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Ground 0": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Ground 20": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Ground 24": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Ground 27": {
+   "params": {},
+   "types": [
+    "number",
+    "undefined"
+   ]
+  },
+  "Ground 28": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Ground 30": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Ground 31": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Ground 8": {
+   "params": {},
+   "types": [
+    "boolean",
+    "number",
+    "undefined"
+   ]
+  },
+  "Ground 9": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Naval -1": {
+   "params": {},
+   "types": [
+    "undefined"
+   ]
+  },
+  "Naval 0": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Naval 20": {
+   "params": {},
+   "types": [
+    "boolean"
+   ]
+  },
+  "Naval 24": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  },
+  "Naval 9": {
+   "params": {},
+   "types": [
+    "number"
+   ]
+  }
+ },
+ "entry": {
+  "key": "string"
+ },
+ "control": {
+  "condition": {
+   "condition": "string",
+   "probability": "number",
+   "time": "number",
+   "userFlag": "string",
+   "userFlagValue": "boolean"
+  },
+  "stopCondition": {
+   "condition": "string",
+   "duration": "number",
+   "lastWaypoint": "number",
+   "time": "number",
+   "userFlag": "string",
+   "userFlagValue": "boolean"
+  }
+ },
+ "points": {
+  "aircraft": {
+   "Land": [
+    "Landing"
+   ],
+   "LandingReFuAr": [
+    "LandingReFuAr"
+   ],
+   "TakeOff": [
+    "From Runway"
+   ],
+   "TakeOffGround": [
+    "From Ground Area"
+   ],
+   "TakeOffGroundHot": [
+    "From Ground Area Hot"
+   ],
+   "TakeOffParking": [
+    "From Parking Area"
+   ],
+   "TakeOffParkingHot": [
+    "From Parking Area Hot"
+   ],
+   "Turning Point": [
+    "Fly Over Point",
+    "Turning Point"
+   ]
+  },
+  "ship": {
+   "Turning Point": [
+    "Turning Point"
+   ]
+  },
+  "vehicle": {
+   "On Railroads": [
+    "On Railroads"
+   ],
+   "Turning Point": [
+    "Cone",
+    "Custom",
+    "Diamond",
+    "EchelonL",
+    "EchelonR",
+    "Off Road",
+    "On Road",
+    "Rank",
+    "Vee"
+   ]
+  }
+ }
+}

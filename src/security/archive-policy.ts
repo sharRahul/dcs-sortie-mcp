@@ -58,10 +58,12 @@ export function assertArchiveWithinLimits(entries: EntryHeader[]): void {
     // A zero declaration with compressed payload bypassed older inflater limits.
     if (entry.uncompressedSize === 0 && entry.compressedSize > 2) throw new ArchivePolicyError(`Suspicious zero-size compressed entry '${entry.name}'`);
 
-    if (entry.uncompressedSize > ARCHIVE_LIMITS.maxEntryUncompressed) {
+    // A mission can carry a recorded flight of 100 MB. It is copied packed, never expanded, so only the total limits it.
+    const limit = /^track\//i.test(normalized) ? ARCHIVE_LIMITS.maxTotalUncompressed : ARCHIVE_LIMITS.maxEntryUncompressed;
+    if (entry.uncompressedSize > limit) {
       throw new ArchivePolicyError(
         `Entry '${entry.name}' expands to ${entry.uncompressedSize} bytes, ` +
-          `exceeding the per-entry limit of ${ARCHIVE_LIMITS.maxEntryUncompressed}`
+          `exceeding the per-entry limit of ${limit}`
       );
     }
 

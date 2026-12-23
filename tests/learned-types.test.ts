@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { learnFromMissions, enableLearnedTypes, learnedTypes, loadLearnedPacks, removeLearnedPack, learnedFingerprint } from '../src/dcs/mission-learned.js';
-import { findUnitType, registerTypeSource } from '../src/data/reference.js';
+import { findUnitType, registerSceneryTypeSource, registerTypeSource } from '../src/data/reference.js';
 import { newMissionTable, addAircraftGroup, addGroundGroup, findGroup } from '../src/miz/authoring.js';
 import { addStatic } from '../src/miz/editing.js';
 import { addFarp } from '../src/miz/dressing.js';
@@ -299,4 +299,15 @@ test('a type known only from missions is flagged as not present here', async (t)
   assert.ok(codes.includes('TYPE_NOT_ON_THIS_MACHINE'), `expected TYPE_NOT_ON_THIS_MACHINE, got ${codes.join(',')}`);
   assert.ok(!codes.includes('UNKNOWN_UNIT_TYPE'));
   assert.equal(report.errors.length, 0);
+});
+
+test('learning types keeps the objects read from the DCS install', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dcs-mcp-learn-'));
+  t.after(() => { registerTypeSource(undefined); registerSceneryTypeSource(undefined); rmSync(dir, { recursive: true, force: true }); });
+  registerSceneryTypeSource({
+    find: (type) => type === 'Installed hut' ? { category: 'static', entry: { type, name: type, group: 'mod', shape: null, category: 'Fortifications', rate: 1, canCargo: false } } : undefined,
+    list: () => [{ type: 'Installed hut', category: 'static' }],
+  });
+  enableLearnedTypes(dir);
+  assert.equal(findUnitType('Installed hut')?.category, 'static');
 });

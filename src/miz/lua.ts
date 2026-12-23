@@ -199,15 +199,23 @@ export function parseLuaAssignment(source: string, expectedName?: string): LuaTa
 /**
  * Parse a standalone DCS data file of the form `[local] name = { ... }` optionally followed
  * by `return name` (e.g. the MissionEditor UnitPayloads Lua files). Any other statement is refused,
- * and bare identifiers are allowed only from `constants`. Nothing is executed.
+ * and bare identifiers are allowed only from `constants`, or from `local x = "text"` / `local a, b = 1, 2`
+ * lines above the table (several of DCS's own files name their weapons that way). Nothing is executed.
  */
 export function parseLuaDataFile(source: string, name: string, constants: Readonly<Record<string, number | string>> = {}): LuaTable {
   const ast = luaparse.parse(source, { luaVersion: "5.1", comments: false, scope: false, locations: false }) as any;
   let value: LuaValue | undefined;
+  const known: Record<string, number | string> = Object.assign(Object.create(null), constants);
   for (const stmt of ast.body) {
     const assigns = stmt.type === "AssignmentStatement" || stmt.type === "LocalStatement";
     if (assigns && stmt.variables.length === 1 && stmt.variables[0]?.type === "Identifier" && stmt.variables[0].name === name && stmt.init?.length === 1) {
-      value = evalNode(stmt.init[0], constants);
+      value = evalNode(stmt.init[0], known);
+    } else if (stmt.type === "LocalStatement" && stmt.variables.length === stmt.init.length) {
+      const values = stmt.init.map((node: any) => evalNode(node, known));
+      stmt.variables.forEach((variable: any, i: number) => {
+        if (typeof values[i] !== "string" && typeof values[i] !== "number") throw new Error(`Refusing local '${variable.name}' in data file: not a plain text or number`);
+        known[variable.name] = values[i];
+      });
     } else if (stmt.type === "ReturnStatement" && stmt.arguments.length === 1 && stmt.arguments[0].type === "Identifier" && stmt.arguments[0].name === name) {
       continue;
     } else {

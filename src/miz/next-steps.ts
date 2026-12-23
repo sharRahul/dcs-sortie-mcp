@@ -60,7 +60,7 @@ export const STAGES: Stage[] = [
     { add: "trigger zones", features: ["zones"], unit: "zones", tools: ["dcs_miz_add_trigger_zone", "dcs_miz_add_quad_zone"] },
     { add: "events that react to the player", features: ["triggers"], unit: "triggers", tools: ["dcs_miz_trigger_capabilities", "dcs_miz_add_trigger", "dcs_miz_direct_mission"] },
     { add: "forces that appear or wake up later", features: ["activations", "lateActivated"], tools: ["dcs_miz_add_defended_area", "dcs_miz_add_reactive_spawn", "dcs_miz_set_ai_behaviour", "dcs_miz_add_unit_activation"] },
-    { add: "something that differs each time", features: ["randomness", "spawnChance"], tools: ["dcs_miz_add_trigger"] },
+    { add: "something that differs each time", features: ["randomness", "spawnChance"], tools: ["dcs_miz_add_random_event", "dcs_miz_add_trigger"] },
     { add: "a way to win or lose", features: ["goals", "endMission"], must: true, tools: ["dcs_miz_add_goal", "dcs_miz_add_trigger"] },
   ] },
   { id: "comms", title: "Radio and voices", toolsets: ["voice-comms"], steps: [
@@ -166,13 +166,13 @@ function unconfirmedGround(session: MissionSession): string[] {
 
 /**
  * The same, for the answers an assistant always reads: a new mission, validation and the save. In trials it
- * rarely asked for the next steps itself, but always made these calls.
+ * rarely asked for the next steps itself, but always made these calls. thin=false leaves out what is there but scarce.
  */
-export function unfinished(session: MissionSession): string[] {
+export function unfinished(session: MissionSession, { thin = true, unwanted = [] as FeatureId[] } = {}): string[] {
   // A mission opened from a file is someone's finished work: do not nag about it.
   if (session.sourcePath) return [];
-  const { missing, few } = sessionNextSteps(session);
-  const gaps = missing.filter((step) => step.need !== "common"), ground = unconfirmedGround(session), ai = aiProblems(session.mission);
+  const { missing, few: fewer } = sessionNextSteps(session), few = thin ? fewer : [];
+  const gaps = missing.filter((step) => step.need !== "common" && !unwanted.some((id) => STAGES.some(({ steps }) => steps.some((one) => one.add === step.add && one.features.includes(id))))), ground = unconfirmedGround(session), ai = aiProblems(session.mission);
   if (!gaps.length && !few.length && !ground.length && !ai.length) return [];
   return [
     ...(gaps.length ? [`NOT FINISHED: ${gaps.length} thing(s) to add now, in this order, before you save and report. Whoever asks for a mission expects these; listing them as "left out" is not enough. Skip one only if the request rules it out or the tool fails:`] : []),

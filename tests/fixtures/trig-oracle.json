@@ -78,6 +78,94 @@
       "lua": "a_clear_flag(8)"
     },
     {
+      "predicate": "a_cockpit_highlight",
+      "role": "action",
+      "spec": {
+        "element_name": "sample",
+        "size_of_box": 0,
+        "flag": 1,
+        "predicate": "a_cockpit_highlight",
+        "highlight_id": 1
+      },
+      "lua": "a_cockpit_highlight(1, \"sample\", 0, \"\")"
+    },
+    {
+      "predicate": "a_cockpit_highlight_indication",
+      "role": "action",
+      "spec": {
+        "element_name": "sample",
+        "size_of_box": 0.03,
+        "flag": 1,
+        "indicator_id": 5,
+        "predicate": "a_cockpit_highlight_indication",
+        "highlight_id": 5
+      },
+      "lua": "a_cockpit_highlight_indication(5, 5, \"sample\", 0.03, \"\")"
+    },
+    {
+      "predicate": "a_cockpit_highlight_position",
+      "role": "action",
+      "spec": {
+        "in_cockpit_position_y": -0.12,
+        "predicate": "a_cockpit_highlight_position",
+        "highlight_id": 1,
+        "in_cockpit_position_z": 0,
+        "size_of_box_x": 0,
+        "size_of_box_z": 0.16,
+        "in_cockpit_position_x": 0.9,
+        "size_of_box_y": 0.18,
+        "ai_task": {
+          "1": "",
+          "2": ""
+        }
+      },
+      "lua": "a_cockpit_highlight_position(1, 0.9, -0.12, 0, 0, 0.18, 0.16)"
+    },
+    {
+      "predicate": "a_cockpit_lock_player_seat",
+      "role": "action",
+      "spec": {
+        "number": 1,
+        "predicate": "a_cockpit_lock_player_seat",
+        "ai_task": {
+          "1": "",
+          "2": ""
+        }
+      },
+      "lua": "a_cockpit_lock_player_seat(1)"
+    },
+    {
+      "predicate": "a_cockpit_perform_clickable_action",
+      "role": "action",
+      "spec": {
+        "cockpit_device": 0,
+        "COCKPIT_ADDITIONAL_PLUGIN": "",
+        "command": 3001,
+        "predicate": "a_cockpit_perform_clickable_action",
+        "value": 0
+      },
+      "lua": "a_cockpit_perform_clickable_action(0, 3001, 0, \"\")"
+    },
+    {
+      "predicate": "a_cockpit_push_actor",
+      "role": "action",
+      "spec": {
+        "predicate": "a_cockpit_push_actor",
+        "number": 1
+      },
+      "lua": "a_cockpit_push_actor(1)"
+    },
+    {
+      "predicate": "a_cockpit_remove_highlight",
+      "role": "action",
+      "spec": {
+        "flag": 1,
+        "predicate": "a_cockpit_remove_highlight",
+        "highlight_id": 1
+      },
+      "lua": "a_cockpit_remove_highlight(1)"
+    },
+    {
       "predicate": "a_deactivate_group",
       "role": "action",
       "spec": {
@@ -87,35 +175,34 @@
       "lua": "a_deactivate_group(326)"
     },
     {
+      "predicate": "a_dec_flag",
+      "role": "action",
+      "spec": {
+        "seconds": 16,
+        "start_delay": 0,
+        "zone": 221,
+        "flag": 1,
+        "text": "DictKey_ActionText_585",
+        "predicate": "a_dec_flag",
+        "ai_task": {
+          "1": 68,
+          "2": 1
+        },
+        "value": 1,
+        "KeyDict_text": "DictKey_ActionText_585",
+        "group": 52,
+        "clearview": true
+      },
+      "lua": "a_dec_flag(1, 1)"
+    },
+    {
       "predicate": "a_do_script",
       "role": "action",
       "spec": {
-        "text": "GRPC.load()",
+        "text": "sample",
         "predicate": "a_do_script"
       },
-      "lua": "a_do_script(\"GRPC.load()\")",
-      "alternatives": [
-        "a_do_script(\"if Unit.getByName('MIG-21') then \\\nlocal weight = {1000, 1500, 2000}\\\nlocal choice = math.random(#weight)\\\ntrigger.action.setUnitInternalCargo('MIG-21', weight[choice])\\\nend\\\n\\\nif Unit.getByName('MIG-19') then \\\nlocal weight = {1000, 1500, 2000}\\\nlocal choice = math.random(#weight)\\\ntrigger.action.setUnitInternalCargo('MIG-19', weight[choice])\\\nend\\\n\\\nif Unit.getByName('MIG-23') then \\\nlocal weight = {1000, 1500, 2000}\\\nlocal choice = math.random(#weight)\\\ntrigger.action.setUnitInternalCargo('MIG-23', weight[choice])\\\nend\")",
-        "a_do_script(\"local cappers = {\\\"MIG-21\\\", \\\"MIG-23\\\", \\\"MIG-19\\\", \\\"MIG-29\\\", \\\"MIG-15\\\", \\\"SU-27\\\"}\\\nlocal capSelect = cappers[math.random(1,#cappers)]\\\nlocal choice = Group.getByName(capSelect)\\\nchoice:activate()\")",
-        "a_do_script(\"Kill = {}\\\nfunction Kill:onEvent(event)\\\n    if event.id == world.event.S_EVENT_KILL and event.initiator:getPlayerName() and event.target:getName() then\\\n                trigger.action.outText(event.target:getName()..\\\" killed by \\\"..event.initiator:getPlayerName(),5,false)\\\n                trigger.action.outText(event.initiator:getPlayerName()..\\\": Good kill, good kill! \\\",5,false)        \\\n                trigger.action.outSound(\\\"l10n/DEFAULT/Good Kill.ogg\\\")  \\\n                trigger.action.setUserFlag('Splash', 1)\\\n                end\\\n                end\\\nworld.addEventHandler(Kill)\\\n\\\n\\\nEject = {}\\\nfunction Eject:onEvent(event)\\\n    if event.id == world.event.S_EVENT_EJECTION and event.initiator:getName() then\\\n                trigger.action.outText(event.initiator:getName()..\\\" has ejected!! \\\",5,false)        \\\n                trigger.action.outSound(\\\"l10n/DEFAULT/ELT.ogg\\\", 2)    \\\n                end\\\n                end\\\nworld.addEventHandler(Eject)\")",
-        "a_do_script(\"\\\n-- CONFIG\\\nlocal POOL = { \\\"MIG-21\\\", \\\"MIG-23\\\", \\\"MIG-31\\\", \\\"MIG-29\\\", \\\"MIRAGE-F1\\\", \\\"SU-27\\\" }\\\nlocal RESPAWN_DELAY  = 20   -- seconds after a group is destroyed\\\nlocal CHECK_INTERVAL = 5    -- how often to check if current group is dead\\\nlocal ALLOW_REUSE    = true -- true = keep reusing names forever; false = use each once then stop\\\n\\\n-- STATE\\\nlocal currentName = nil\\\nlocal available   = {}\\\n\\\n-- helpers\\\nlocal function refill()\\\n  available = {}\\\n  for i=1,#POOL do available[#available+1] = POOL[i] end\\\nend\\\n\\\nlocal function pickName()\\\n  if #available == 0 then\\\n    if not ALLOW_REUSE then\\\n      trigger.action.outText(\\\"No more REDFOR groups available.\\\", 10)\\\n      return nil\\\n    end\\\n    refill()\\\n  end\\\n  local idx = math.random(1, #available)\\\n  local name = available[idx]\\\n  table.remove(available, idx)\\\n  return name\\\nend\\\n\\\nlocal function aliveCount(grp)\\\n  if not grp or not grp:isExist() then return 0 end\\\n  local units, alive = grp:getUnits(), 0\\\n  for i=1,#units do\\\n    local u = units[i]\\\n    if u and u:isExist() and u:getLife() > 0 then alive = alive + 1 end\\\n  end\\\n  return alive\\\nend\\\n\\\nlocal function monitorCurrent()\\\n  if not currentName then return end\\\n  local grp = Group.getByName(currentName)\\\n  if aliveCount(grp) <= 0 then\\\n    trigger.action.outText(currentName..\\\" destroyed. New CAP in \\\"..RESPAWN_DELAY..\\\"s.\\\", 10)\\\n    currentName = nil\\\n    timer.scheduleFunction(function()\\\n      local name = pickName(); if not name then return end\\\n      local g = Group.getByName(name)\\\n      if g then\\\n        trigger.action.activateGroup(g)\\\n        currentName = name\\\n        trigger.action.outText(\\\"Activated REDFOR: \\\"..currentName, 10)\\\n        timer.scheduleFunction(monitorCurrent, nil, timer.getTime() + CHECK_INTERVAL)\\\n      end\\\n    end, nil, timer.getTime() + RESPAWN_DELAY)\\\n  else\\\n    timer.scheduleFunction(monitorCurrent, nil, timer.getTime() + CHECK_INTERVAL)\\\n  end\\\nend\\\n\\\nlocal function startRandomCAP()\\\n  refill()\\\n  local name = pickName(); if not name then return end\\\n  local grp = Group.getByName(name)\\\n  if grp then\\\n    trigger.action.activateGroup(grp)  -- groups must be Late Activated in ME\\\n    currentName = name\\\n    trigger.action.outText(\\\"Activated REDFOR: \\\"..currentName, 10)\\\n    timer.scheduleFunction(monitorCurrent, nil, timer.getTime() + CHECK_INTERVAL)\\\n  else\\\n    trigger.action.outText(\\\"Group not found: \\\"..tostring(name), 10)\\\n  end\\\nend\\\n\\\n-- kick off shortly after mission start\\\ntimer.scheduleFunction(startRandomCAP, nil, timer.getTime() + 0.1)\\\n\")",
-        "a_do_script(\"-- CONFIG\\\nlocal POOL = { \\\"MIG-21\\\", \\\"MIG-23\\\", \\\"MIG-19\\\", \\\"MIG-29\\\" }\\\nlocal RESPAWN_DELAY = 20       -- seconds after group destroyed before next spawn\\\nlocal CHECK_INTERVAL = 5       -- seconds between “is it dead yet?” checks\\\nlocal ALLOW_REUSE = true       -- true = reuse names forever; false = use each once\\\n\\\n-- STATE\\\nlocal currentName = nil        -- name of currently active group\\\nlocal available = {}           -- working list (filled from POOL)\\\n\\\n-- utils\\\nlocal function copyPool()\\\n  available = {}\\\n  for i=1,#POOL do available[#available+1] = POOL[i] end\\\nend\\\n\\\nlocal function pickRandomName()\\\n  if #available == 0 then\\\n    if ALLOW_REUSE then\\\n      copyPool()\\\n    else\\\n      trigger.action.outText(\\\"No more REDFOR groups available.\\\", 10)\\\n      return nil\\\n    end\\\n  end\\\n  local idx = math.random(1, #available)\\\n  local name = available[idx]\\\n  table.remove(available, idx)\\\n  return name\\\nend\\\n\\\nlocal function groupAliveCount(grp)\\\n  if not grp or not grp:isExist() then return 0 end\\\n  local units = grp:getUnits()\\\n  local alive = 0\\\n  for i=1,#units do\\\n    local u = units[i]\\\n    if u and u:isExist() and u:getLife() > 0 then\\\n      alive = alive + 1\\\n    end\\\n  end\\\n  return alive\\\nend\\\n\\\nlocal function monitorCurrent()\\\n  if not currentName then return end\\\n  local grp = Group.getByName(currentName)\\\n  local alive = groupAliveCount(grp)\\\n  if alive <= 0 then\\\n    trigger.action.outText(currentName..\\\" destroyed. New CAP in \\\"..RESPAWN_DELAY..\\\"s.\\\", 10)\\\n    currentName = nil\\\n    timer.scheduleFunction(function()\\\n      -- spawn another after delay\\\n      local nxt = pickRandomName()\\\n      if not nxt then return end\\\n      local g = Group.getByName(nxt)\\\n      if g then\\\n        trigger.action.activateGroup(g)\\\n        currentName = nxt\\\n        trigger.action.outText(\\\"Activated REDFOR: \\\"..currentName, 10)\\\n        -- start monitoring again\\\n        timer.scheduleFunction(monitorCurrent, nil, timer.getTime() + CHECK_INTERVAL)\\\n      end\\\n    end, nil, timer.getTime() + RESPAWN_DELAY)\\\n  else\\\n    -- still alive; check again later\\\n    timer.scheduleFunction(monitorCurrent, nil, timer.getTime() + CHECK_INTERVAL)\\\n  end\\\nend\\\n\\\nlocal function startRandomCAP()\\\n  copyPool()\\\n  local name = pickRandomName()\\\n  if not name then return end\\\n  local grp = Group.getByName(name)\\\n  if grp then\\\n    trigger.action.activateGroup(grp)\\\n    currentName = name\\\n    trigger.action.outText(\\\"Activated REDFOR: \\\"..currentName, 10)\\\n    timer.scheduleFunction(monitorCurrent, nil, timer.getTime() + CHECK_INTERVAL)\\\n  else\\\n    trigger.action.outText(\\\"Group not found: \\\"..tostring(name), 10)\\\n  end\\\nend\\\n\\\n\\\ntimer.scheduleFunction(startRandomCAP, nil, timer.getTime() + 0.1)\\\n\")",
-        "a_do_script(\"myHandler = {} \\\nfunction myHandler:onEvent(event)\\\n    local unit = event.initiator\\\n    if event.id == world.event.S_EVENT_LAND and event.initiator == world.getPlayer() then trigger.action.setUserFlag(101, 1) \\\n    end\\\nend\\\n\\\nworld.addEventHandler(myHandler)\")",
-        "a_do_script(\"if Group.getByName(\\\"Aerial-1\\\") then\\\nlocal id = Group.getByName(\\\"Aerial-1\\\"):getUnit(1)\\\n\\\nlocal _string = AGL(\\\"Aerial-1\\\")     \\\n\\\nlocal _string = 'Altitude: ' .. _altitude         \\\n\\\ntrigger.action.outText(_string,3,true)\\\nend\\\n\\\nif Group.getByName(\\\"Aerial-2\\\")then\\\nlocal id = Group.getByName(\\\"Aerial-2\\\"):getUnit(1)\\\nlocal _string = AGL(\\\"Aerial-2\\\")      \\\n\\\ntrigger.action.outText(_string,3,true)\\\nend\\\n\\\nif Group.getByName(\\\"Aerial-3\\\") then\\\nlocal id = Group.getByName(\\\"Aerial-3\\\"):getUnit(1)\\\n\\\nlocal _string = AGL(\\\"Aerial-3\\\")     \\\ntrigger.action.outText(_string,3,true)\\\nend\\\n\\\nif Group.getByName(\\\"Aerial-4\\\") then\\\nlocal id = Group.getByName(\\\"Aerial-4\\\"):getUnit(1)\\\n\\\n\\\nlocal _string = AGL(\\\"Aerial-4\\\")     \\\n\\\ntrigger.action.outText(_string,3,true)\\\nend\\\n\\\nfunction AGL(group_name)\\\n\\\n--[[\\\nReturn\\\n    Aircraft AGL altitude in Meters or Feet\\\nArguments\\\n    pilot_name = Name of Pilot/Unit in ME\\\n    unit_of_measure = Meters or Feet\\\n]]--\\\n\\\nlocal Huey = Group.getByName(group_name):getUnit(1)\\\nlocal Huey_Altitude_MSL = Huey:getPoint().y -- Altitude MSL, in meters\\\n\\\n-- Huey's altitude from ground\\\nlocal Huey_Vec3 = Huey:getPoint()\\\nlocal Huey_Land_Height = land.getHeight({x = Huey_Vec3.x , y = Huey_Vec3.z})\\\n\\\n-- Altitude from ground in meters\\\nlocal Huey_Altitude_Ground = Huey_Altitude_MSL - Huey_Land_Height  \\\n\\\n\\\n\\\n--Convert AGL from Meters to Feet\\\nlocal Huey_AGL_Feet = Huey_Altitude_Ground * 3.28084--Round to 0 decimal places\\\n\\\n\\\nif unit_of_measure == feet then \\\n    return Huey_AGL_Feet\\\nend\\\nend\")",
-        "a_do_script(\"myvalue = trigger.misc.getUserFlag(\\\"timer\\\");\\\ntrigger.action.outText(\\\"Elapsed time: \\\" .. myvalue .. \\\" seconds\\\", 1, 1);\\\n\")",
-        "a_do_script(\"result = trigger.misc.getUserFlag(\\\"timer\\\");\\\ntrigger.action.outText(\\\"Final time after reaching 12000m AGL: \\\" .. result .. \\\" seconds\\\", 1000, 1);\\\ntrigger.action.setUserFlag(\\\"myresult\\\", result);\\\n\")",
-        "a_do_script(\"local checkRate = 0.1\\\nlocal gLimits = 3\\\nlocal stopFlag = \\\"gLimit\\\"\\\nlocal stopIt = false\\\nlocal u = Unit.getByName(\\\"Player\\\")\\\n\\\nlocal function vecMag(vec)\\\n    return  (vec.x^2 + vec.y^2 + vec.z^2)^0.5\\\nend\\\nlocal function checkG(tbl)\\\n    local prevVel = tbl.prevVel\\\n    local prevTime = tbl.prevTime\\\n    local unit = tbl.unit\\\n\\\n    if prevVel and prevTime and unit and Unit.isExist(unit) == true then\\\n        local curTime = timer.getTime()\\\n        local unitVel = unit:getVelocity()\\\n        \\\n        local xAcc = (unitVel.x - prevVel.x)/(curTime - prevTime)\\\n        local yAcc = (unitVel.y - prevVel.y)/(curTime - prevTime)\\\n        local zAcc = (unitVel.z - prevVel.z)/(curTime - prevTime)\\\n        \\\n        local g = vecMag({x = xAcc, y = yAcc + 9.81, z = zAcc})/9.81\\\n        --trigger.action.outText(g, 10, true)\\\n        if g > gLimits then\\\n            trigger.action.setUserFlag(stopFlag, 1)\\\n            stopIt = true\\\n        end\\\n    end\\\n    if stopIt == false then\\\n        timer.scheduleFunction(checkG, {unit = unit, prevTime = timer.getTime(), prevVel = unit:getVelocity()}, timer.getTime() + checkRate)\\\n    end\\\n    \\\nend\\\ncheckG({unit = u})\")",
-        "a_do_script(\"FoxplusHandler = {}\\\nfunction FoxplusHandler:onEvent(event)\\\n        if event.id == world.event.S_EVENT_SHOT and event.initiator == Unit.getByName('Player') then\\\n            local _wpn = event.weapon:getDesc()\\\n            local _wpnType = _wpn.guidance\\\n            if _wpnType == 4 then\\\n                    trigger.action.setUserFlag('1001', true)\\\n            end\\\n            if _wpnType == 2 then\\\n                    trigger.action.setUserFlag('1002', true)\\\n            end\\\n            if _wpnType == 3 then\\\n                    trigger.action.setUserFlag('1003', true)\\\n            end\\\n    end\\\nend\\\nworld.addEventHandler(FoxplusHandler)\")",
-        "a_do_script(\"FoxplusHandler = {}\\\nfunction FoxplusHandler:onEvent(event)\\\n        if event.id == world.event.S_EVENT_SHOT and event.initiator == Unit.getByName('Bandit') then\\\n            local _wpn = event.weapon:getDesc()\\\n            local _wpnType = _wpn.guidance\\\n            if _wpnType == 4 then\\\n                    trigger.action.setUserFlag('2001', true)\\\n            end\\\n            if _wpnType == 2 then\\\n                    trigger.action.setUserFlag('2002', true)\\\n            end\\\n            if _wpnType == 3 then\\\n                    trigger.action.setUserFlag('2003', true)\\\n            end\\\n    end\\\nend\\\nworld.addEventHandler(FoxplusHandler)\")",
-        "a_do_script(\"FoxGunsHandler = {}\\\nfunction FoxGunsHandler:onEvent(event)\\\n        if event.id == world.event.S_EVENT_SHOOTING_START and event.initiator == Unit.getByName('Player') then\\\n                    trigger.action.setUserFlag('1007', true)\\\n    end\\\nend\\\nworld.addEventHandler(FoxGunsHandler)\")",
-        "a_do_script(\"FoxGunsHandler = {}\\\nfunction FoxGunsHandler:onEvent(event)\\\n        if event.id == world.event.S_EVENT_SHOOTING_START and event.initiator == Unit.getByName('Bandit') then\\\n                    trigger.action.setUserFlag('2007', true)\\\n    end\\\nend\\\nworld.addEventHandler(FoxGunsHandler)\")",
-        "a_do_script(\"local rate = 0.5\\\nlocal flagged = 0\\\nlocal function mag(vec)\\\n    return (vec.x^2 + vec.y^2 + vec.z^2)^0.5\\\nend\\\nlocal killFlag = \\\"Stop_G\\\"\\\nlocal function checkG(tbl)\\\n    local prevVel = tbl.prevVel\\\n    local prevTime = tbl.prevTime\\\n    local uObj = tbl.uObj\\\n    if Unit.isExist(uObj) then\\\n        local unitVel = uObj:getVelocity()\\\n        if prevVel and prevTime then\\\n            local curTime = timer.getTime()\\\n            local xAcc = (unitVel.x - prevVel.x)/(curTime - prevTime)\\\n            local yAcc = (unitVel.y - prevVel.y)/(curTime - prevTime)\\\n            local zAcc = (unitVel.z - prevVel.z)/(curTime - prevTime)\\\n            local g = (mag({x = xAcc, y = yAcc + 9.81, z = zAcc})/9.81)\\\n\\\n            local FoxTable = {\\\"AUDIO/antigsound.ogg\\\", \\\"AUDIO/antig2sound.ogg\\\"} -- 2 audio files\\\n                                   \\\n                                     \\\n                                   \\\n\\\n            if g > 5 and flagged == 0 and Unit.getByName('Bozo') then\\\n                trigger.action.setUserFlag(\\\"antig\\\", math.random(2))\\\n                trigger.action.outSound(FoxTable[math.random(1,2)])\\\n                flagged = 1 \\\n            elseif g < 5 and flagged == 1 then\\\n                flagged = 0\\\n                trigger.action.outSound(\\\"AUDIO/silence.ogg\\\")\\\n            end\\\n\\\n        end\\\n        if trigger.misc.getUserFlag(killFlag) == 0 then \\\n            timer.scheduleFunction(checkG, {uObj = uObj, prevTime = timer.getTime(), prevVel =  uObj:getVelocity()}, timer.getTime() + rate)\\\n        end\\\n    end\\\nend\\\ncheckG({uObj = Unit.getByName(\\\"Bozo\\\")})\")",
-        "a_do_script(\"local cappers = {\\\"MIG-21\\\", \\\"MIG-23\\\", \\\"MIG-19\\\", \\\"MIG-29\\\", \\\"MIG-15\\\", \\\"SU-27\\\", \\\"F-1\\\"}\\\nlocal capSelect = cappers[math.random(1,#cappers)]\\\nlocal choice = Group.getByName(capSelect)\\\nchoice:activate()\")",
-        "a_do_script(\"local T0 = timer.getAbsTime()\\\nlocal T1 = 0 -- will contain time in seconds from start to stop\\\n\\\nfunction countsecs()\\\n  -- calculate seconds\\\n  T1=timer.getAbsTime()-T0\\\nend\\\n\\\nstopper = TIMER:New(countsecs)\\\n--stopper:Start(1,1)\\\n\\\nfunction stoptimer()\\\n  if stopper.isrunning then\\\n    stopper:Stop()\\\n  end\\\n  MESSAGE:New(\\\"Stopped time is: \\\"..math.abs(T1).. \\\" seconds\\\",300,\\\"Info\\\"):ToAll()\\\nend\\\n\\\nstopme = TIMER:New(stoptimer)\\\n--stopme:Start(math.random(30,60))\")",
-        "a_do_script(\"local resetFlag = function() trigger.action.setUserFlag(\\\"SHOWPIC\\\", false) end\\\n\\\ntimer.scheduleFunction(resetFlag, nil, timer.getTime() + 4)\")",
-        "a_do_script(\"-- Таблица с правильным порядком точек\\\nlocal waypoints = {}\\\nfor i = 1, 43 do\\\n    table.insert(waypoints, tostring(i))\\\nend\\\n\\\nlocal currentWaypointIndex = 1\\\nlocal playerUnitName = \\\"TF-51D Hans\\\"  -- Имя самолета игрока\\\nlocal missionStarted = false  -- Флаг старта миссии\\\nlocal missionComplete = false\\\nlocal startTime = nil  -- Время начала миссии\\\n\\\n-- Функция для установки флага при взлете и запуска таймера\\\nfunction checkTakeoff()\\\n    local unit = Unit.getByName(playerUnitName)\\\n    if unit and unit:inAir() and unit:getPoint().y > 100 and not missionStarted then\\\n        trigger.action.setUserFlag(1500, true)\\\n        missionStarted = true\\\n        startTime = timer.getAbsTime()  -- Запоминаем абсолютное время старта\\\n    end\\\n    timer.scheduleFunction(checkTakeoff, nil, timer.getTime() + 1)\\\nend\\\n\\\n-- Функция для проверки пересечения зоны\\\nfunction checkWaypoint(unit, zoneName)\\\n    if currentWaypointIndex > #waypoints then return end  -- Если все точки пройдены, ничего не делаем\\\n    \\\n    if waypoints[currentWaypointIndex] == zoneName then\\\n        trigger.action.outText(\\\"Waypoint \\\" .. zoneName .. \\\" reached!\\\", 10)\\\n        currentWaypointIndex = currentWaypointIndex + 1  -- Переход к следующей точке\\\n    end\\\nend\\\n\\\n-- Функция форматирования времени\\\nfunction formatTime(timeElapsed)\\\n    local hours = math.floor(timeElapsed / 3600)\\\n    local minutes = math.floor((timeElapsed % 3600) / 60)\\\n    local seconds = math.floor(timeElapsed % 60)\\\n    local milliseconds = math.floor((timeElapsed * 100) % 100)\\\n    return string.format(\\\"%02d:%02d:%02d:%02d\\\", hours, minutes, seconds, milliseconds)\\\nend\\\n\\\n-- Функция для проверки приземления и вывода результатов\\\nfunction checkLanding()\\\n    local unit = Unit.getByName(playerUnitName)\\\n    if unit and unit:inAir() == false and missionComplete == false and missionStarted then\\\n        local scoringZone = trigger.misc.getZone(\\\"scoring\\\")\\\n        if scoringZone then\\\n            local unitPos = unit:getPoint()\\\n            local distance = ((unitPos.x - scoringZone.point.x)^2 + (unitPos.z - scoringZone.point.z)^2)^0.5\\\n            if distance < scoringZone.radius then\\\n                if currentWaypointIndex > #waypoints then\\\n                    local totalTime = timer.getAbsTime() - startTime  -- Используем абсолютное время\\\n                    local formattedTime = formatTime(totalTime)\\\n                    trigger.action.outText(\\\"Mission Complete! Time: \\\" .. formattedTime, 10)\\\n                else\\\n                    trigger.action.outText(\\\"Mission Failed! Some waypoints were missed.\\\", 10)\\\n                end\\\n            end\\\n        end\\\n        missionComplete = true  -- Флаг, чтобы не срабатывать повторно\\\n    end\\\nend\\\n\\\n-- Таймеры для периодической проверки точек\\\nfunction monitorWaypoints()\\\n    local unit = Unit.getByName(playerUnitName)\\\n    if not unit then return end\\\n    \\\n    for _, zoneName in ipairs(waypoints) do\\\n        local zone = trigger.misc.getZone(zoneName)\\\n        if zone then\\\n            local unitPos = unit:getPoint()\\\n            local distance = ((unitPos.x - zone.point.x)^2 + (unitPos.z - zone.point.z)^2)^0.5\\\n            if distance < zone.radius then\\\n                checkWaypoint(unit, zoneName)\\\n            end\\\n        end\\\n    end\\\n    \\\n    -- Запускаем проверку снова через 1 секунду\\\n    timer.scheduleFunction(monitorWaypoints, nil, timer.getTime() + 1)\\\nend\\\n\\\n-- Запускаем мониторинг точек после старта миссии\\\nmonitorWaypoints()\\\n\\\n-- Проверка посадки\\\nfunction monitorLanding()\\\n    checkLanding()\\\n    timer.scheduleFunction(monitorLanding, nil, timer.getTime() + 2)\\\nend\\\nmonitorLanding()\\\n\\\n-- Запускаем проверку взлета\\\ncheckTakeoff()\\\n\")",
-        "a_do_script(\"-- Таблица с правильным порядком точек\\\nlocal waypoints = {}\\\nfor i = 1, 42 do\\\n    table.insert(waypoints, tostring(i))\\\nend\\\n\\\nlocal currentWaypointIndex = 1\\\nlocal playerUnitName = \\\"TF-51D Walter\\\"  -- Имя самолета игрока\\\nlocal missionStarted = false  -- Флаг старта миссии\\\n\\\n-- Функция для установки флага при взлете\\\nfunction checkTakeoff()\\\n    local unit = Unit.getByName(playerUnitName)\\\n    if unit and unit:inAir() and unit:getPoint().y > 100 and not missionStarted then\\\n        trigger.action.setUserFlag(1500, true)\\\n        missionStarted = true\\\n    end\\\n    timer.scheduleFunction(checkTakeoff, nil, timer.getTime() + 1)\\\nend\\\n\\\n-- Функция для проверки пересечения зоны\\\nfunction checkWaypoint(unit, zoneName)\\\n    if currentWaypointIndex > #waypoints then return end  -- Если все точки пройдены, ничего не делаем\\\n    \\\n    if waypoints[currentWaypointIndex] == zoneName then\\\n        trigger.action.outText(\\\"Waypoint \\\" .. zoneName .. \\\" reached!\\\", 10)\\\n        currentWaypointIndex = currentWaypointIndex + 1  -- Переход к следующей точке\\\n    end\\\nend\\\n\\\n-- Таймеры для периодической проверки точек\\\nfunction monitorWaypoints()\\\n    local unit = Unit.getByName(playerUnitName)\\\n    if not unit then return end\\\n    \\\n    for _, zoneName in ipairs(waypoints) do\\\n        local zone = trigger.misc.getZone(zoneName)\\\n        if zone then\\\n            local unitPos = unit:getPoint()\\\n            local distance = ((unitPos.x - zone.point.x)^2 + (unitPos.z - zone.point.z)^2)^0.5\\\n            if distance < zone.radius then\\\n                checkWaypoint(unit, zoneName)\\\n            end\\\n        end\\\n    end\\\n    \\\n    -- Запускаем проверку снова через 1 секунду\\\n    timer.scheduleFunction(monitorWaypoints, nil, timer.getTime() + 1)\\\nend\\\n\\\n-- Запускаем мониторинг точек после старта миссии\\\nmonitorWaypoints()\\\n\\\n-- Запускаем проверку взлета\\\ncheckTakeoff()\\\n\")"
-      ]
+      "lua": "a_do_script(\"sample\")"
     },
     {
       "predicate": "a_do_script_file",
@@ -144,6 +231,15 @@
         "predicate": "a_effect_smoke"
       },
       "lua": "a_effect_smoke(330, 1, 1, \"\")"
+    },
+    {
+      "predicate": "a_effect_smoke_stop",
+      "role": "action",
+      "spec": {
+        "name": "sample",
+        "predicate": "a_effect_smoke_stop"
+      },
+      "lua": "a_effect_smoke_stop(\"sample\")"
     },
     {
       "predicate": "a_end_mission",
@@ -200,7 +296,7 @@
       },
       "lua": "a_explosion_marker_unit(4, \"2\")",
       "alternatives": [
-        "a_explosion_marker_unit(82, \"1\", \"\")"
+        "a_explosion_marker_unit(2, \"1\", \"\")"
       ]
     },
     {
@@ -212,6 +308,16 @@
         "unit": 369
       },
       "lua": "a_explosion_unit(369, 100)"
+    },
+    {
+      "predicate": "a_fall_in_template",
+      "role": "action",
+      "spec": {
+        "group": 27,
+        "predicate": "a_fall_in_template",
+        "template": "sample"
+      },
+      "lua": "a_fall_in_template(27, \"sample\")"
     },
     {
       "predicate": "a_group_off",
@@ -249,6 +355,53 @@
       "lua": "a_group_resume(27)"
     },
     {
+      "predicate": "a_group_stop",
+      "role": "action",
+      "spec": {
+        "group": 118,
+        "unit": "",
+        "predicate": "a_group_stop",
+        "volume": 1000
+      },
+      "lua": "a_group_stop(118)"
+    },
+    {
+      "predicate": "a_illumination_bomb",
+      "role": "action",
+      "spec": {
+        "altitude": 3000,
+        "zone": 9,
+        "flag": 3,
+        "predicate": "a_illumination_bomb",
+        "ai_task": {
+          "1": "",
+          "2": ""
+        }
+      },
+      "lua": "a_illumination_bomb(9, 3000)"
+    },
+    {
+      "predicate": "a_inc_flag",
+      "role": "action",
+      "spec": {
+        "zone": 102,
+        "flag": 9,
+        "meters": 1000,
+        "predicate": "a_inc_flag",
+        "value": 1
+      },
+      "lua": "a_inc_flag(9, 1)"
+    },
+    {
+      "predicate": "a_load_mission",
+      "role": "action",
+      "spec": {
+        "predicate": "a_load_mission",
+        "file": "sample"
+      },
+      "lua": "a_load_mission(\"sample\")"
+    },
+    {
       "predicate": "a_mark_to_all",
       "role": "action",
       "spec": {
@@ -263,8 +416,83 @@
       },
       "lua": "a_mark_to_all(1, getValueDictByKey(\"DictKey_ActionText_9\"), 1497, true, getValueDictByKey(\"DictKey_ActionComment_10\"))",
       "alternatives": [
-        "a_mark_to_all(1, getValueDictByKey(\"DictKey_ActionText_15\"), 33, false, getValueDictByKey(\"DictKey_ActionComment_16\"))"
+        "a_mark_to_all(2, getValueDictByKey(\"DictKey_ActionText_752\"), 2460, false, getValueDictByKey(\"DictKey_ActionComment_753\"))"
       ]
+    },
+    {
+      "predicate": "a_mark_to_coalition",
+      "role": "action",
+      "spec": {
+        "coalitionlist": "blue",
+        "comment": "DictKey_ActionComment_2102",
+        "zone": 417,
+        "meters": 1000,
+        "predicate": "a_mark_to_coalition",
+        "text": "DictKey_ActionText_2101",
+        "value": 1,
+        "KeyDict_comment": "DictKey_ActionComment_2102",
+        "KeyDict_text": "DictKey_ActionText_2101",
+        "readonly": true
+      },
+      "lua": "a_mark_to_coalition(1, getValueDictByKey(\"DictKey_ActionText_2101\"), 417, \"blue\", true, getValueDictByKey(\"DictKey_ActionComment_2102\"))"
+    },
+    {
+      "predicate": "a_mark_to_group",
+      "role": "action",
+      "spec": {
+        "comment": "DictKey_ActionComment_2314",
+        "zone": 177,
+        "group": 65,
+        "text": "DictKey_ActionText_2313",
+        "readonly": true,
+        "predicate": "a_mark_to_group",
+        "value": 10,
+        "KeyDict_text": "DictKey_ActionText_2313",
+        "KeyDict_comment": "DictKey_ActionComment_2314",
+        "meters": 1000
+      },
+      "lua": "a_mark_to_group(10, getValueDictByKey(\"DictKey_ActionText_2313\"), 177, 65, true, getValueDictByKey(\"DictKey_ActionComment_2314\"))",
+      "alternatives": [
+        "a_mark_to_group(21, getValueDictByKey(\"DictKey_ActionText_1945\"), 1350, 201, false, getValueDictByKey(\"DictKey_ActionComment_1946\"))"
+      ]
+    },
+    {
+      "predicate": "a_out_picture",
+      "role": "action",
+      "spec": {
+        "vertAlignment": "0",
+        "start_delay": 0,
+        "size_units": "0",
+        "predicate": "a_out_picture",
+        "size": 60,
+        "seconds": 900,
+        "file": "ResKey_Action_12",
+        "horzAlignment": "0",
+        "clearview": false
+      },
+      "lua": "a_out_picture(getValueResourceByKey(\"ResKey_Action_12\"), 900, false, 0, \"0\", \"0\", 60, \"0\")",
+      "alternatives": [
+        "a_out_picture(getValueResourceByKey(\"ResKey_Action_72\"), 900, true, 0, \"0\", \"1\", 100, \"0\")",
+        "a_out_picture(getValueResourceByKey(\"ResKey_Action_59\"), 15, true, 0, \"1\", \"1\", 100, \"0\", 0)",
+        "a_out_picture(getValueResourceByKey(\"ResKey_Action_57\"), 900, false, 1.5, \"0\", \"0\", 100, \"0\", 0)"
+      ]
+    },
+    {
+      "predicate": "a_out_picture_g",
+      "role": "action",
+      "spec": {
+        "seconds": 900,
+        "horzAlignment": "0",
+        "group": 1,
+        "predicate": "a_out_picture_g",
+        "size": 45,
+        "vertAlignment": "0",
+        "size_units": "1",
+        "file": "ResKey_Action_50",
+        "start_delay": 0,
+        "clearview": true
+      },
+      "lua": "a_out_picture_g(1, getValueResourceByKey(\"ResKey_Action_50\"), 900, true, 0, \"0\", \"0\", 45, \"1\")"
     },
     {
       "predicate": "a_out_picture_s",
@@ -284,6 +512,14 @@
       "lua": "a_out_picture_s(\"blue\", getValueResourceByKey(\"ResKey_Action_35\"), 5, false, 0, \"0\", \"0\", 15, \"0\")"
     },
     {
+      "predicate": "a_out_picture_stop",
+      "role": "action",
+      "spec": {
+        "predicate": "a_out_picture_stop"
+      },
+      "lua": "a_out_picture_stop()"
+    },
+    {
       "predicate": "a_out_sound",
       "role": "action",
       "spec": {
@@ -298,6 +534,17 @@
       "alternatives": [
         "a_out_sound(getValueResourceByKey(\"ResKey_Action_572\"))"
       ]
+    },
+    {
+      "predicate": "a_out_sound_c",
+      "role": "action",
+      "spec": {
+        "predicate": "a_out_sound_c",
+        "file": "ResKey_Action_6",
+        "start_delay": 0,
+        "countrylist": 29
+      },
+      "lua": "a_out_sound_c(29, getValueResourceByKey(\"ResKey_Action_6\"), 0)"
     },
     {
       "predicate": "a_out_sound_g",
@@ -420,13 +667,25 @@
         "start_delay": 0,
         "unit": 1,
         "predicate": "a_out_text_delay_u",
-        "text": "DictKey_ActionText_14",
-        "KeyDict_text": "DictKey_ActionText_14",
-        "clearview": false
+        "text": "DictKey_ActionText_18",
+        "KeyDict_text": "DictKey_ActionText_18",
+        "clearview": true
       },
-      "lua": "a_out_text_delay_u(1, getValueDictByKey(\"DictKey_ActionText_14\"), 10, false, 0)",
+      "lua": "a_out_text_delay_u(1, getValueDictByKey(\"DictKey_ActionText_18\"), 10, true, 0)",
       "alternatives": [
-        "a_out_text_delay_u(1, getValueDictByKey(\"DictKey_ActionText_18\"), 10, true, 0)"
+        "a_out_text_delay_u(1, getValueDictByKey(\"DictKey_ActionText_14\"), 10, false, 0)"
+      ]
+    },
+    {
+      "predicate": "a_prevent_controls_synchronization",
+      "role": "action",
+      "spec": {
+        "value": true,
+        "predicate": "a_prevent_controls_synchronization"
+      },
+      "lua": "a_prevent_controls_synchronization(true)",
+      "alternatives": [
+        "a_prevent_controls_synchronization(false)"
       ]
     },
     {
@@ -434,29 +693,41 @@
       "role": "action",
       "spec": {
         "modulation": true,
-        "power": 100,
+        "power": 5,
         "squelch_effects": true,
-        "KeyDict_text": "DictKey_ActionText_71",
-        "mic_effects": false,
-        "start_delay": 0,
+        "KeyDict_text": "DictKey_ActionText_60",
+        "frequency": 118.55,
+        "text": "DictKey_ActionText_60",
         "loop": false,
         "name": "",
         "predicate": "a_radio_transmission",
-        "zone": 892,
-        "file": "ResKey_Action_48",
-        "text": "DictKey_ActionText_71",
-        "frequency": 124
+        "zone": 151,
+        "file": "ResKey_Action_13",
+        "start_delay": 0.5,
+        "mic_effects": false
       },
-      "lua": "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_48\"), 892, true, false, 124000, 100, \"\", 0, false, true, getValueDictByKey(\"DictKey_ActionText_71\"), 0)",
+      "lua": "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_13\"), 151, true, false, 118550, 5, \"\", 0.5, false, true, getValueDictByKey(\"DictKey_ActionText_60\"), 0)",
       "alternatives": [
+        "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_42\"), 4807, true, false, 128500, 50, \"\", 0, true, true, getValueDictByKey(\"DictKey_ActionText_43\"), 0)",
         "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_19\"), 829, false, false, 124000, 100, \"\", 0, false, true, getValueDictByKey(\"DictKey_ActionText_20\"))",
         "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_9\"), 414, true, false, 124000, 100, \"\", 0, false, true, getValueDictByKey(\"DictKey_ActionText_10\"))",
-        "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_69\"), 8842, true, true, 275000, 55, \"GDR Mil Comms\", 0, false, true, getValueDictByKey(\"DictKey_ActionText_70\"), 0)",
+        "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_69\"), 8842, true, true, 275000, 55, \"sample\", 0, false, true, getValueDictByKey(\"DictKey_ActionText_70\"), 0)",
         "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_37\"), 1657, false, false, 124000, 100, \"\", 0, true, true, getValueDictByKey(\"DictKey_ActionText_38\"))",
-        "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_15\"), 311, true, false, 128700, 10, \"GDR Warning\", 0, true, true, getValueDictByKey(\"DictKey_ActionText_16\"))",
-        "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_22\"), 1475, true, false, 251000, 100, \"\", 0, true, true, getValueDictByKey(\"DictKey_ActionText_23\"), 0)",
+        "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_15\"), 311, true, false, 128700, 10, \"sample\", 0, true, true, getValueDictByKey(\"DictKey_ActionText_16\"))",
         "a_radio_transmission(getValueResourceByKey(\"ResKey_Action_25\"), 360, false, false, 124000, 100, \"\", 10, true, true, getValueDictByKey(\"DictKey_ActionText_26\"), 0)"
       ]
+    },
+    {
+      "predicate": "a_remove_mark",
+      "role": "action",
+      "spec": {
+        "density": 1,
+        "zone": 332,
+        "value": 20,
+        "preset": 1,
+        "predicate": "a_remove_mark"
+      },
+      "lua": "a_remove_mark(20)"
     },
     {
       "predicate": "a_remove_radio_item",
@@ -467,6 +738,17 @@
         "predicate": "a_remove_radio_item"
       },
       "lua": "a_remove_radio_item(getValueDictByKey(\"DictKey_ActionRadioText_280\"))"
+    },
+    {
+      "predicate": "a_remove_radio_item_for_coalition",
+      "role": "action",
+      "spec": {
+        "coalitionlist": "blue",
+        "KeyDict_radiotext": "DictKey_ActionRadioText_45",
+        "radiotext": "DictKey_ActionRadioText_45",
+        "predicate": "a_remove_radio_item_for_coalition"
+      },
+      "lua": "a_remove_radio_item_for_coalition(\"blue\", getValueDictByKey(\"DictKey_ActionRadioText_45\"))"
     },
     {
       "predicate": "a_remove_radio_item_for_group",
@@ -484,6 +766,51 @@
       "lua": "a_remove_radio_item_for_group(165, getValueDictByKey(\"DictKey_ActionRadioText_952\"))"
     },
     {
+      "predicate": "a_remove_scene_objects",
+      "role": "action",
+      "spec": {
+        "objects_mask": 1,
+        "predicate": "a_remove_scene_objects",
+        "zone": 1272
+      },
+      "lua": "a_remove_scene_objects(1272, 1)"
+    },
+    {
+      "predicate": "a_route_gates_set_current_point",
+      "role": "action",
+      "spec": {
+        "number": 1,
+        "predicate": "a_route_gates_set_current_point",
+        "unit": 22
+      },
+      "lua": "a_route_gates_set_current_point(22, 1)"
+    },
+    {
+      "predicate": "a_scenery_destruction_zone",
+      "role": "action",
+      "spec": {
+        "predicate": "a_scenery_destruction_zone",
+        "meters": 1000,
+        "destruction_level": 100,
+        "zone": 128
+      },
+      "lua": "a_scenery_destruction_zone(128, 100)"
+    },
+    {
+      "predicate": "a_set_ai_task",
+      "role": "action",
+      "spec": {
+        "zone": 68,
+        "meters": 1000,
+        "predicate": "a_set_ai_task",
+        "set_ai_task": {
+          "1": 122,
+          "2": 1
+        }
+      },
+      "lua": "a_set_ai_task(122, 1)"
+    },
+    {
       "predicate": "a_set_ATC_silent_mode",
       "role": "action",
       "spec": {
@@ -495,6 +822,36 @@
         "predicate": "a_set_ATC_silent_mode"
       },
       "lua": "a_set_ATC_silent_mode({airdromeId=9}, true)"
+    },
+    {
+      "predicate": "a_set_command",
+      "role": "action",
+      "spec": {
+        "predicate": "a_set_command",
+        "command": 1
+      },
+      "lua": "a_set_command(1)"
+    },
+    {
+      "predicate": "a_set_command_with_value",
+      "role": "action",
+      "spec": {
+        "command": 10010,
+        "predicate": "a_set_command_with_value",
+        "value": 1
+      },
+      "lua": "a_set_command_with_value(10010, 1)"
+    },
+    {
+      "predicate": "a_set_failure",
+      "role": "action",
+      "spec": {
+        "failure": "sample",
+        "random_pause": 1,
+        "predicate": "a_set_failure",
+        "probability": 100
+      },
+      "lua": "a_set_failure(\"sample\", 100, 1)"
     },
     {
       "predicate": "a_set_flag",
@@ -531,6 +888,16 @@
       "lua": "a_set_flag_value(\"1\", 3)"
     },
     {
+      "predicate": "a_set_visible_draw",
+      "role": "action",
+      "spec": {
+        "drawObject": "sample",
+        "predicate": "a_set_visible_draw",
+        "value": true
+      },
+      "lua": "a_set_visible_draw(\"sample\", true)"
+    },
+    {
       "predicate": "a_shelling_zone",
       "role": "action",
       "spec": {
@@ -540,6 +907,20 @@
         "zone": 86
       },
       "lua": "a_shelling_zone(86, 40, 100)"
+    },
+    {
+      "predicate": "a_show_route_gates_for_unit",
+      "role": "action",
+      "spec": {
+        "flag": 1,
+        "unit": 1,
+        "predicate": "a_show_route_gates_for_unit",
+        "ai_task": {
+          "1": "",
+          "2": ""
+        }
+      },
+      "lua": "a_show_route_gates_for_unit(1, 1)"
     },
     {
       "predicate": "a_signal_flare",
@@ -565,6 +946,83 @@
       "lua": "a_signal_flare_unit(5, \"0\", \"0\")"
     },
     {
+      "predicate": "a_start_listen_command",
+      "role": "action",
+      "spec": {
+        "command": 309,
+        "cockpit_device": 0,
+        "min_value": -1000000,
+        "zone": 276,
+        "max_value": 1000000,
+        "hit_count": 1,
+        "predicate": "a_start_listen_command",
+        "flag": 19
+      },
+      "lua": "a_start_listen_command(309, 19, 1, -1000000, 1000000, 0)"
+    },
+    {
+      "predicate": "a_stop_radio_transmission",
+      "role": "action",
+      "spec": {
+        "predicate": "a_stop_radio_transmission",
+        "meters": 1000,
+        "name": "sample",
+        "zone": 741
+      },
+      "lua": "a_stop_radio_transmission(\"sample\")"
+    },
+    {
+      "predicate": "a_unit_emission_off",
+      "role": "action",
+      "spec": {
+        "unit": 9,
+        "meters": 1000,
+        "predicate": "a_unit_emission_off",
+        "zone": 102
+      },
+      "lua": "a_unit_emission_off(9)"
+    },
+    {
+      "predicate": "a_unit_emission_on",
+      "role": "action",
+      "spec": {
+        "predicate": "a_unit_emission_on",
+        "unit": 390
+      },
+      "lua": "a_unit_emission_on(390)"
+    },
+    {
+      "predicate": "a_unit_off",
+      "role": "action",
+      "spec": {
+        "zone": 654,
+        "meters": 1000,
+        "predicate": "a_unit_off",
+        "unit": 130
+      },
+      "lua": "a_unit_off(130)"
+    },
+    {
+      "predicate": "a_unit_set_life_percentage",
+      "role": "action",
+      "spec": {
+        "life_percents": 0,
+        "predicate": "a_unit_set_life_percentage",
+        "unit": 26
+      },
+      "lua": "a_unit_set_life_percentage(26, 0)"
+    },
+    {
+      "predicate": "a_user_draw_show",
+      "role": "action",
+      "spec": {
+        "coalitionlist": "blue",
+        "predicate": "a_user_draw_show",
+        "rolelist": "1"
+      },
+      "lua": "a_user_draw_show(\"blue\", \"1\")"
+    },
+    {
       "predicate": "a_zone_increment_resize",
       "role": "action",
       "spec": {
@@ -573,6 +1031,45 @@
         "zone": 165
       },
       "lua": "a_zone_increment_resize(165, 1000)"
+    },
+    {
+      "predicate": "c_absolute_time_after",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_absolute_time_after",
+        "seconds": 23100
+      },
+      "lua": "c_absolute_time_after(23100)"
+    },
+    {
+      "predicate": "c_all_of_coalition_in_zone",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "red",
+        "numbombs": 1,
+        "zone": 50,
+        "value": 10,
+        "predicate": "c_all_of_coalition_in_zone",
+        "typebomb": {
+          "1": 4,
+          "2": 5,
+          "3": 32,
+          "4": 94
+        },
+        "flag": 1
+      },
+      "lua": "c_all_of_coalition_in_zone(\"red\", 50)"
+    },
+    {
+      "predicate": "c_all_of_coalition_out_zone",
+      "role": "condition",
+      "spec": {
+        "unitType": "ALL",
+        "coalitionlist": "red",
+        "predicate": "c_all_of_coalition_out_zone",
+        "zone": 1071
+      },
+      "lua": "c_all_of_coalition_out_zone(\"red\", 1071, \"ALL\")"
     },
     {
       "predicate": "c_all_of_group_in_zone",
@@ -585,6 +1082,32 @@
         "predicate": "c_all_of_group_in_zone"
       },
       "lua": "c_all_of_group_in_zone(284, 647)"
+    },
+    {
+      "predicate": "c_all_of_group_out_zone",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "blue",
+        "zone": 8,
+        "group": 119,
+        "predicate": "c_all_of_group_out_zone",
+        "seconds": 10
+      },
+      "lua": "c_all_of_group_out_zone(119, 8)"
+    },
+    {
+      "predicate": "c_argument_in_range",
+      "role": "condition",
+      "spec": {
+        "seconds": 1,
+        "predicate": "c_argument_in_range",
+        "zone": 276,
+        "COCKPIT_ADDITIONAL_PLUGIN": "",
+        "_min": 0.55,
+        "_max": 1,
+        "argument": 78
+      },
+      "lua": "c_argument_in_range(78, 0.55, 1, \"\")"
     },
     {
       "predicate": "c_bomb_in_zone",
@@ -602,6 +1125,66 @@
         }
       },
       "lua": "c_bomb_in_zone(\"4.5.36.38\", 1, 518)"
+    },
+    {
+      "predicate": "c_cargo_unhooked_in_zone",
+      "role": "condition",
+      "spec": {
+        "zone": 316,
+        "KeyDict_text": "DictKey_ActionText_17",
+        "predicate": "c_cargo_unhooked_in_zone",
+        "cargo": 3,
+        "text": "DictKey_ActionText_17"
+      },
+      "lua": "c_cargo_unhooked_in_zone(3, 316)"
+    },
+    {
+      "predicate": "c_coalition_has_airdrome",
+      "role": "condition",
+      "spec": {
+        "airdromelist": 22,
+        "coalitionlist": 1,
+        "unitType": "ALL",
+        "zone": "",
+        "predicate": "c_coalition_has_airdrome"
+      },
+      "lua": "c_coalition_has_airdrome(1, 22)"
+    },
+    {
+      "predicate": "c_cockpit_param_equal_to",
+      "role": "condition",
+      "spec": {
+        "cockpit_param": "sample",
+        "value_text": "255.0",
+        "predicate": "c_cockpit_param_equal_to",
+        "seconds": 10
+      },
+      "lua": "c_cockpit_param_equal_to(\"sample\", \"255.0\")"
+    },
+    {
+      "predicate": "c_cockpit_param_in_range",
+      "role": "condition",
+      "spec": {
+        "_min2": 3,
+        "coalitionlist": "",
+        "zone": "",
+        "value": "TGP",
+        "cockpit_param": "sample",
+        "_max2": 10,
+        "predicate": "c_cockpit_param_in_range"
+      },
+      "lua": "c_cockpit_param_in_range(\"sample\", 3, 10)"
+    },
+    {
+      "predicate": "c_dead_zone",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_dead_zone",
+        "coalitionlist": "red",
+        "unitType": "ALL",
+        "zone": 891
+      },
+      "lua": "c_dead_zone(891)"
     },
     {
       "predicate": "c_flag_equals",
@@ -628,11 +1211,35 @@
       "predicate": "c_flag_is_true",
       "role": "condition",
       "spec": {
-        "flag": "BR_END_MISSION",
+        "flag": "sample",
         "predicate": "c_flag_is_true",
         "zone": ""
       },
-      "lua": "c_flag_is_true(\"BR_END_MISSION\")"
+      "lua": "c_flag_is_true(\"sample\")"
+    },
+    {
+      "predicate": "c_flag_less",
+      "role": "condition",
+      "spec": {
+        "flag": 88,
+        "value": 4,
+        "predicate": "c_flag_less",
+        "zone": 102
+      },
+      "lua": "c_flag_less(88, 4)"
+    },
+    {
+      "predicate": "c_flag_less_flag",
+      "role": "condition",
+      "spec": {
+        "flag2": 1,
+        "coalitionlist": "red",
+        "zone": 153,
+        "flag": 2,
+        "predicate": "c_flag_less_flag",
+        "value": 6
+      },
+      "lua": "c_flag_less_flag(2, 1)"
     },
     {
       "predicate": "c_flag_more",
@@ -687,6 +1294,20 @@
       "lua": "c_group_life_less(72, 90)"
     },
     {
+      "predicate": "c_indication_txt_equal_to",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "",
+        "element_name": "sample",
+        "zone": "",
+        "element_value": "sample",
+        "indicator_id": 7,
+        "predicate": "c_indication_txt_equal_to",
+        "highlight_id": 0
+      },
+      "lua": "c_indication_txt_equal_to(7, \"sample\", \"sample\")"
+    },
+    {
       "predicate": "c_missile_in_zone",
       "role": "condition",
       "spec": {
@@ -703,6 +1324,28 @@
       "lua": "c_missile_in_zone(\"4.4.11.125\", 1, 2160)"
     },
     {
+      "predicate": "c_mission_score_higher",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_mission_score_higher",
+        "coalitionlist": "offline",
+        "score": 39,
+        "unit": ""
+      },
+      "lua": "c_mission_score_higher(\"offline\", 39)"
+    },
+    {
+      "predicate": "c_mission_score_lower",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_mission_score_lower",
+        "coalitionlist": "Blue",
+        "score": 100,
+        "zone": 59
+      },
+      "lua": "c_mission_score_lower(\"Blue\", 100)"
+    },
+    {
       "predicate": "c_part_of_coalition_in_zone",
       "role": "condition",
       "spec": {
@@ -712,6 +1355,17 @@
         "zone": 496
       },
       "lua": "c_part_of_coalition_in_zone(\"blue\", 496, \"AIRPLANE\")"
+    },
+    {
+      "predicate": "c_part_of_coalition_out_zone",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_part_of_coalition_out_zone",
+        "coalitionlist": "blue",
+        "unitType": "ALL",
+        "zone": 1447
+      },
+      "lua": "c_part_of_coalition_out_zone(\"blue\", 1447, \"ALL\")"
     },
     {
       "predicate": "c_part_of_group_in_zone",
@@ -734,6 +1388,30 @@
         "zone": 2361
       },
       "lua": "c_part_of_group_out_zone(2773, 2361)"
+    },
+    {
+      "predicate": "c_player_score_more",
+      "role": "condition",
+      "spec": {
+        "scores": 50,
+        "coalitionlist": "red",
+        "predicate": "c_player_score_more",
+        "zone": ""
+      },
+      "lua": "c_player_score_more(50)"
+    },
+    {
+      "predicate": "c_predicate",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "red",
+        "unitType": "ALL",
+        "zone": 1628,
+        "text": "DictKey_ActionText_4899",
+        "predicate": "c_predicate",
+        "KeyDict_text": "DictKey_ActionText_4899"
+      },
+      "lua": "c_predicate(getValueDictByKey(\"DictKey_ActionText_4899\"))"
     },
     {
       "predicate": "c_random_less",
@@ -781,6 +1459,17 @@
       "lua": "c_time_after(3)"
     },
     {
+      "predicate": "c_time_before",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "red",
+        "seconds": 10,
+        "predicate": "c_time_before",
+        "zone": 153
+      },
+      "lua": "c_time_before(10)"
+    },
+    {
       "predicate": "c_time_since_flag",
       "role": "condition",
       "spec": {
@@ -792,6 +1481,17 @@
         "unit": 91
       },
       "lua": "c_time_since_flag(20, 6)"
+    },
+    {
+      "predicate": "c_unit_alive",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_unit_alive",
+        "text": "DictKey_31",
+        "KeyDict_text": "DictKey_31",
+        "unit": 35
+      },
+      "lua": "c_unit_alive(35)"
     },
     {
       "predicate": "c_unit_altitude_higher",
@@ -833,6 +1533,43 @@
       "lua": "c_unit_altitude_lower(419, 1566)"
     },
     {
+      "predicate": "c_unit_altitude_lower_AGL",
+      "role": "condition",
+      "spec": {
+        "altitude": 50,
+        "coalitionlist": "red",
+        "zone": 48,
+        "predicate": "c_unit_altitude_lower_AGL",
+        "unit": 91
+      },
+      "lua": "c_unit_altitude_lower_AGL(91, 50)"
+    },
+    {
+      "predicate": "c_unit_argument_in_range",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_unit_argument_in_range",
+        "_max": 1,
+        "_min": 0.05,
+        "argument": 38,
+        "unit": 2
+      },
+      "lua": "c_unit_argument_in_range(2, 38, 0.05, 1)"
+    },
+    {
+      "predicate": "c_unit_bank",
+      "role": "condition",
+      "spec": {
+        "max_unit_bank": "5",
+        "coalitionlist": "",
+        "zone": "",
+        "min_unit_bank": "-5",
+        "predicate": "c_unit_bank",
+        "unit": 1
+      },
+      "lua": "c_unit_bank(1, \"-5\", \"5\")"
+    },
+    {
       "predicate": "c_unit_damaged",
       "role": "condition",
       "spec": {
@@ -856,6 +1593,32 @@
         "unit": 1
       },
       "lua": "c_unit_dead(1)"
+    },
+    {
+      "predicate": "c_unit_heading",
+      "role": "condition",
+      "spec": {
+        "unit": 24,
+        "zone": 1074,
+        "min_unit_heading": 80,
+        "max_unit_heading": 120,
+        "predicate": "c_unit_heading",
+        "zoneunit": 24
+      },
+      "lua": "c_unit_heading(24, 80, 120)"
+    },
+    {
+      "predicate": "c_unit_hit",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "red",
+        "unitType": "ALL",
+        "zone": 393,
+        "numhits": 1,
+        "predicate": "c_unit_hit",
+        "unit": 114
+      },
+      "lua": "c_unit_hit(114, 1)"
     },
     {
       "predicate": "c_unit_in_zone",
@@ -882,6 +1645,24 @@
       "lua": "c_unit_in_zone_unit(172, 421, 184)"
     },
     {
+      "predicate": "c_unit_life_less",
+      "role": "condition",
+      "spec": {
+        "predicate": "c_unit_life_less",
+        "zone": 8,
+        "numbombs": 1,
+        "typebomb": {
+          "1": 4,
+          "2": 5,
+          "3": 9,
+          "4": 5
+        },
+        "percent": 90,
+        "unit": 117
+      },
+      "lua": "c_unit_life_less(117, 90)"
+    },
+    {
       "predicate": "c_unit_out_zone",
       "role": "condition",
       "spec": {
@@ -891,6 +1672,65 @@
         "zone": 523
       },
       "lua": "c_unit_out_zone(172, 523)"
+    },
+    {
+      "predicate": "c_unit_out_zone_unit",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "red",
+        "zone": 559,
+        "group": 225,
+        "unit": 291,
+        "predicate": "c_unit_out_zone_unit",
+        "zoneunit": 184
+      },
+      "lua": "c_unit_out_zone_unit(291, 559, 184)"
+    },
+    {
+      "predicate": "c_unit_pitch",
+      "role": "condition",
+      "spec": {
+        "coalitionlist": "",
+        "zone": "",
+        "min_unit_pitch": "-10",
+        "max_unit_pitch": "10",
+        "predicate": "c_unit_pitch",
+        "unit": 1
+      },
+      "lua": "c_unit_pitch(1, \"-10\", \"10\")"
+    },
+    {
+      "predicate": "c_unit_speed_higher",
+      "role": "condition",
+      "spec": {
+        "speedU": 5.1388888888889,
+        "predicate": "c_unit_speed_higher",
+        "unit": 54
+      },
+      "lua": "c_unit_speed_higher(54, 5.1388888888889)"
+    },
+    {
+      "predicate": "c_unit_speed_lower",
+      "role": "condition",
+      "spec": {
+        "speedU": "1",
+        "predicate": "c_unit_speed_lower",
+        "unit": 162
+      },
+      "lua": "c_unit_speed_lower(162, \"1\")"
+    },
+    {
+      "predicate": "c_unit_vertical_speed",
+      "role": "condition",
+      "spec": {
+        "max_unit_vertical_speed": 300,
+        "min_unit_vertical_speed": "1",
+        "group": "",
+        "percent": 10,
+        "predicate": "c_unit_vertical_speed",
+        "unit": 9
+      },
+      "lua": "c_unit_vertical_speed(9, \"1\", 300)"
     }
   ],
   "rules": [
@@ -899,7 +1739,7 @@
       "index": 2,
       "rules": [
         {
-          "flag": "BR_END_MISSION",
+          "flag": "sample",
           "predicate": "c_flag_is_true",
           "zone": ""
         }
@@ -914,7 +1754,7 @@
           "text": ""
         }
       ],
-      "condition": "return(c_flag_is_true(\"BR_END_MISSION\") )",
+      "condition": "return(c_flag_is_true(\"sample\") )",
       "action": "a_end_mission(\"coalition.side.BLUE\", getValueDictByKey(\"\"), 600); mission.trig.func[2]=nil;",
       "func": "if mission.trig.conditions[2]() then mission.trig.actions[2]() end"
     },
@@ -1016,6 +1856,7 @@
       "index": 19,
       "rules": [
         {
+          "flag2": "1",
           "coalitionlist": "red",
           "zone": 427,
           "flag": "6",
@@ -1420,6 +2261,7 @@
       "rules": [
         {
           "coalitionlist": "",
+          "score": 50,
           "flag": 14,
           "predicate": "c_time_since_flag",
           "seconds": 37
@@ -1755,49 +2597,109 @@
     },
     {
       "type": "triggerContinious",
-      "index": 39,
+      "index": 17,
       "rules": [
         {
-          "numbombs": 1,
-          "typebomb": {
-            "1": 4,
-            "2": 5,
-            "3": 38,
-            "4": 35
-          },
-          "predicate": "c_bomb_in_zone",
-          "zone": 166
+          "value": 1,
+          "flag": 660,
+          "predicate": "c_flag_equals",
+          "zone": 276
+        },
+        {
+          "flag": 665,
+          "seconds": 60,
+          "predicate": "c_time_since_flag",
+          "zone": 276
+        },
+        {
+          "value": 1,
+          "flag": 600,
+          "predicate": "c_flag_is_false",
+          "zone": 276
+        },
+        {
+          "flag": 669,
+          "value": 0,
+          "predicate": "c_flag_more",
+          "zone": 276
+        },
+        {
+          "altitude": 1,
+          "seconds": 420,
+          "zone": 1074,
+          "flag": 8,
+          "unit": 67,
+          "predicate": "c_unit_out_zone_unit",
+          "zoneunit": 24
+        },
+        {
+          "value": 1,
+          "flag": 1,
+          "predicate": "c_flag_less",
+          "zone": 276
+        },
+        {
+          "zone": 276,
+          "predicate": "c_unit_alive",
+          "unit": 24
         }
       ],
       "actions": [
         {
-          "flag": 6,
-          "group": 35,
+          "value": 7,
+          "flag": 1,
+          "predicate": "a_set_flag_value",
+          "zone": 276
+        },
+        {
+          "flag": 665,
           "predicate": "a_clear_flag",
-          "zone": 55
+          "zone": 276
         },
         {
-          "group": 35,
-          "flag": 7,
-          "predicate": "a_clear_flag",
-          "zone": 55
+          "flag": 669,
+          "value": 1,
+          "predicate": "a_dec_flag",
+          "zone": 276
         },
         {
-          "group": 35,
-          "flag": 5,
+          "zone": 276,
+          "flag": 660,
+          "min_value": 1,
+          "predicate": "a_set_flag_random",
+          "max_value": 4
+        },
+        {
+          "start_delay": 0,
+          "zone": 276,
+          "group": 52,
+          "file": "ResKey_Action_594",
+          "predicate": "a_out_sound_g",
+          "flag": 25
+        },
+        {
+          "seconds": 11,
+          "start_delay": 0,
+          "zone": 221,
+          "group": 52,
+          "text": "DictKey_ActionText_595",
+          "predicate": "a_out_text_delay_g",
+          "ai_task": {
+            "1": 68,
+            "2": 1
+          },
+          "KeyDict_text": "DictKey_ActionText_595",
+          "clearview": true
+        },
+        {
+          "flag": 665,
           "predicate": "a_set_flag",
-          "zone": 55
-        },
-        {
-          "flag": 6,
-          "group": 35,
-          "predicate": "a_set_flag",
-          "zone": 55
+          "zone": 276
         }
       ],
-      "condition": "return(c_bomb_in_zone(\"4.5.38.35\", 1, 166) )",
-      "action": "a_clear_flag(6);a_clear_flag(7);a_set_flag(5);a_set_flag(6);",
-      "func": "if mission.trig.conditions[39]() then mission.trig.actions[39]() end"
+      "condition": "return(c_flag_equals(660, 1) and c_time_since_flag(665, 60) and c_flag_is_false(600) and c_flag_more(669, 0) and c_unit_out_zone_unit(67, 1074, 24) and c_flag_less(1, 1) and c_unit_alive(24) )",
+      "action": "a_set_flag_value(1, 7);a_clear_flag(665);a_dec_flag(669, 1);a_set_flag_random(660, 1, 4);a_out_sound_g(52, getValueResourceByKey(\"ResKey_Action_594\"), 0);a_out_text_delay_g(52, getValueDictByKey(\"DictKey_ActionText_595\"), 11, true, 0);a_set_flag(665);",
+      "func": "if mission.trig.conditions[17]() then mission.trig.actions[17]() end"
     },
     {
       "type": "triggerOnce",
@@ -2126,42 +3028,49 @@
     },
     {
       "type": "triggerContinious",
-      "index": 40,
+      "index": 39,
       "rules": [
         {
-          "flag": 74,
-          "seconds": 10,
-          "predicate": "c_time_since_flag",
-          "zone": 833
-        },
-        {
-          "flag": 3,
-          "predicate": "c_flag_is_false",
-          "zone": 833
-        },
-        {
-          "flag": 7,
-          "predicate": "c_flag_is_false",
-          "zone": 833
+          "numbombs": 1,
+          "typebomb": {
+            "1": 4,
+            "2": 5,
+            "3": 38,
+            "4": 35
+          },
+          "predicate": "c_bomb_in_zone",
+          "zone": 166
         }
       ],
       "actions": [
         {
-          "flag": 73,
-          "meters": 1000,
-          "predicate": "a_set_flag",
-          "zone": 833
+          "flag": 6,
+          "group": 35,
+          "predicate": "a_clear_flag",
+          "zone": 55
         },
         {
-          "flag": 74,
-          "meters": 1000,
+          "group": 35,
+          "flag": 7,
           "predicate": "a_clear_flag",
-          "zone": 833
+          "zone": 55
+        },
+        {
+          "group": 35,
+          "flag": 5,
+          "predicate": "a_set_flag",
+          "zone": 55
+        },
+        {
+          "flag": 6,
+          "group": 35,
+          "predicate": "a_set_flag",
+          "zone": 55
         }
       ],
-      "condition": "return(c_time_since_flag(74, 10) and c_flag_is_false(3) and c_flag_is_false(7) )",
-      "action": "a_set_flag(73);a_clear_flag(74);",
-      "func": "if mission.trig.conditions[40]() then mission.trig.actions[40]() end"
+      "condition": "return(c_bomb_in_zone(\"4.5.38.35\", 1, 166) )",
+      "action": "a_clear_flag(6);a_clear_flag(7);a_set_flag(5);a_set_flag(6);",
+      "func": "if mission.trig.conditions[39]() then mission.trig.actions[39]() end"
     },
     {
       "type": "triggerOnce",
@@ -2309,74 +3218,49 @@
     },
     {
       "type": "triggerContinious",
-      "index": 8,
+      "index": 9,
       "rules": [
         {
-          "numbombs": 1,
-          "seconds": 1,
-          "typebomb": {
-            "1": 4,
-            "2": 5,
-            "3": 9,
-            "4": 31
-          },
-          "zone": 993,
-          "flag": "13",
-          "text": "DictKey_ActionText_80",
-          "predicate": "c_bomb_in_zone",
-          "KeyDict_text": "DictKey_ActionText_80"
+          "coalitionlist": "red",
+          "zone": 153,
+          "argument": 459,
+          "_min": 0.4,
+          "_max": 1,
+          "predicate": "c_argument_in_range"
         },
         {
-          "flag": "21",
-          "text": "DictKey_ActionText_103",
-          "predicate": "c_flag_is_false",
-          "KeyDict_text": "DictKey_ActionText_103"
-        },
-        {
-          "flag": "32",
-          "text": "DictKey_ActionText_224",
-          "predicate": "c_flag_is_false",
-          "KeyDict_text": "DictKey_ActionText_224"
-        },
-        {
-          "flag": "99",
-          "text": "DictKey_ActionText_81",
-          "predicate": "c_flag_is_false",
-          "KeyDict_text": "DictKey_ActionText_81"
+          "flag": 9,
+          "coalitionlist": "red",
+          "predicate": "c_flag_is_true",
+          "zone": 153
         }
       ],
       "actions": [
         {
-          "predicate": "a_set_flag",
-          "flag": "21"
-        },
-        {
-          "predicate": "a_set_flag",
-          "flag": "220"
-        },
-        {
-          "predicate": "a_clear_flag",
-          "flag": "13"
-        },
-        {
-          "seconds": 20,
-          "start_delay": 2,
-          "KeyDict_text": "DictKey_ActionText_82",
-          "group": 1,
-          "text": "DictKey_ActionText_82",
+          "seconds": 999,
+          "clearview": true,
+          "KeyDict_text": "DictKey_ActionText_40",
+          "group": 6,
+          "text": "DictKey_ActionText_40",
           "predicate": "a_out_text_delay_g",
-          "clearview": true
+          "ai_task": {
+            "1": "",
+            "2": ""
+          }
         },
         {
-          "group": 1,
-          "file": "ResKey_Action_83",
+          "group": 6,
+          "file": "ResKey_Action_54",
           "predicate": "a_out_sound_g",
-          "start_delay": 2
+          "ai_task": {
+            "1": "",
+            "2": ""
+          }
         }
       ],
-      "condition": "return(c_bomb_in_zone(\"4.5.9.31\", 1, 993) and c_flag_is_false(\"21\") and c_flag_is_false(\"32\") and c_flag_is_false(\"99\") )",
-      "action": "a_set_flag(\"21\");a_set_flag(\"220\");a_clear_flag(\"13\");a_out_text_delay_g(1, getValueDictByKey(\"DictKey_ActionText_82\"), 20, true, 2);a_out_sound_g(1, getValueResourceByKey(\"ResKey_Action_83\"), 2);",
-      "func": "if mission.trig.conditions[8]() then mission.trig.actions[8]() end"
+      "condition": "return(c_argument_in_range(459, 0.4, 1, \"\") and c_flag_is_true(9) )",
+      "action": "a_out_text_delay_g(6, getValueDictByKey(\"DictKey_ActionText_40\"), 999, true, 0);a_out_sound_g(6, getValueResourceByKey(\"ResKey_Action_54\"), 0);",
+      "func": "if mission.trig.conditions[9]() then mission.trig.actions[9]() end"
     },
     {
       "type": "triggerOnce",
@@ -2431,7 +3315,7 @@
     },
     {
       "type": "triggerFront",
-      "index": 20,
+      "index": 18,
       "rules": [
         {
           "coalitionlist": "red",
@@ -2439,78 +3323,64 @@
           "zone": 427,
           "group": 27,
           "predicate": "c_group_life_less",
-          "percent": 30
+          "percent": 100
         }
       ],
       "actions": [
         {
-          "coalitionlist": "blue",
-          "start_delay": 0,
-          "seconds": 20,
-          "predicate": "a_out_text_delay_s",
-          "text": "DictKey_ActionText_122",
-          "KeyDict_text": "DictKey_ActionText_122",
-          "clearview": false
+          "flag": "6",
+          "predicate": "a_set_flag"
         },
         {
-          "seconds": 20,
-          "start_delay": 0,
-          "coalitionlist": "red",
-          "KeyDict_text": "DictKey_ActionText_331",
-          "text": "DictKey_ActionText_331",
-          "predicate": "a_out_text_delay_s",
-          "clearview": false
-        },
-        {
-          "file": "ResKey_Action_325",
-          "coalitionlist": "blue",
-          "start_delay": 0,
-          "predicate": "a_out_sound_s"
-        },
-        {
-          "predicate": "a_out_sound_s",
-          "file": "ResKey_Action_330",
-          "start_delay": 0,
-          "coalitionlist": "red"
+          "group": 27,
+          "predicate": "a_fall_in_template",
+          "template": "sample"
         }
       ],
-      "condition": "return(c_group_life_less(27, 30) )",
-      "action": "a_out_text_delay_s(\"blue\", getValueDictByKey(\"DictKey_ActionText_122\"), 20, false, 0);a_out_text_delay_s(\"red\", getValueDictByKey(\"DictKey_ActionText_331\"), 20, false, 0);a_out_sound_s(\"blue\", getValueResourceByKey(\"ResKey_Action_325\"), 0);a_out_sound_s(\"red\", getValueResourceByKey(\"ResKey_Action_330\"), 0);",
-      "func": "if mission.trig.conditions[20]() then if not mission.trig.flag[20] then mission.trig.actions[20](); mission.trig.flag[20] = true;end; else mission.trig.flag[20] = false; end;"
+      "condition": "return(c_group_life_less(27, 100) )",
+      "action": "a_set_flag(\"6\");a_fall_in_template(27, \"sample\");",
+      "func": "if mission.trig.conditions[18]() then if not mission.trig.flag[18] then mission.trig.actions[18](); mission.trig.flag[18] = true;end; else mission.trig.flag[18] = false; end;"
     },
     {
       "type": "triggerContinious",
-      "index": 11,
+      "index": 40,
       "rules": [
         {
-          "flag": 2,
-          "seconds": 7,
+          "flag": 74,
+          "seconds": 10,
           "predicate": "c_time_since_flag",
-          "zone": 119
+          "zone": 833
+        },
+        {
+          "flag2": 1,
+          "flag": 3,
+          "predicate": "c_flag_is_false",
+          "zone": 833
+        },
+        {
+          "flag2": 1,
+          "flag": 7,
+          "predicate": "c_flag_is_false",
+          "zone": 833
         }
       ],
       "actions": [
         {
-          "flag": 2,
-          "predicate": "a_clear_flag",
-          "zone": 119
-        },
-        {
-          "altitude": 1,
-          "zone": 299,
-          "color": "0",
-          "predicate": "a_signal_flare",
-          "bearing": "0"
-        },
-        {
-          "flag": 2,
+          "flag": 73,
+          "meters": 1000,
           "predicate": "a_set_flag",
-          "zone": 119
+          "zone": 833
+        },
+        {
+          "flag": 74,
+          "meters": 1000,
+          "predicate": "a_clear_flag",
+          "zone": 833
         }
       ],
-      "condition": "return(c_time_since_flag(2, 7) )",
-      "action": "a_clear_flag(2);a_signal_flare(299, 1, \"0\", \"0\");a_set_flag(2);",
-      "func": "if mission.trig.conditions[11]() then mission.trig.actions[11]() end"
+      "condition": "return(c_time_since_flag(74, 10) and c_flag_is_false(3) and c_flag_is_false(7) )",
+      "action": "a_set_flag(73);a_clear_flag(74);",
+      "func": "if mission.trig.conditions[40]() then mission.trig.actions[40]() end"
     },
     {
       "type": "triggerOnce",
@@ -2645,93 +3515,123 @@
     },
     {
       "type": "triggerFront",
-      "index": 23,
+      "index": 20,
       "rules": [
         {
           "coalitionlist": "red",
           "unitType": "ALL",
           "zone": 427,
-          "group": 615,
+          "group": 27,
           "predicate": "c_group_life_less",
-          "percent": 1
-        },
-        {
-          "coalitionlist": "red",
-          "unitType": "ALL",
-          "zone": 427,
-          "group": 616,
-          "predicate": "c_group_life_less",
-          "percent": 1
+          "percent": 30
         }
       ],
       "actions": [
         {
-          "flag": "20",
-          "predicate": "a_set_flag"
+          "coalitionlist": "blue",
+          "start_delay": 0,
+          "seconds": 20,
+          "predicate": "a_out_text_delay_s",
+          "text": "DictKey_ActionText_122",
+          "KeyDict_text": "DictKey_ActionText_122",
+          "clearview": false
         },
         {
-          "seconds": 15,
+          "seconds": 20,
           "start_delay": 0,
-          "predicate": "a_out_text_delay",
-          "text": "DictKey_ActionText_136",
-          "KeyDict_text": "DictKey_ActionText_136",
+          "coalitionlist": "red",
+          "KeyDict_text": "DictKey_ActionText_331",
+          "text": "DictKey_ActionText_331",
+          "predicate": "a_out_text_delay_s",
           "clearview": false
+        },
+        {
+          "file": "ResKey_Action_325",
+          "coalitionlist": "blue",
+          "start_delay": 0,
+          "predicate": "a_out_sound_s"
+        },
+        {
+          "predicate": "a_out_sound_s",
+          "file": "ResKey_Action_330",
+          "start_delay": 0,
+          "coalitionlist": "red"
         }
       ],
-      "condition": "return(c_group_life_less(615, 1) and c_group_life_less(616, 1) )",
-      "action": "a_set_flag(\"20\");a_out_text_delay(getValueDictByKey(\"DictKey_ActionText_136\"), 15, false, 0);",
-      "func": "if mission.trig.conditions[23]() then if not mission.trig.flag[23] then mission.trig.actions[23](); mission.trig.flag[23] = true;end; else mission.trig.flag[23] = false; end;"
+      "condition": "return(c_group_life_less(27, 30) )",
+      "action": "a_out_text_delay_s(\"blue\", getValueDictByKey(\"DictKey_ActionText_122\"), 20, false, 0);a_out_text_delay_s(\"red\", getValueDictByKey(\"DictKey_ActionText_331\"), 20, false, 0);a_out_sound_s(\"blue\", getValueResourceByKey(\"ResKey_Action_325\"), 0);a_out_sound_s(\"red\", getValueResourceByKey(\"ResKey_Action_330\"), 0);",
+      "func": "if mission.trig.conditions[20]() then if not mission.trig.flag[20] then mission.trig.actions[20](); mission.trig.flag[20] = true;end; else mission.trig.flag[20] = false; end;"
     },
     {
       "type": "triggerContinious",
-      "index": 16,
+      "index": 8,
       "rules": [
         {
+          "numbombs": 1,
           "seconds": 1,
-          "zone": 60,
-          "flag": 12,
-          "predicate": "c_time_since_flag",
-          "value": 1
+          "typebomb": {
+            "1": 4,
+            "2": 5,
+            "3": 9,
+            "4": 31
+          },
+          "zone": 993,
+          "flag": "13",
+          "text": "DictKey_ActionText_80",
+          "predicate": "c_bomb_in_zone",
+          "KeyDict_text": "DictKey_ActionText_80"
+        },
+        {
+          "flag": "21",
+          "text": "DictKey_ActionText_103",
+          "predicate": "c_flag_is_false",
+          "KeyDict_text": "DictKey_ActionText_103"
+        },
+        {
+          "flag": "32",
+          "text": "DictKey_ActionText_224",
+          "predicate": "c_flag_is_false",
+          "KeyDict_text": "DictKey_ActionText_224"
+        },
+        {
+          "flag": "99",
+          "text": "DictKey_ActionText_81",
+          "predicate": "c_flag_is_false",
+          "KeyDict_text": "DictKey_ActionText_81"
         }
       ],
       "actions": [
         {
-          "flag": 12,
-          "predicate": "a_clear_flag",
-          "zone": 655
-        },
-        {
-          "zone": 60,
-          "predicate": "a_ai_task",
-          "ai_task": {
-            "1": 15,
-            "2": 1
-          }
-        },
-        {
-          "ai_task": {
-            "1": 17,
-            "2": 1
-          },
-          "predicate": "a_ai_task",
-          "zone": 60
-        },
-        {
-          "flag": 13,
           "predicate": "a_set_flag",
-          "zone": 655
+          "flag": "21"
         },
         {
-          "zone": 655,
-          "flag": 61,
-          "min_value": 1,
-          "predicate": "a_set_flag_random",
-          "max_value": 4
+          "predicate": "a_set_flag",
+          "flag": "220"
+        },
+        {
+          "predicate": "a_clear_flag",
+          "flag": "13"
+        },
+        {
+          "seconds": 20,
+          "start_delay": 2,
+          "KeyDict_text": "DictKey_ActionText_82",
+          "group": 1,
+          "text": "DictKey_ActionText_82",
+          "predicate": "a_out_text_delay_g",
+          "clearview": true
+        },
+        {
+          "group": 1,
+          "file": "ResKey_Action_83",
+          "predicate": "a_out_sound_g",
+          "start_delay": 2
         }
       ],
-      "condition": "return(c_time_since_flag(12, 1) )",
-      "action": "a_clear_flag(12);a_ai_task(15, 1);a_ai_task(17, 1);a_set_flag(13);a_set_flag_random(61, 1, 4);",
-      "func": "if mission.trig.conditions[16]() then mission.trig.actions[16]() end"
+      "condition": "return(c_bomb_in_zone(\"4.5.9.31\", 1, 993) and c_flag_is_false(\"21\") and c_flag_is_false(\"32\") and c_flag_is_false(\"99\") )",
+      "action": "a_set_flag(\"21\");a_set_flag(\"220\");a_clear_flag(\"13\");a_out_text_delay_g(1, getValueDictByKey(\"DictKey_ActionText_82\"), 20, true, 2);a_out_sound_g(1, getValueResourceByKey(\"ResKey_Action_83\"), 2);",
+      "func": "if mission.trig.conditions[8]() then mission.trig.actions[8]() end"
     },
     {
       "type": "triggerOnce",
@@ -2823,57 +3723,104 @@
     },
     {
       "type": "triggerFront",
-      "index": 27,
+      "index": 23,
       "rules": [
         {
-          "zone": 1628,
-          "flag": "START-CTLD",
-          "text": "DictKey_ActionText_5191",
-          "predicate": "c_flag_is_true",
-          "KeyDict_text": "DictKey_ActionText_5191"
+          "coalitionlist": "red",
+          "unitType": "ALL",
+          "zone": 427,
+          "group": 615,
+          "predicate": "c_group_life_less",
+          "percent": 1
+        },
+        {
+          "coalitionlist": "red",
+          "unitType": "ALL",
+          "zone": 427,
+          "group": 616,
+          "predicate": "c_group_life_less",
+          "percent": 1
         }
       ],
       "actions": [
         {
-          "predicate": "a_do_script_file",
-          "file": "ResKey_Action_5126"
+          "flag": "20",
+          "predicate": "a_set_flag"
+        },
+        {
+          "seconds": 15,
+          "start_delay": 0,
+          "predicate": "a_out_text_delay",
+          "text": "DictKey_ActionText_136",
+          "KeyDict_text": "DictKey_ActionText_136",
+          "clearview": false
         }
       ],
-      "condition": "return(c_flag_is_true(\"START-CTLD\") )",
-      "action": "a_do_script_file(getValueResourceByKey(\"ResKey_Action_5126\"));",
-      "func": "if mission.trig.conditions[27]() then if not mission.trig.flag[27] then mission.trig.actions[27](); mission.trig.flag[27] = true;end; else mission.trig.flag[27] = false; end;"
+      "condition": "return(c_group_life_less(615, 1) and c_group_life_less(616, 1) )",
+      "action": "a_set_flag(\"20\");a_out_text_delay(getValueDictByKey(\"DictKey_ActionText_136\"), 15, false, 0);",
+      "func": "if mission.trig.conditions[23]() then if not mission.trig.flag[23] then mission.trig.actions[23](); mission.trig.flag[23] = true;end; else mission.trig.flag[23] = false; end;"
     },
     {
       "type": "triggerContinious",
-      "index": 22,
+      "index": 8,
       "rules": [
         {
-          "flag": "0",
-          "predicate": "c_flag_is_true"
+          "KeyDict_text": "DictKey_ActionText_80",
+          "seconds": 1,
+          "predicate": "c_bomb_in_zone",
+          "zone": 993,
+          "numbombs": 1,
+          "text": "DictKey_ActionText_80",
+          "typebomb": {
+            "1": 4,
+            "2": 5,
+            "3": 9,
+            "4": 90
+          },
+          "flag": "13"
         },
         {
-          "flag": "SUCCESS",
-          "predicate": "c_flag_is_false"
+          "flag": "21",
+          "text": "DictKey_ActionText_103",
+          "predicate": "c_flag_is_false",
+          "KeyDict_text": "DictKey_ActionText_103"
+        },
+        {
+          "flag": "99",
+          "text": "DictKey_ActionText_81",
+          "predicate": "c_flag_is_false",
+          "KeyDict_text": "DictKey_ActionText_81"
         }
       ],
       "actions": [
         {
-          "seconds": 10,
-          "start_delay": 0,
-          "KeyDict_text": "DictKey_ActionText_257",
-          "text": "DictKey_ActionText_257",
-          "predicate": "a_out_text_delay",
-          "clearview": false
+          "predicate": "a_set_flag",
+          "flag": "21"
         },
         {
-          "file": "ResKey_Action_268",
-          "start_delay": 0,
-          "predicate": "a_out_sound"
+          "flag": "23",
+          "predicate": "a_inc_flag",
+          "value": 1
+        },
+        {
+          "seconds": 20,
+          "start_delay": 2,
+          "predicate": "a_out_text_delay_g",
+          "group": 1,
+          "text": "DictKey_ActionText_82",
+          "KeyDict_text": "DictKey_ActionText_82",
+          "clearview": true
+        },
+        {
+          "group": 1,
+          "file": "ResKey_Action_83",
+          "predicate": "a_out_sound_g",
+          "start_delay": 2
         }
       ],
-      "condition": "return(c_flag_is_true(\"0\") and c_flag_is_false(\"SUCCESS\") )",
-      "action": "a_out_text_delay(getValueDictByKey(\"DictKey_ActionText_257\"), 10, false, 0);a_out_sound(getValueResourceByKey(\"ResKey_Action_268\"), 0);",
-      "func": "if mission.trig.conditions[22]() then mission.trig.actions[22]() end"
+      "condition": "return(c_bomb_in_zone(\"4.5.9.90\", 1, 993) and c_flag_is_false(\"21\") and c_flag_is_false(\"99\") )",
+      "action": "a_set_flag(\"21\");a_inc_flag(\"23\", 1);a_out_text_delay_g(1, getValueDictByKey(\"DictKey_ActionText_82\"), 20, true, 2);a_out_sound_g(1, getValueResourceByKey(\"ResKey_Action_83\"), 2);",
+      "func": "if mission.trig.conditions[8]() then mission.trig.actions[8]() end"
     },
     {
       "type": "triggerOnce",
@@ -2956,64 +3903,59 @@
     },
     {
       "type": "triggerFront",
-      "index": 23,
+      "index": 27,
       "rules": [
         {
-          "group": 79,
-          "seconds": 10,
-          "predicate": "c_part_of_group_in_zone",
-          "zone": 12
+          "zone": 1628,
+          "flag": "sample",
+          "text": "DictKey_ActionText_5191",
+          "predicate": "c_flag_is_true",
+          "KeyDict_text": "DictKey_ActionText_5191"
         }
       ],
       "actions": [
         {
-          "volume": 1000,
-          "group": 90,
-          "flag": 6,
-          "predicate": "a_activate_group",
-          "unit": ""
-        },
-        {
-          "group": 83,
-          "volume": 1000,
-          "predicate": "a_deactivate_group",
-          "unit": ""
+          "predicate": "a_do_script_file",
+          "file": "ResKey_Action_5126"
         }
       ],
-      "condition": "return(c_part_of_group_in_zone(79, 12) )",
-      "action": "a_activate_group(90);a_deactivate_group(83);",
-      "func": "if mission.trig.conditions[23]() then if not mission.trig.flag[23] then mission.trig.actions[23](); mission.trig.flag[23] = true;end; else mission.trig.flag[23] = false; end;"
+      "condition": "return(c_flag_is_true(\"sample\") )",
+      "action": "a_do_script_file(getValueResourceByKey(\"ResKey_Action_5126\"));",
+      "func": "if mission.trig.conditions[27]() then if not mission.trig.flag[27] then mission.trig.actions[27](); mission.trig.flag[27] = true;end; else mission.trig.flag[27] = false; end;"
     },
     {
       "type": "triggerContinious",
-      "index": 23,
+      "index": 11,
       "rules": [
         {
-          "flag": "0",
-          "predicate": "c_flag_is_true"
-        },
-        {
-          "flag": "SUCCESS",
-          "predicate": "c_flag_is_false"
-        },
-        {
-          "flag": "BANK",
-          "predicate": "c_flag_is_false"
+          "flag": 2,
+          "seconds": 7,
+          "predicate": "c_time_since_flag",
+          "zone": 119
         }
       ],
       "actions": [
         {
-          "seconds": 10,
-          "start_delay": 0,
-          "predicate": "a_out_text_delay",
-          "text": "DictKey_ActionText_269",
-          "KeyDict_text": "DictKey_ActionText_269",
-          "clearview": false
+          "flag": 2,
+          "predicate": "a_clear_flag",
+          "zone": 119
+        },
+        {
+          "altitude": 1,
+          "zone": 299,
+          "color": "0",
+          "predicate": "a_signal_flare",
+          "bearing": "0"
+        },
+        {
+          "flag": 2,
+          "predicate": "a_set_flag",
+          "zone": 119
         }
       ],
-      "condition": "return(c_flag_is_true(\"0\") and c_flag_is_false(\"SUCCESS\") and c_flag_is_false(\"BANK\") )",
-      "action": "a_out_text_delay(getValueDictByKey(\"DictKey_ActionText_269\"), 10, false, 0);",
-      "func": "if mission.trig.conditions[23]() then mission.trig.actions[23]() end"
+      "condition": "return(c_time_since_flag(2, 7) )",
+      "action": "a_clear_flag(2);a_signal_flare(299, 1, \"0\", \"0\");a_set_flag(2);",
+      "func": "if mission.trig.conditions[11]() then mission.trig.actions[11]() end"
     },
     {
       "type": "triggerOnce",
@@ -3133,118 +4075,94 @@
     },
     {
       "type": "triggerFront",
-      "index": 37,
+      "index": 21,
       "rules": [
         {
-          "coalitionlist": "",
-          "zone": "",
-          "flag": 40,
-          "predicate": "c_flag_is_true",
-          "seconds": 5
+          "unit": 21,
+          "zoneunit": 25,
+          "predicate": "c_unit_out_zone_unit",
+          "zone": 2
+        },
+        {
+          "flag": 14,
+          "predicate": "c_flag_is_false",
+          "unit": ""
+        },
+        {
+          "flag": 1,
+          "predicate": "c_flag_is_false",
+          "unit": ""
         }
       ],
       "actions": [
         {
-          "seconds": 20,
-          "flag": 1,
-          "text": "DictKey_53",
+          "text": "DictKey_65",
+          "seconds": 15,
           "predicate": "a_out_text_delay",
-          "KeyDict_text": "DictKey_53"
+          "KeyDict_text": "DictKey_65"
         },
         {
-          "ai_task": {
-            "1": "",
-            "2": ""
-          },
+          "seconds": 10,
+          "text": "DictKey_66",
+          "file": "ResKey_Action_11",
           "predicate": "a_out_sound",
-          "color": "0",
-          "file": "ResKey_Action_15",
-          "bearing": "0",
-          "unit": 1
-        },
-        {
-          "ai_task": {
-            "1": "",
-            "2": ""
-          },
-          "color": "0",
-          "predicate": "a_signal_flare_unit",
-          "bearing": "0",
-          "unit": 91
-        },
-        {
-          "unit": 92,
-          "color": "3",
-          "bearing": 90,
-          "predicate": "a_signal_flare_unit",
-          "ai_task": {
-            "1": "",
-            "2": ""
-          }
-        },
-        {
-          "ai_task": {
-            "1": "",
-            "2": ""
-          },
-          "color": "3",
-          "predicate": "a_signal_flare_unit",
-          "bearing": 270,
-          "unit": 93
-        },
-        {
-          "unit": 94,
-          "color": "1",
-          "bearing": 180,
-          "predicate": "a_signal_flare_unit",
-          "ai_task": {
-            "1": "",
-            "2": ""
-          }
-        },
-        {
-          "flag": 40,
-          "predicate": "a_clear_flag",
-          "ai_task": {
-            "1": "",
-            "2": ""
-          }
+          "KeyDict_text": "DictKey_66"
         }
       ],
-      "condition": "return(c_flag_is_true(40) )",
-      "action": "a_out_text_delay(getValueDictByKey(\"DictKey_53\"), 20, false, 0);a_out_sound(getValueResourceByKey(\"ResKey_Action_15\"), 0);a_signal_flare_unit(91, \"0\", \"0\");a_signal_flare_unit(92, \"3\", 90);a_signal_flare_unit(93, \"3\", 270);a_signal_flare_unit(94, \"1\", 180);a_clear_flag(40);",
-      "func": "if mission.trig.conditions[37]() then if not mission.trig.flag[37] then mission.trig.actions[37](); mission.trig.flag[37] = true;end; else mission.trig.flag[37] = false; end;"
+      "condition": "return(c_unit_out_zone_unit(21, 2, 25) and c_flag_is_false(14) and c_flag_is_false(1) )",
+      "action": "a_out_text_delay(getValueDictByKey(\"DictKey_65\"), 15, false, 0);a_out_sound(getValueResourceByKey(\"ResKey_Action_11\"), 0);",
+      "func": "if mission.trig.conditions[21]() then if not mission.trig.flag[21] then mission.trig.actions[21](); mission.trig.flag[21] = true;end; else mission.trig.flag[21] = false; end;"
     },
     {
       "type": "triggerContinious",
-      "index": 30,
+      "index": 16,
       "rules": [
         {
-          "flag": "0",
-          "predicate": "c_flag_is_true"
-        },
-        {
-          "flag": "SUCCESS",
-          "predicate": "c_flag_is_false"
+          "seconds": 1,
+          "zone": 60,
+          "flag": 12,
+          "predicate": "c_time_since_flag",
+          "value": 1
         }
       ],
       "actions": [
         {
-          "predicate": "c_stop_wait_for_user"
+          "flag": 12,
+          "predicate": "a_clear_flag",
+          "zone": 655
         },
         {
-          "flag": "0",
-          "predicate": "a_clear_flag"
+          "zone": 60,
+          "predicate": "a_ai_task",
+          "ai_task": {
+            "1": 15,
+            "2": 1
+          }
         },
         {
-          "flag": "0",
-          "predicate": "c_start_wait_for_user",
-          "flag_back": "0"
+          "ai_task": {
+            "1": 17,
+            "2": 1
+          },
+          "predicate": "a_ai_task",
+          "zone": 60
+        },
+        {
+          "flag": 13,
+          "predicate": "a_set_flag",
+          "zone": 655
+        },
+        {
+          "zone": 655,
+          "flag": 61,
+          "min_value": 1,
+          "predicate": "a_set_flag_random",
+          "max_value": 4
         }
       ],
-      "condition": "return(c_flag_is_true(\"0\") and c_flag_is_false(\"SUCCESS\") )",
-      "action": "c_stop_wait_for_user();a_clear_flag(\"0\");c_start_wait_for_user(\"0\", \"0\");",
-      "func": "if mission.trig.conditions[30]() then mission.trig.actions[30]() end"
+      "condition": "return(c_time_since_flag(12, 1) )",
+      "action": "a_clear_flag(12);a_ai_task(15, 1);a_ai_task(17, 1);a_set_flag(13);a_set_flag_random(61, 1, 4);",
+      "func": "if mission.trig.conditions[16]() then mission.trig.actions[16]() end"
     },
     {
       "type": "triggerOnce",
@@ -3273,106 +4191,111 @@
     },
     {
       "type": "triggerFront",
-      "index": 11,
+      "index": 37,
       "rules": [
         {
-          "group": 67,
-          "zone": 306,
-          "predicate": "c_unit_out_zone",
-          "unit": 276
+          "flag": 29,
+          "seconds": 1,
+          "predicate": "c_time_since_flag",
+          "unit": ""
         },
         {
-          "group": 67,
-          "zone": 306,
-          "predicate": "c_unit_out_zone",
-          "unit": 277
+          "predicate": "c_unit_alive",
+          "unit": 84
+        },
+        {
+          "predicate": "c_unit_alive",
+          "unit": 85
+        },
+        {
+          "predicate": "c_unit_alive",
+          "unit": 86
+        },
+        {
+          "predicate": "c_unit_alive",
+          "unit": 87
+        },
+        {
+          "predicate": "c_unit_alive",
+          "unit": 88
+        },
+        {
+          "group": "",
+          "predicate": "c_unit_alive",
+          "unit": 92
+        },
+        {
+          "predicate": "c_unit_alive",
+          "unit": 93
+        },
+        {
+          "group": 38,
+          "predicate": "c_unit_alive",
+          "unit": 95
+        },
+        {
+          "predicate": "c_unit_alive",
+          "unit": 99
         }
       ],
       "actions": [
         {
-          "ai_task": {
-            "1": 13,
-            "2": 2
-          },
-          "meters": 1000,
-          "predicate": "a_ai_task",
-          "zone": 102
+          "seconds": 10,
+          "flag": 29,
+          "text": "DictKey_162",
+          "predicate": "a_clear_flag",
+          "KeyDict_text": "DictKey_162"
         }
       ],
-      "condition": "return(c_unit_out_zone(276, 306) and c_unit_out_zone(277, 306) )",
-      "action": "a_ai_task(13, 2);",
-      "func": "if mission.trig.conditions[11]() then if not mission.trig.flag[11] then mission.trig.actions[11](); mission.trig.flag[11] = true;end; else mission.trig.flag[11] = false; end;"
+      "condition": "return(c_time_since_flag(29, 1) and c_unit_alive(84) and c_unit_alive(85) and c_unit_alive(86) and c_unit_alive(87) and c_unit_alive(88) and c_unit_alive(92) and c_unit_alive(93) and c_unit_alive(95) and c_unit_alive(99) )",
+      "action": "a_clear_flag(29);",
+      "func": "if mission.trig.conditions[37]() then if not mission.trig.flag[37] then mission.trig.actions[37](); mission.trig.flag[37] = true;end; else mission.trig.flag[37] = false; end;"
     },
     {
       "type": "triggerContinious",
-      "index": 7,
+      "index": 19,
       "rules": [
         {
-          "seconds": 1,
-          "flag": "32",
-          "text": "DictKey_ActionText_244",
-          "KeyDict_text": "DictKey_ActionText_244",
-          "predicate": "c_time_since_flag"
+          "seconds": 6,
+          "zone": 655,
+          "flag": 61,
+          "predicate": "c_flag_equals",
+          "value": 1
         },
         {
-          "altitude": 1900,
-          "predicate": "c_unit_altitude_higher",
-          "text": "DictKey_ActionText_249",
-          "KeyDict_text": "DictKey_ActionText_249",
-          "unit": 1
-        },
-        {
-          "flag": "21",
-          "text": "DictKey_ActionText_245",
-          "predicate": "c_flag_is_false",
-          "KeyDict_text": "DictKey_ActionText_245"
-        },
-        {
-          "flag": "43",
-          "text": "DictKey_ActionText_270",
-          "predicate": "c_flag_is_false",
-          "KeyDict_text": "DictKey_ActionText_270"
-        },
-        {
-          "flag": "39",
-          "text": "DictKey_ActionText_248",
-          "predicate": "c_flag_is_false",
-          "KeyDict_text": "DictKey_ActionText_248"
-        },
-        {
-          "flag": "99",
-          "text": "DictKey_ActionText_247",
-          "predicate": "c_flag_is_false",
-          "KeyDict_text": "DictKey_ActionText_247"
+          "zone": 655,
+          "predicate": "c_unit_alive",
+          "unit": 30
         }
       ],
       "actions": [
         {
-          "predicate": "c_stop_wait_for_user"
+          "flag": 61,
+          "value": 0,
+          "predicate": "a_set_flag_value",
+          "zone": 655
         },
         {
-          "predicate": "a_clear_flag",
-          "flag": "32"
-        },
-        {
-          "seconds": 900,
-          "start_delay": 0,
+          "KeyDict_text": "DictKey_ActionText_707",
+          "seconds": 7,
+          "start_delay": 1,
+          "zone": 655,
+          "group": 29,
+          "text": "DictKey_ActionText_707",
           "predicate": "a_out_text_delay_g",
-          "group": 1,
-          "text": "DictKey_ActionText_246",
-          "KeyDict_text": "DictKey_ActionText_246",
           "clearview": true
         },
         {
-          "group": 1,
-          "file": "ResKey_Action_250",
-          "predicate": "a_out_sound_g",
-          "start_delay": 0
+          "start_delay": 1,
+          "zone": 655,
+          "group": 29,
+          "file": "ResKey_Action_706",
+          "predicate": "a_out_sound_g"
         }
       ],
-      "condition": "return(c_time_since_flag(\"32\", 1) and c_unit_altitude_higher(1, 1900) and c_flag_is_false(\"21\") and c_flag_is_false(\"43\") and c_flag_is_false(\"39\") and c_flag_is_false(\"99\") )",
-      "action": "c_stop_wait_for_user();a_clear_flag(\"32\");a_out_text_delay_g(1, getValueDictByKey(\"DictKey_ActionText_246\"), 900, true, 0);a_out_sound_g(1, getValueResourceByKey(\"ResKey_Action_250\"), 0);",
-      "func": "if mission.trig.conditions[7]() then mission.trig.actions[7]() end"
+      "condition": "return(c_flag_equals(61, 1) and c_unit_alive(30) )",
+      "action": "a_set_flag_value(61, 0);a_out_text_delay_g(29, getValueDictByKey(\"DictKey_ActionText_707\"), 7, true, 1);a_out_sound_g(29, getValueResourceByKey(\"ResKey_Action_706\"), 1);",
+      "func": "if mission.trig.conditions[19]() then mission.trig.actions[19]() end"
     }
   ]
 }

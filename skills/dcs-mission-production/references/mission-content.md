@@ -250,6 +250,7 @@ Remove learned data only for requested cleanup; inspect provenance when sources 
 before editing. Save a new file after validation; use its returned path. Close only after saving or intentionally
 discarding changes. Production revisions use the production checkpoint path instead of an unrelated save.
 
+- `dcs_miz_build_mission`
 - `dcs_miz_new`
 - `dcs_miz_open`
 - `dcs_miz_list_sessions`
@@ -322,6 +323,8 @@ that reference their names. Clone deliberately: inspect copied positions, tasks 
 - `dcs_miz_add_units_to_group`
 - `dcs_miz_add_train`
 - `dcs_miz_clone_group`
+- `dcs_miz_add_group`
+- `dcs_miz_set_fields`
 
 ### flight-equipment toolset
 
@@ -428,6 +431,7 @@ IADS or proof of engagement. Director audio placeholders are not playable voices
 - `dcs_miz_add_counter`
 - `dcs_miz_add_unit_activation`
 - `dcs_miz_add_reactive_spawn`
+- `dcs_miz_add_random_event`
 - `dcs_miz_set_ai_behaviour`
 - `dcs_miz_set_dynamic_spawn`
 - `dcs_miz_direct_mission`
@@ -475,8 +479,11 @@ and drawings before deleting them; replacing a picture does not update a stale b
 **When / order:** For revisions, list/find/get the affected groups/units first. Prefer typed updates and moves;
 use raw field access only when the supported tools cannot express a required change. Renames/removals may
 affect tasks, goals, scripts and triggers: inspect dependencies, avoid forced dangling references, validate,
-then save/checkpoint. Moving a ground unit also requires fresh terrain checks.
+then save/checkpoint. Moving a ground unit also requires fresh terrain checks. To learn how a real mission is made,
+use `dcs_miz_explain`; `dcs_miz_rebuild` builds a copy with these tools and lists what differs.
 
+- `dcs_miz_explain`
+- `dcs_miz_rebuild`
 - `dcs_miz_list_groups`
 - `dcs_miz_find_groups_near`
 - `dcs_miz_get_group`

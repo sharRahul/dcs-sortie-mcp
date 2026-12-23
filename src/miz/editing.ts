@@ -14,6 +14,7 @@
  *    resources that mention the old name, because we cannot rewrite those safely.
  */
 import { asTable, luaArray, type LuaTable, type LuaValue } from "./lua.js";
+import { checkPoint } from "./editor-fields.js";
 import {
   countryId,
   ensureCountry,
@@ -320,6 +321,8 @@ export interface UpdateWaypointArgs {
   altitudeMetres?: number;
   speedMps?: number;
   name?: string;
+  type?: string;
+  action?: string;
 }
 
 export function updateWaypoint(mission: LuaTable, groupName: string, index: number, args: UpdateWaypointArgs): void {
@@ -328,6 +331,13 @@ export function updateWaypoint(mission: LuaTable, groupName: string, index: numb
   if (!point) throw new Error(`Group '${groupName}' has no waypoint ${index}`);
   if (index === 1 && (args.x !== undefined || args.y !== undefined)) {
     throw new Error(`Waypoint 1 is the spawn point and moves with the group; use dcs_miz_move_group.`);
+  }
+  if (args.type !== undefined || args.action !== undefined) {
+    const type = args.type ?? String(point["type"]), action = args.action ?? String(point["action"]);
+    checkPoint(requireGroup(mission, groupName).category, type, action);
+    // A start from or a landing at a base also needs the base, which the flight tools fill in.
+    if (/^TakeOff|^Land/.test(type) && type !== point["type"]) throw new Error("Set a base start or landing with dcs_miz_configure_flight or dcs_miz_add_airfield_landing");
+    Object.assign(point, { type, action });
   }
   if (args.x !== undefined) point["x"] = args.x;
   if (args.y !== undefined) point["y"] = args.y;
@@ -405,6 +415,8 @@ export interface AddStaticArgs {
   country: string;
   countryId?: number;
   name: string;
+  /** Default: the same as `name`. */
+  unitName?: string;
   type: string;
   x: number;
   y: number;
@@ -491,7 +503,8 @@ function staticCategory(type: string): { category: string; shape?: string; rate?
 export function addStatic(mission: LuaTable, args: AddStaticArgs): LuaTable {
   const names = allNames(mission);
   if (names.groups.has(args.name)) throw new Error(`A group named '${args.name}' already exists`);
-  if (names.units.has(args.name)) throw new Error(`A unit named '${args.name}' already exists`);
+  const unitName = args.unitName ?? args.name;
+  if (names.units.has(unitName)) throw new Error(`A unit named '${unitName}' already exists`);
   const meta = staticCategory(args.type);
   if (args.massKg !== undefined && !meta.canCargo) {
     throw new Error(`'${args.type}' is not a cargo static; massKg only applies to cargo.`);
@@ -525,7 +538,7 @@ export function addStatic(mission: LuaTable, args: AddStaticArgs): LuaTable {
   const ids = maxIds(mission);
   const heading = normalizeRadians((args.heading ?? 0) * DEG);
   const unit: LuaTable = {
-    name: args.name,
+    name: unitName,
     unitId: ids.unitId + 1,
     type: args.type,
     x: args.x,

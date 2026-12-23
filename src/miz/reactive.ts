@@ -47,7 +47,7 @@ export const reactiveTriggerSchema = z.discriminatedUnion("on", [
       on: z.literal("coalition_in_zone"),
       zone: name,
       coalition: z.enum(["red", "blue", "neutrals"]),
-      unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND_UNIT", "SHIP"]).optional(),
+      unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND", "GROUND_UNIT", "SHIP"]).optional(),
     })
     .strict(),
   z.object({ on: z.literal("group_in_zone"), zone: name, group: name }).strict(),
@@ -305,4 +305,50 @@ export function setDynamicSpawnTemplate(
       "For reserves that appear during a mission, use a late-activated group with a reactive trigger instead: that is tested.",
     ],
   };
+}
+
+export const randomEventSchema = z
+  .object({
+    label: z.string().min(1).max(80).describe("Short name; used in the trigger comments"),
+    trigger: reactiveTriggerSchema.describe("When it happens"),
+    outcomes: z
+      .array(
+        z
+          .object({
+            activate: z.array(name).max(50).default([]).describe("Late-activated groups that appear"),
+            message: z.string().min(1).max(2000).optional().describe("Text for the player's side"),
+            setFlag: z.number().int().min(1).max(2147483647).optional().describe("Flag to set, for other triggers"),
+          })
+          .strict(),
+      )
+      .min(2)
+      .max(10)
+      .describe("Exactly one of these happens; leave one empty for 'nothing happens'"),
+    coalition: z.enum(["red", "blue"]).default("blue").describe("Who reads the messages"),
+  })
+  .strict();
+
+/** Exactly one of several things happens, drawn at mission start so that nobody can tell which. */
+export function addRandomEvent(target: LuaTable, input: z.input<typeof randomEventSchema>, dictionary?: LuaTable) {
+  const spec = randomEventSchema.parse(input), mission = structuredClone(target);
+  const names = spec.outcomes.flatMap((outcome) => outcome.activate);
+  if (new Set(names).size !== names.length) throw new Error("A group can appear in only one outcome");
+  for (const group of names) {
+    const found = findGroup(mission, group);
+    if (!found) throw new Error(`No group named '${group}' in this mission`);
+    if (found.group.lateActivation !== true) throw new Error(`'${group}' is not late-activated, so it is there from the start. Set lateActivation on it first (dcs_miz_update_group).`);
+  }
+  if (spec.outcomes.every((outcome) => !outcome.activate.length && !outcome.message && outcome.setFlag === undefined)) throw new Error("Every outcome is empty");
+  const flag = nextFreeFlag(mission, [...spec.outcomes.map((outcome) => outcome.setFlag), spec.trigger.on === "flag" ? spec.trigger.flag : undefined]);
+  const triggers = [addTrigger(mission, { type: "start", comment: `${spec.label}: draw one of ${spec.outcomes.length}`, conditions: [], actions: [{ kind: "set_flag_random", flag, min: 1, max: spec.outcomes.length }] }, dictionary)];
+  spec.outcomes.forEach((outcome, i) => {
+    const actions: ActionSpec[] = [
+      ...outcome.activate.map((group): ActionSpec => ({ kind: "activate_group", group })),
+      ...(outcome.message ? [{ kind: "message_to_coalition", coalition: spec.coalition, text: outcome.message, seconds: 15 } as ActionSpec] : []),
+      ...(outcome.setFlag === undefined ? [] : [{ kind: "set_flag", flag: outcome.setFlag } as ActionSpec]),
+    ];
+    if (actions.length) triggers.push(addTrigger(mission, { type: "once", comment: `${spec.label}: outcome ${i + 1}`, conditions: [{ kind: "flag_equals", flag, value: i + 1 }, conditionFor(spec.trigger)], actions }, dictionary));
+  });
+  Object.assign(target, mission);
+  return { label: spec.label, flag, outcomes: spec.outcomes.length, triggers };
 }

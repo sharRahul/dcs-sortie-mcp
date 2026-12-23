@@ -123,3 +123,7 @@ All MCP mission saves go to `%USERPROFILE%\Saved Games\DCS\Missions\My Mission` 
 To choose a different enforced folder, set `DCS_MISSION_OUTPUT_DIR` to an absolute directory in your MCP server environment and restart the connection. For example: `"DCS_MISSION_OUTPUT_DIR": "C:/Users/your-name/Saved Games/DCS/Missions/My Mission"`. An empty setting uses the default. Claude Desktop bundles expose this as **Mission output folder**.
 
 Production projects and acceptance kits are created as subdirectories beneath this folder to preserve their revision and evidence structure. Mission generation in older production projects outside the configured folder is refused; create a new project in the folder or open and export its mission with `dcs_miz_save_as`. Existing-file and source-file overwrite protections still apply. Standalone developer scripts and low-level archive utilities retain their explicit output paths.
+
+## What is read from your missions
+
+To place forces on real ground and to pick the aircraft and map you usually fly, the server reads the missions and recorded flights in your DCS folders. This starts shortly after your app connects and runs in small steps. Positions, counts and aircraft types are kept in your user data folder and are not sent anywhere; the assistant sees only what a tool returns. To read them only when a tool needs them, set `DCS_MCP_BACKGROUND_LEARNING=false`.

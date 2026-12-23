@@ -46,15 +46,19 @@ import { registerRuntimeTools } from "./tools/runtime.js";
 import { registerAircraftRuntimeTools } from "./tools/aircraft-runtime.js";
 import { hostField, portField, registerBridgeTools } from "./tools/bridge.js";
 import { registerMizExtendedTools } from "./tools/miz-extended.js";
+import { registerMizRebuildTools } from "./tools/miz-rebuild.js";
+import { registerMizExactTools } from "./tools/miz-exact.js";
 import { registerMizInspectEditTools } from "./tools/miz-inspect-edit.js";
 import { registerDataQualityTools } from "./tools/data-quality.js";
 import { registerCampaignSceneTools } from "./tools/campaign-scene.js";
 import { registerLearnedTypeTools } from "./tools/learned-types.js";
 import { registerKnownGroundTools } from "./tools/known-ground.js";
+import { registerBuildMissionTools } from "./tools/build-mission.js";
 import { registerBattlefieldTools } from "./tools/battlefield.js";
 import { registerDiagnosticTools } from "./tools/diagnostics.js";
 import { registerPrompts, registerResources } from "./tools/resources.js";
 import { enableSessionPersistence } from "./miz/sessions.js";
+import { learnInBackground } from "./dcs/known-ground.js";
 import { enableAirbasePacks } from "./dcs/airbase-packs.js";
 import { enableLearnedTypes } from "./dcs/mission-learned.js";
 import { enableCoreModTypes } from "./dcs/coremods.js";
@@ -88,11 +92,13 @@ function createServer({ names: selected, expandable }: Selection): { server: Mcp
   registerMizEditingTools(server);
   registerMizDressingTools(server);
   registerMizExtendedTools(server);
+  registerMizExactTools(server);
   registerMizInspectEditTools(server);
   registerDataQualityTools(server);
   registerCampaignSceneTools(server);
   registerLearnedTypeTools(server);
   registerKnownGroundTools(server);
+  registerBuildMissionTools(server);
   registerBattlefieldTools(server);
   registerReferenceTools(server);
   registerBridgeTools(server);
@@ -103,6 +109,7 @@ function createServer({ names: selected, expandable }: Selection): { server: Mcp
   registerDiagnosticTools(server);
   registerResources(server);
   registerPrompts(server);
+  registerMizRebuildTools(server, catalogue.entries);
   registerCatalogueTool(server, catalogue.entries);
   const unknown = [...(selected ?? [])].filter(name => !catalogue.known.has(name));
   if (unknown.length) throw new Error(`Unknown --tools names: ${unknown.join(', ')}`);
@@ -238,6 +245,7 @@ async function main(): Promise<void> {
   transport.beforeMessage = beforeCall;
   await server.connect(transport);
   void refreshKnownUpdate();
+  learnInBackground();
   console.error(
     `dcs-sortie-mcp ${PACKAGE_VERSION} running on stdio` +
       (stateDir ? ` (session snapshots: ${stateDir})` : " (session snapshots disabled)")

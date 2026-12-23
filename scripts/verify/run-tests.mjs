@@ -23,6 +23,7 @@ if (!env.PYDCS_SRC && existsSync(path.join(localPydcs, "dcs", "mission.py"))) {
   env.PYDCS_SRC = localPydcs;
 }
 // Tests must not depend on, or write to, what was learned from the missions on this PC.
+env.DCS_MCP_BACKGROUND_LEARNING = 'false';
 env.DCS_MCP_GROUND_DIR = path.join(tmpdir(), `dcs-mcp-test-ground-${process.pid}`);
 const result = spawnSync(process.execPath, ["--test", "--import", "tsx", ...process.argv.slice(2), ...files], {
   stdio: "inherit",

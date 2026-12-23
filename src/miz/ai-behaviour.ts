@@ -96,7 +96,7 @@ const whenSchema = z
     on: z.enum(["coalition_in_zone", "group_in_zone", "unit_in_zone", "group_dead", "unit_dead", "group_damaged", "flag", "time"]).describe("The event; it needs only the fields it names"),
     zone: z.string().min(1).optional().describe("For the _in_zone events"),
     coalition: z.enum(["red", "blue", "neutrals"]).optional(),
-    unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND_UNIT", "SHIP"]).optional().describe("With coalition_in_zone"),
+    unitType: z.enum(["ALL", "AIRPLANE", "HELICOPTER", "GROUND", "GROUND_UNIT", "SHIP"]).optional().describe("With coalition_in_zone"),
     group: z.string().min(1).optional(),
     unit: z.string().min(1).optional(),
     percent: z.number().int().min(1).max(100).optional().describe("group_damaged: life left, in percent"),
@@ -166,7 +166,7 @@ export function aiProblems(mission: LuaTable): string[] {
       out.push(`${name} waits for activation, but nothing activates it, so it never appears: dcs_miz_add_reactive_spawn.`);
     if (!isAir(category) || units.some((unit) => unit.skill === "Player" || unit.skill === "Client")) continue;
     const points = luaArray(asTable(group.route)?.points), task = String(group.task ?? "");
-    if (!UNARMED_TASKS.has(task) && !units.some((unit) => luaArray(asTable(asTable(unit.payload)?.pylons)).length))
+    if (!UNARMED_TASKS.has(task) && !units.some((unit) => Object.keys(asTable(asTable(unit.payload)?.pylons) ?? {}).length))
       out.push(`${name} (${task}) carries no weapons: dcs_list_loadouts, then dcs_miz_apply_loadout.`);
     if (points.length < 2 && !luaArray(startTasks(group)).some((t) => optionId(t) === undefined && t.id !== "WrappedAction"))
       out.push(`${name} has nowhere to go and nothing to do: dcs_miz_set_route and dcs_miz_add_waypoint_task.`);

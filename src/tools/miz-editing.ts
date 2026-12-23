@@ -362,10 +362,10 @@ export function registerMizEditingTools(server: McpServer): void {
     {
       title: "Update waypoint",
       description:
-        "Change a waypoint's position, altitude, speed or name. " +
+        "Change a waypoint's position, altitude, speed, name or how the group moves to it. " +
         "index is 1-based. Waypoint 1 is the spawn point: its position moves " +
         "with dcs_miz_move_group, but its altitude/speed/name can be set here.\n\n" +
-        "Args: sessionId, group, index, x/y or lat/lon?, altitudeMetres?, speedMps?, name?\n\n" +
+        "Args: sessionId, group, index, x/y or lat/lon?, altitudeMetres?, speedMps?, name?, type?, action? (e.g. On Road, Off Road, Cone, Fly Over Point)\n\n" +
         "Returns JSON: { group, index }.",
       inputSchema: z
         .object({
@@ -376,6 +376,8 @@ export function registerMizEditingTools(server: McpServer): void {
           altitudeMetres: z.number().min(0).max(20000).optional(),
           speedMps: z.number().min(0).max(1000).optional(),
           name: z.string().max(64).optional(),
+          type: z.string().optional().describe("Waypoint type, e.g. Turning Point"),
+          action: z.string().optional().describe("On Road, Off Road or a formation for vehicles; Turning Point or Fly Over Point for aircraft"),
         })
         .strict(),
       outputSchema: z.object({ group: z.string(), index: z.number() }),
@@ -390,6 +392,8 @@ export function registerMizEditingTools(server: McpServer): void {
         altitudeMetres: a.altitudeMetres,
         speedMps: a.speedMps,
         name: a.name,
+        type: a.type,
+        action: a.action,
       });
       touched(s);
       return buildResult(`Updated waypoint ${a.index} of '${a.group}'.`, { group: a.group, index: a.index });
@@ -468,7 +472,7 @@ export function registerMizEditingTools(server: McpServer): void {
         "needs effectPreset 1-8; the editor's preset labels live in a table this server cannot read, so they are not " +
         "named. liveryId applies to aircraft and ship statics. hiddenOnPlanner/hiddenOnMFD hide the object from the " +
         "planner map or cockpit moving maps only.\n\n" +
-        "Args: sessionId, side, country, name, type, x/y or lat/lon, heading? (degrees), hidden?, dead?, massKg?, " +
+        "Args: sessionId, side, country, name, unitName?, type, x/y or lat/lon, heading? (degrees), hidden?, dead?, massKg?, " +
         "effectPreset?, effectTransparency?, effectCourseDegrees?, liveryId?, hiddenOnPlanner?, hiddenOnMFD?\n\n" +
         "Returns JSON: { added, category }.",
       inputSchema: z
@@ -478,6 +482,7 @@ export function registerMizEditingTools(server: McpServer): void {
           country: z.string().min(1),
           countryId: z.number().int().optional(),
           name: z.string().min(1).max(64),
+          unitName: z.string().min(1).max(128).optional().describe("Name of the object itself; default: the same as name"),
           type: z.string().min(1),
           ...positionFields,
           heading: z.number().min(0).max(360).default(0),
@@ -503,6 +508,7 @@ export function registerMizEditingTools(server: McpServer): void {
         country: a.country,
         countryId: a.countryId,
         name: a.name,
+        unitName: a.unitName,
         type: a.type,
         x: pos.x,
         y: pos.y,

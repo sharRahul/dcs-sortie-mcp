@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { conditionSchema } from './trigger-schema.js';
 import { addTrigger, type ConditionSpec } from './authoring.js';
 import { asTable, type LuaTable } from './lua.js';
-export const goalSchema = z.object({ side: z.enum(['blue', 'red', 'offline']), comment: z.string().min(1).max(200), score: z.number().int().min(-1000).max(1000), conditions: z.array(conditionSchema).min(1).max(100) }).strict();
+export const goalSchema = z.object({ side: z.enum(['blue', 'red', 'offline']), comment: z.string().max(200), score: z.number().int().min(-1000).max(1000), conditions: z.array(conditionSchema).max(100) }).strict();
 export function addGoal(mission: LuaTable, input: z.input<typeof goalSchema>) {
   const spec = goalSchema.parse(input);
   // Compile on an isolated copy: no helper trigger is added to the real mission.
@@ -19,12 +19,15 @@ export function addGoal(mission: LuaTable, input: z.input<typeof goalSchema>) {
   const next = Math.max(sideGoals, ...Object.keys(asTable(side.conditions) ?? {}).map(Number).filter(Number.isFinite),
     ...Object.keys(asTable(side.actions) ?? {}).map(Number).filter(Number.isFinite), ...Object.keys(asTable(side.func) ?? {}).map(Number).filter(Number.isFinite)) + 1;
   goals[index] = { side: spec.side.toUpperCase(), score: spec.score, predicate: 'score', comment: spec.comment, rules: rule.rules! };
+  // As the editor does: a goal without conditions keeps its place in the count but gets no check; a script has to award it.
+  if (spec.conditions.length) {
   ((side.conditions ??= {}) as LuaTable)[next] = conditions!;
   ((side.actions ??= {}) as LuaTable)[next] = `a_set_mission_result(${spec.score})`;
   ((side.func ??= {}) as LuaTable)[next] = `if mission.result.${spec.side}.conditions[${next}]() then mission.result.${spec.side}.actions[${next}]() end`;
+  }
   result.total = Object.keys(goals).filter(k => /^\d+$/.test(k)).length;
   mission.goals = goals; mission.result = result;
-  return { goalIndex: index, resultIndex: next, side: spec.side, verification: 'pydcs goal/result format and mocked Lua only; no new trigger predicates' };
+  return { ...(spec.conditions.length ? {} : { note: 'This goal has no conditions, so DCS never awards it by itself.' }), goalIndex: index, resultIndex: next, side: spec.side, verification: 'pydcs goal/result format and mocked Lua only; no new trigger predicates' };
 }
 /** User flag allocation avoids all known raw rule and compiled flag references. */
 export function allocateFlags(mission: LuaTable, count: number, extra: unknown = {}): number[] {
