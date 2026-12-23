@@ -11,13 +11,18 @@ export type AssetKind = keyof typeof KINDS;
 const INSIDE = /^(.+\.miz)::([^\\/:]+)$/i;
 export const assetName = (file: string) => INSIDE.exec(file)?.[2] ?? path.basename(file);
 
-/** Without `kind` the caller checks what sort of file it is. */
-export async function readAsset(file: string, kind?: AssetKind): Promise<Buffer> {
+/** Call before touching a path the client names. */
+export function assertLocalPath(file: string): void {
   // \\server\share would send the user's Windows sign-in to that server; \\.\ and \\?\ are devices.
   if (/^[\\/]{2}/.test(file)) throw new Error("Network and device paths are not read; copy the file to this PC first");
+  if (!path.isAbsolute(file)) throw new Error(`Give the full path of '${file}'`);
+}
+
+/** Without `kind` the caller checks what sort of file it is. */
+export async function readAsset(file: string, kind?: AssetKind): Promise<Buffer> {
+  assertLocalPath(file);
   const allowed: readonly string[] | undefined = kind && KINDS[kind];
   if (allowed && !allowed.includes(path.extname(file).toLowerCase())) throw new Error(`A ${kind} file must end in ${allowed.join(", ")}`);
-  if (!path.isAbsolute(file)) throw new Error(`Give the full path of '${file}'`);
   // The name comes from the mission, so one like ..\..\x.ogg must never be looked up on the disk instead.
   if (/\.miz::/i.test(file) && !INSIDE.test(file)) throw new Error("Not a valid file name inside a mission");
   const [, mission, name] = INSIDE.exec(file) ?? [];

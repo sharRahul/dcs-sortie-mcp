@@ -145,6 +145,12 @@ test("a real mission can be explained as tool calls and rebuilt from them", asyn
   assert.equal(copy.samePercent, 100, JSON.stringify(copy.different));
   assert.deepEqual(readFileSync(source), before);
   await refused("dcs_miz_rebuild", { path: source }, /not saved/);
+  for (const name of ["source", "SOURCE.miz"]) await refused("dcs_miz_rebuild", { path: source, name, overwrite: true }, /never overwritten/);
+  assert.deepEqual(readFileSync(source), before);
+  for (const tool of ["dcs_miz_rebuild", "dcs_miz_explain"]) {
+    await refused(tool, { path: "\\\\server\\share\\a.miz" }, /Network and device paths/);
+    await refused(tool, { path: "//server/share/a.miz" }, /Network and device paths/);
+  }
   const { mission } = await loadMission(copy.outPath);
   assert.deepEqual(Object.keys(mission.result.blue.conditions), ["2"], "a goal without conditions keeps its number but has no check");
 });

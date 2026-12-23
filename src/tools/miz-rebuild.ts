@@ -1,5 +1,5 @@
 /** Learn from a real mission: its parts as calls to this server's tools, or the whole mission built again that way and compared. */
-import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, realpath, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,6 +9,8 @@ import { compareMissions, contentShare, explainMission, loadMission, PARTS, rebu
 import { reportProgress, throwIfCancelled } from "../request.js";
 import type { CatalogueEntry } from "./catalogue.js";
 import { buildResult } from "./format.js";
+import { assertLocalPath } from "./read-asset.js";
+import { missionOutputPath } from "../mission-output.js";
 
 const PAGE = 18_000;
 const source = z.string().min(1).max(4096).describe("Full path of a .miz file; it is only read");
@@ -16,6 +18,7 @@ const result = (data: Record<string, unknown>) => buildResult(JSON.stringify(dat
 
 /** Repeated names are refused by the tools, so both the calls and the comparison use names made unique. */
 async function load(file: string): Promise<Loaded> {
+  assertLocalPath(file);
   const from = await loadMission(path.resolve(file));
   uniqueNames(from);
   return from;
@@ -79,11 +82,15 @@ export function registerMizRebuildTools(server: McpServer, entries: Map<string, 
         details: z.number().int().min(1).max(1000).default(25).describe("Most lines in refused and in different"),
         examples: z.boolean().default(false).describe("Show an example value with each line"),
       }).strict(),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     async (a, ctx) => {
       const from = await load(a.path), stop = Date.now() + a.seconds * 1000, total = from.groups.length + 1;
       if (!from.bySomeoneElse) throw new Error("This mission was not saved by the Mission Editor, so it says nothing about real missions. Choose another, or edit it with dcs_miz_open.");
+      const outName = a.name ? a.name.replace(/(\.miz)?$/i, ".miz") : `Rebuilt ${path.basename(from.file)}`;
+      // The new session does not know this source, so the usual "never overwrite the source" check cannot see it.
+      const existing = await realpath(await missionOutputPath(outName)).catch(() => undefined);
+      if (existing && existing.toLowerCase() === (await realpath(from.file)).toLowerCase()) throw new Error("That name is the original mission, which is never overwritten. Choose another name.");
       const refused = new Map<string, number>(), notes: string[] = [];
       let sessionId = "", calls = 0, learned = false, groups = 0;
       const run = async (tool: string, { quiet, ...args }: Record<string, any>): Promise<any> => {
@@ -126,7 +133,7 @@ export function registerMizRebuildTools(server: McpServer, entries: Map<string, 
         sessionId = (await run("miz_new", { theatre: from.mission.theatre, startTime: from.mission.start_time }))?.sessionId ?? "";
         if (!sessionId) throw new Error(`The mission could not be started: ${[...refused.keys()].join("; ")}`);
         await rebuild(from, run);
-        const saved = await run("miz_save_as", { outPath: a.name ? a.name.replace(/(\.miz)?$/i, ".miz") : `Rebuilt ${path.basename(from.file)}`, overwrite: a.overwrite });
+        const saved = await run("miz_save_as", { outPath: outName, overwrite: a.overwrite });
         if (!saved?.outPath) throw new Error(`The copy was not saved: ${[...refused.keys()].filter((line) => line.includes("save_as")).join("; ")}`);
         const copy = await loadMission(saved.outPath), { same, all, missed } = compareMissions(from, copy, a.examples);
         return result({ outPath: saved.outPath, samePercent: Math.round(contentShare({ same, all }) * 10) / 10, calls, refused: top(refused, a.details),

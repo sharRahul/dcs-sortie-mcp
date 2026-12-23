@@ -248,7 +248,7 @@ your assistant picks the tools. The assistant sees the same descriptions, with m
 | Tool | What it does | Effect |
 | --- | --- | --- |
 | **Explain a real mission as tool calls**<br>`dcs_miz_explain` | Show how a mission on this PC is made, as the exact tool calls that would write it. | Reads |
-| **Rebuild a real mission and compare**<br>`dcs_miz_rebuild` | Build a copy of an existing mission from nothing with this server's own tools, save it, and report what did not come out the same. | Changes |
+| **Rebuild a real mission and compare**<br>`dcs_miz_rebuild` | Build a copy of an existing mission from nothing with this server's own tools, save it, and report what did not come out the same. | Can remove or replace |
 | **List mission groups**<br>`dcs_miz_list_groups` | List the groups in the mission, optionally for one side or category. | Reads |
 | **Find groups near**<br>`dcs_miz_find_groups_near` | Find the groups within a distance of a map point, nearest first, optionally only one side or category (plane, helicopter, vehicle, ship, static). | Reads |
 | **Get group**<br>`dcs_miz_get_group` | Show everything about one group: side, country, category, settings, and every unit's type, skill, position, heading, loadout, callsign, livery and tail number. | Reads |
