@@ -14,7 +14,7 @@ import { readWarehouses } from '../src/miz/logistics.js';
 
 test('advanced MCP tools validate, preserve state on failure, and round-trip a complete offline authoring session', { timeout: 60000 }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dcs-advanced-mcp-'));
-  const transport = new StdioClientTransport({ command: process.execPath, args: ['--import', 'tsx', 'src/index.ts'], env: { ...process.env, DCS_MISSION_OUTPUT_DIR: dir, DCS_MCP_STATE_DIR: 'off', DCS_MCP_TERRAIN_DIR: mkdtempSync(join(tmpdir(), 'dcs-no-packs-')) } as Record<string, string>, stderr: 'ignore' });
+  const transport = new StdioClientTransport({ command: process.execPath, args: ['--import', 'tsx', 'src/index.ts'], env: { ...process.env, DCS_MISSION_OUTPUT_DIR: dir, DCS_MCP_STATE_DIR: 'off', DCS_MCP_CORE_TOOLS: 'false', DCS_MCP_TERRAIN_DIR: mkdtempSync(join(tmpdir(), 'dcs-no-packs-')) } as Record<string, string>, stderr: 'ignore' });
   const client = new Client({ name: 'advanced-contract-test', version: '0' });
   await client.connect(transport);
   const call = async (name: string, args: Record<string, unknown>) => {

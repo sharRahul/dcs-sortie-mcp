@@ -10,7 +10,7 @@
 /** The complete rules, served at the top of dcs://guide/conventions. */
 const FULL_RULES = `Mission production: for a complete playable mission or a revision with flight evidence, read dcs://skills/mission-production (built-in skill) and dcs://skills/mission-production/contracts. The produce_mission prompt and dcs_production_create/generate/revise/validate/capture/status tools preserve immutable revisions and correlate evidence to exact saved bytes. New revisions never inherit old flight passes. The dcs_authoring_coverage_audit tool reports remaining evidence gaps; caller-supplied numeric coverage profiles are read-only evidence, not authoring defaults.
 
-Workflow: dcs_bridge_status first to decide live vs offline. Offline: dcs_miz_new or dcs_miz_open -> dcs_miz_* edits -> dcs_miz_validate -> dcs_miz_save_as (always a NEW file). Live: check bridge phase is "running" before any mission-environment tool or dcs_load_mission; after a load request verify the running mission identity against the intended saved revision, then read dcs_get_log_errors. An accepted request or running phase alone does not prove a swap.
+Workflow: dcs_bridge_status first to decide live vs offline. Offline: dcs_miz_new or dcs_miz_open -> dcs_miz_next_steps, then the edits it names, repeated until nothing the user wants is missing -> dcs_miz_validate -> dcs_miz_save_as (always a NEW file). Live: check bridge phase is "running" before any mission-environment tool or dcs_load_mission; after a load request verify the running mission identity against the intended saved revision, then read dcs_get_log_errors. An accepted request or running phase alone does not prove a swap.
 
 High-level authoring: dcs_scenario_validate/generate accept a client-supplied structured specification; optional seed is deterministic. dcs_campaign_generate produces mission sessions plus a transition manifest, not a .cmp. dcs_miz_direct_mission compiles condition/dependency/world-event driven radio scripts and shot plans; missing audio means subtitles/placeholders, never playable radio. Built-in dialogue is fictional, not authenticated procedure. See dcs_miz_trigger_capabilities for the exact supported compiler surface. dcs_miz_mission_report recomputes current state after edits.
 
@@ -32,7 +32,12 @@ Conventions that are easy to get wrong:
 - A SAM site is one group of mixed types (radar + launchers): use composition or site templates (dcs_list_site_templates).
 - FARPs, parked statics on airfields, static target areas and naval formations have their own tools (dcs_list_scene_templates).
 - Triggers reference names in this API; unknown names are errors. Order-dependent script loads belong in ONE start trigger (dcs_miz_load_scripts does this).
-- Never trust a ground coordinate you did not check: dcs_check_terrain (live) says land or water.
+- Never trust a ground coordinate you did not check. dcs_find_ground_spots works with DCS closed: it returns ground where missions made in the Mission Editor have vehicles, air defence or road points. dcs_check_terrain (live) says land or water and is the authority.
+- dcs_miz_add_defended_area builds a whole defended area (targets, layered air defence, reserves, friendly ground forces) on known ground in the amounts real missions have; you choose the size. Call it after the player's flight exists.
+- dcs_miz_add_air_picture adds the other aircraft the same way: AWACS, friendly CAP, SEAD and CAS flights sent at the enemy already in the mission, and enemy fighters, some of which come up only when the player gets close. Call it after the ground forces.
+- AI behaviour: dcs_miz_create_flight gives each AI flight the options the Mission Editor sets for its task (reaction to threat, radar, jettison, missile range), a stock loadout and, when sent at a target, a landing at home. Without a reaction setting DCS lets a flight abort its mission when threatened. dcs_miz_set_ai_behaviour sets rules of engagement, reaction to threat, radar, alarm state and engagement range, from the start and after an event (a SAM that holds fire with its radar off until aircraft come near). For vehicles and ships weapons free is WEAPON_FREE (0), as the editor writes it.
+- random_less in a trigger with other conditions is rolled again every second while they hold, so it always comes up in the end. For a real chance roll it in a start trigger that sets a flag, and test the flag (dcs_miz_add_reactive_spawn chancePercent does this).
+- An ai_task trigger action pushes a task STORED in the group: store it with dcs_miz_add_waypoint_action triggered=true and use the taskNumber it returns.
 - A flight only spawns at an airfield its side owns, or at a ship/FARP that has a warehouse entry. Adding an airfield/ship/FARP start claims a neutral airfield for the flight's side and creates a missing ship/FARP entry; an enemy-owned airfield is reported, never flipped (dcs_miz_set_airbase_coalition).
 - Removing something a trigger references is refused unless force=true (the trigger would never fire).
 - Validation severity is calibrated against 3023 Mission-Editor-saved missions, every mission DCS itself ships among them, which report zero ERRORs: an ERROR means DCS or the editor cannot handle the file. Things the editor itself saves — duplicate unit names and unit ids, dangling trigger/task/goal/waypoint ids, two aircraft on one parking spot, countermeasure counts above the pydcs catalogue — are WARNINGS. Read them; do not treat them as a broken mission.
@@ -182,7 +187,8 @@ ${FULL_RULES}
   way showed in DCS as stray characters.
 - A late-activated group is listed by \`coalition.getGroups\` before it is activated; prove an activation by
   its \`S_EVENT_BIRTH\` (\`dcs_runtime_inspect\`), not by the unit appearing in a list.
-- \`dcs_load_mission\` does nothing on a session started with \`DCS.exe <file.miz>\`; relaunch into the mission.
+- \`dcs_load_mission\` does nothing on a session started with \`DCS.exe <file.miz>\`; relaunch into the mission
+  (\`start=true\`, with DCS closed by the user).
 
 ## Advanced authoring and terrain availability
 - Use \`dcs_list_flight_roles\` for role mappings and per-aircraft pylon CLSIDs; templates never invent weapons.
@@ -247,10 +253,12 @@ ${FULL_RULES}
  * must never be missed, most important first. tests/guide.test.ts holds it under 3800 characters (Claude Code cut the old text at character 4081).
  */
 export const SERVER_INSTRUCTIONS = `DCS World mission authoring (offline .miz) and live control of a running sim.
-BEFORE AUTHORING read resource dcs://guide/conventions (full rules) and dcs://skills/mission-production/checklist (mission execution order and every tool grouped into purpose-based toolsets). Retrieve one toolset with dcs_tool_catalogue guide=checklist topic=<id>, e.g. terrain-placement, mission-scripting, voice-comms. Follow the build-order table: plan/shell -> platforms/flights -> ordered start scripts -> payloads -> terrain-checked ground forces -> scenery -> routes/tasks/logic -> controller voices/briefing -> validate/save -> authorised flight evidence. Mission ideas: dcs_tool_catalogue guide=archetypes [topic=<words>]; scenario spec examples: guide=scenario [topic=<name>]. Complete mission with evidence: prompt produce_mission / dcs://skills/mission-production.
+BEFORE AUTHORING read resource dcs://guide/conventions (full rules) and dcs://skills/mission-production/checklist (mission execution order and every tool grouped into purpose-based toolsets). Retrieve one toolset with dcs_tool_catalogue guide=checklist topic=<id>, e.g. terrain-placement, mission-scripting, voice-comms. BUILD LOOP: dcs_miz_next_steps -> do the step it names -> call it again, until only things the user does not want are left -> validate -> save. It lists the stages in order with the tools for each. Mission ideas: dcs_tool_catalogue guide=archetypes [topic=<words>]; scenario spec examples: guide=scenario [topic=<name>]. Complete mission with evidence: prompt produce_mission / dcs://skills/mission-production.
 
 Which tool:
-- Live or offline? dcs_bridge_status (phase must be "running" for live tools); after loading read dcs_get_log_errors.
+- First use, or something does not work: dcs_status setup=true lists what is wrong and the fix.
+- Live or offline? dcs_bridge_status (phase must be "running" for live tools); after loading read dcs_get_log_errors. Fly a saved mission: dcs_load_mission (start=true when DCS is closed; ask first).
+- User named no aircraft, map or difficulty? Ask once, all together, before building; never assume they own a module.
 - Whole mission from a spec: dcs_scenario_generate. Edit a file: dcs_miz_open/new -> dcs_miz_* -> dcs_miz_validate -> dcs_miz_save_as (always a new file).
 - Unit ids: dcs_list_unit_types (never guess; playerFlyable=false means AI-only). Real orders of battle: dcs_country_inventory.
 - Flights: dcs_list_flight_roles -> dcs_miz_create_flight / configure_flight. SAM sites: dcs_list_site_templates. Airfield dressing: dcs_miz_populate_airfield. FARP/targets/naval: dcs_list_scene_templates.
@@ -263,7 +271,9 @@ Never miss:
 - ATC: pass atc to create_flight/configure_flight for player flights (atc.replace=true swaps an existing script). Spoken (ElevenLabs key or Windows voices + FFmpeg) -> scripted ATC replaces DCS's. No voice possible -> DCS's own ATC is kept and only the briefing is written.
 - A flight spawns only at an airfield its side owns (start tools claim neutral ones).
 - Populate airfields to ~17% of slots (default), never full.
-- Check ground points with dcs_check_terrain when live; water = inert units.
+- Ground war (targets, air defence, reserves, friendlies): dcs_miz_add_defended_area, one call. Elsewhere never guess a ground position: dcs_find_ground_spots (DCS closed) or dcs_check_terrain (live).
+- Other aircraft (AWACS, CAP, SEAD, enemy fighters): dcs_miz_add_air_picture, one call, after the ground forces.
+- AI that waits, holds fire or wakes up: dcs_miz_set_ai_behaviour.
 - ERROR = DCS cannot load the file; WARNINGs come from files DCS flies.
 - Saves go to DCS_MISSION_OUTPUT_DIR; use the returned outPath.
 - New features are offline-tested unless a tool says DCS-verified.`;

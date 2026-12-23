@@ -20,7 +20,7 @@ With Git and Node 20+ installed, run each command in order. Stop if a command fa
 
 ```powershell
 git clone https://github.com/sharRahul/dcs-sortie-mcp.git
-cd dcs-mcp
+cd dcs-sortie-mcp
 npm ci
 npm run build
 node dist/index.js install-claude-desktop --local

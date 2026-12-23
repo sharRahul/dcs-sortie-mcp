@@ -1,0 +1,1326 @@
+{
+ "_source": "scripts/dev/sweep-mission-build.ts over 955 distinct flyable missions: DCS's own single and multiplayer missions plus a local collection of community missions. Shares and amounts only.",
+ "_sha256": "f91b258bb2dc2e45f4b656cbbf89d2094baf0f280fb7fe0340739bcda001a06e",
+ "all": {
+  "missions": 955,
+  "features": {
+   "playerSlots": {
+    "share": 1,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "playerPayload": {
+    "share": 0.94,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "playerWaypoints": {
+    "share": 0.98,
+    "low": 4,
+    "typical": 6,
+    "high": 8
+   },
+   "playerLanding": {
+    "share": 0.85,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "playerRadioPresets": {
+    "share": 0.5,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "waypointTasks": {
+    "share": 0.95,
+    "low": 9,
+    "typical": 25,
+    "high": 54
+   },
+   "awacs": {
+    "share": 0.5,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "tanker": {
+    "share": 0.25,
+    "low": 1,
+    "typical": 1,
+    "high": 2
+   },
+   "friendlyAir": {
+    "share": 0.74,
+    "low": 2,
+    "typical": 4,
+    "high": 9
+   },
+   "friendlyGround": {
+    "share": 0.69,
+    "low": 3,
+    "typical": 8,
+    "high": 20
+   },
+   "enemyAir": {
+    "share": 0.73,
+    "low": 2,
+    "typical": 3,
+    "high": 5
+   },
+   "enemyGround": {
+    "share": 0.61,
+    "low": 4,
+    "typical": 9,
+    "high": 15
+   },
+   "enemyAirDefence": {
+    "share": 0.72,
+    "low": 4,
+    "typical": 10,
+    "high": 19
+   },
+   "ships": {
+    "share": 0.31,
+    "low": 1,
+    "typical": 1,
+    "high": 2
+   },
+   "statics": {
+    "share": 0.81,
+    "low": 9,
+    "typical": 22,
+    "high": 56
+   },
+   "farps": {
+    "share": 0.27,
+    "low": 2,
+    "typical": 2,
+    "high": 4
+   },
+   "lateActivated": {
+    "share": 0.41,
+    "low": 3,
+    "typical": 6,
+    "high": 13
+   },
+   "spawnChance": {
+    "share": 0.04,
+    "low": 3,
+    "typical": 6,
+    "high": 9
+   },
+   "zones": {
+    "share": 0.76,
+    "low": 3,
+    "typical": 5,
+    "high": 11
+   },
+   "triggers": {
+    "share": 0.94,
+    "low": 5,
+    "typical": 15,
+    "high": 37
+   },
+   "triggerMessages": {
+    "share": 0.87,
+    "low": 2,
+    "typical": 5,
+    "high": 13
+   },
+   "triggerSounds": {
+    "share": 0.68,
+    "low": 3,
+    "typical": 6,
+    "high": 15
+   },
+   "radioMenu": {
+    "share": 0.21,
+    "low": 2,
+    "typical": 3,
+    "high": 6
+   },
+   "flags": {
+    "share": 0.7,
+    "low": 3,
+    "typical": 5,
+    "high": 12
+   },
+   "activations": {
+    "share": 0.72,
+    "low": 4,
+    "typical": 15,
+    "high": 33
+   },
+   "randomness": {
+    "share": 0.27,
+    "low": 8,
+    "typical": 22,
+    "high": 32
+   },
+   "scripts": {
+    "share": 0.06,
+    "low": 1,
+    "typical": 2,
+    "high": 3
+   },
+   "endMission": {
+    "share": 0.05,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "goals": {
+    "share": 0.67,
+    "low": 2,
+    "typical": 3,
+    "high": 5
+   },
+   "description": {
+    "share": 0.95,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "sideTask": {
+    "share": 0.88,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "briefingPictures": {
+    "share": 0.89,
+    "low": 1,
+    "typical": 1,
+    "high": 2
+   },
+   "kneeboards": {
+    "share": 0.04,
+    "low": 2,
+    "typical": 3,
+    "high": 4
+   },
+   "sounds": {
+    "share": 0.69,
+    "low": 2,
+    "typical": 5,
+    "high": 15
+   },
+   "drawings": {
+    "share": 0.06,
+    "low": 4,
+    "typical": 8,
+    "high": 17
+   },
+   "wind": {
+    "share": 0.89,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "clouds": {
+    "share": 0.91,
+    "low": 1,
+    "typical": 1,
+    "high": 1
+   },
+   "forcedOptions": {
+    "share": 0.18,
+    "low": 1,
+    "typical": 1,
+    "high": 5
+   }
+  }
+ },
+ "kinds": {
+  "air-to-air": {
+   "missions": 337,
+   "features": {
+    "playerSlots": {
+     "share": 1,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerPayload": {
+     "share": 0.92,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerWaypoints": {
+     "share": 0.97,
+     "low": 3,
+     "typical": 4,
+     "high": 7
+    },
+    "playerLanding": {
+     "share": 0.83,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerRadioPresets": {
+     "share": 0.57,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "waypointTasks": {
+     "share": 0.98,
+     "low": 12,
+     "typical": 32,
+     "high": 63
+    },
+    "awacs": {
+     "share": 0.71,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "tanker": {
+     "share": 0.35,
+     "low": 1,
+     "typical": 1,
+     "high": 2
+    },
+    "friendlyAir": {
+     "share": 0.73,
+     "low": 2,
+     "typical": 5,
+     "high": 8
+    },
+    "friendlyGround": {
+     "share": 0.58,
+     "low": 2,
+     "typical": 3,
+     "high": 9
+    },
+    "enemyAir": {
+     "share": 0.95,
+     "low": 2,
+     "typical": 4,
+     "high": 6
+    },
+    "enemyGround": {
+     "share": 0.34,
+     "low": 2,
+     "typical": 5,
+     "high": 15
+    },
+    "enemyAirDefence": {
+     "share": 0.61,
+     "low": 3,
+     "typical": 6,
+     "high": 13
+    },
+    "ships": {
+     "share": 0.39,
+     "low": 1,
+     "typical": 2,
+     "high": 3
+    },
+    "statics": {
+     "share": 0.7,
+     "low": 21,
+     "typical": 48,
+     "high": 84
+    },
+    "farps": {
+     "share": 0.06,
+     "low": 1,
+     "typical": 2,
+     "high": 4
+    },
+    "lateActivated": {
+     "share": 0.65,
+     "low": 3,
+     "typical": 6,
+     "high": 11
+    },
+    "spawnChance": {
+     "share": 0.04,
+     "low": 3,
+     "typical": 5,
+     "high": 9
+    },
+    "zones": {
+     "share": 0.71,
+     "low": 2,
+     "typical": 5,
+     "high": 11
+    },
+    "triggers": {
+     "share": 0.96,
+     "low": 3,
+     "typical": 7,
+     "high": 17
+    },
+    "triggerMessages": {
+     "share": 0.87,
+     "low": 2,
+     "typical": 4,
+     "high": 10
+    },
+    "triggerSounds": {
+     "share": 0.65,
+     "low": 2,
+     "typical": 5,
+     "high": 13
+    },
+    "radioMenu": {
+     "share": 0.15,
+     "low": 1,
+     "typical": 2,
+     "high": 4
+    },
+    "flags": {
+     "share": 0.6,
+     "low": 3,
+     "typical": 6,
+     "high": 16
+    },
+    "activations": {
+     "share": 0.71,
+     "low": 3,
+     "typical": 7,
+     "high": 18
+    },
+    "randomness": {
+     "share": 0.1,
+     "low": 3,
+     "typical": 3,
+     "high": 7
+    },
+    "scripts": {
+     "share": 0.09,
+     "low": 1,
+     "typical": 2,
+     "high": 3
+    },
+    "endMission": {
+     "share": 0.03,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "goals": {
+     "share": 0.6,
+     "low": 2,
+     "typical": 3,
+     "high": 4
+    },
+    "description": {
+     "share": 0.91,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "sideTask": {
+     "share": 0.81,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "briefingPictures": {
+     "share": 0.88,
+     "low": 1,
+     "typical": 1,
+     "high": 2
+    },
+    "kneeboards": {
+     "share": 0.06,
+     "low": 2,
+     "typical": 3,
+     "high": 4
+    },
+    "sounds": {
+     "share": 0.66,
+     "low": 2,
+     "typical": 3,
+     "high": 13
+    },
+    "drawings": {
+     "share": 0.08,
+     "low": 4,
+     "typical": 8,
+     "high": 17
+    },
+    "wind": {
+     "share": 0.85,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "clouds": {
+     "share": 0.92,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "forcedOptions": {
+     "share": 0.22,
+     "low": 1,
+     "typical": 1,
+     "high": 5
+    }
+   }
+  },
+  "helicopter": {
+   "missions": 30,
+   "features": {
+    "playerSlots": {
+     "share": 1,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerPayload": {
+     "share": 0.97,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerWaypoints": {
+     "share": 0.8,
+     "low": 3,
+     "typical": 5,
+     "high": 7
+    },
+    "playerLanding": {
+     "share": 0.53,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerRadioPresets": {
+     "share": 1,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "waypointTasks": {
+     "share": 0.93,
+     "low": 6,
+     "typical": 16,
+     "high": 33
+    },
+    "awacs": {
+     "share": 0.07,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "tanker": {
+     "share": 0.03,
+     "low": 2,
+     "typical": 2,
+     "high": 2
+    },
+    "friendlyAir": {
+     "share": 0.87,
+     "low": 2,
+     "typical": 3,
+     "high": 4
+    },
+    "friendlyGround": {
+     "share": 0.97,
+     "low": 6,
+     "typical": 8,
+     "high": 11
+    },
+    "enemyAir": {
+     "share": 0.3,
+     "low": 2,
+     "typical": 3,
+     "high": 4
+    },
+    "enemyGround": {
+     "share": 0.87,
+     "low": 6,
+     "typical": 11,
+     "high": 13
+    },
+    "enemyAirDefence": {
+     "share": 0.83,
+     "low": 2,
+     "typical": 7,
+     "high": 10
+    },
+    "ships": {
+     "share": 0.23,
+     "low": 2,
+     "typical": 2,
+     "high": 3
+    },
+    "statics": {
+     "share": 0.93,
+     "low": 32,
+     "typical": 76,
+     "high": 110
+    },
+    "farps": {
+     "share": 0.57,
+     "low": 2,
+     "typical": 3,
+     "high": 3
+    },
+    "lateActivated": {
+     "share": 0.63,
+     "low": 5,
+     "typical": 10,
+     "high": 13
+    },
+    "spawnChance": {
+     "share": 0,
+     "low": 0,
+     "typical": 0,
+     "high": 0
+    },
+    "zones": {
+     "share": 0.97,
+     "low": 8,
+     "typical": 17,
+     "high": 19
+    },
+    "triggers": {
+     "share": 0.97,
+     "low": 17,
+     "typical": 23,
+     "high": 48
+    },
+    "triggerMessages": {
+     "share": 0.8,
+     "low": 4,
+     "typical": 9,
+     "high": 33
+    },
+    "triggerSounds": {
+     "share": 0.83,
+     "low": 2,
+     "typical": 9,
+     "high": 30
+    },
+    "radioMenu": {
+     "share": 0.07,
+     "low": 1,
+     "typical": 3,
+     "high": 3
+    },
+    "flags": {
+     "share": 0.8,
+     "low": 10,
+     "typical": 14,
+     "high": 28
+    },
+    "activations": {
+     "share": 0.87,
+     "low": 11,
+     "typical": 16,
+     "high": 33
+    },
+    "randomness": {
+     "share": 0.2,
+     "low": 7,
+     "typical": 10,
+     "high": 13
+    },
+    "scripts": {
+     "share": 0,
+     "low": 0,
+     "typical": 0,
+     "high": 0
+    },
+    "endMission": {
+     "share": 0.13,
+     "low": 1,
+     "typical": 2,
+     "high": 4
+    },
+    "goals": {
+     "share": 0.67,
+     "low": 3,
+     "typical": 5,
+     "high": 10
+    },
+    "description": {
+     "share": 1,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "sideTask": {
+     "share": 0.97,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "briefingPictures": {
+     "share": 1,
+     "low": 2,
+     "typical": 3,
+     "high": 4
+    },
+    "kneeboards": {
+     "share": 0.23,
+     "low": 1,
+     "typical": 1,
+     "high": 2
+    },
+    "sounds": {
+     "share": 0.87,
+     "low": 4,
+     "typical": 12,
+     "high": 29
+    },
+    "drawings": {
+     "share": 0.23,
+     "low": 2,
+     "typical": 8,
+     "high": 16
+    },
+    "wind": {
+     "share": 0.9,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "clouds": {
+     "share": 0.9,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "forcedOptions": {
+     "share": 0.47,
+     "low": 2,
+     "typical": 3,
+     "high": 4
+    }
+   }
+  },
+  "other": {
+   "missions": 88,
+   "features": {
+    "playerSlots": {
+     "share": 1,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerPayload": {
+     "share": 0.69,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerWaypoints": {
+     "share": 0.95,
+     "low": 2,
+     "typical": 3,
+     "high": 8
+    },
+    "playerLanding": {
+     "share": 0.67,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerRadioPresets": {
+     "share": 0.65,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "waypointTasks": {
+     "share": 0.7,
+     "low": 1,
+     "typical": 4,
+     "high": 8
+    },
+    "awacs": {
+     "share": 0.19,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "tanker": {
+     "share": 0.15,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "friendlyAir": {
+     "share": 0.43,
+     "low": 1,
+     "typical": 3,
+     "high": 4
+    },
+    "friendlyGround": {
+     "share": 0.3,
+     "low": 1,
+     "typical": 2,
+     "high": 3
+    },
+    "enemyAir": {
+     "share": 0.26,
+     "low": 1,
+     "typical": 2,
+     "high": 4
+    },
+    "enemyGround": {
+     "share": 0.09,
+     "low": 2,
+     "typical": 3,
+     "high": 11
+    },
+    "enemyAirDefence": {
+     "share": 0.14,
+     "low": 2,
+     "typical": 10,
+     "high": 16
+    },
+    "ships": {
+     "share": 0.33,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "statics": {
+     "share": 0.8,
+     "low": 16,
+     "typical": 35,
+     "high": 53
+    },
+    "farps": {
+     "share": 0.02,
+     "low": 2,
+     "typical": 7,
+     "high": 7
+    },
+    "lateActivated": {
+     "share": 0.13,
+     "low": 1,
+     "typical": 6,
+     "high": 11
+    },
+    "spawnChance": {
+     "share": 0.08,
+     "low": 3,
+     "typical": 3,
+     "high": 3
+    },
+    "zones": {
+     "share": 0.32,
+     "low": 2,
+     "typical": 5,
+     "high": 14
+    },
+    "triggers": {
+     "share": 0.7,
+     "low": 2,
+     "typical": 3,
+     "high": 15
+    },
+    "triggerMessages": {
+     "share": 0.59,
+     "low": 2,
+     "typical": 3,
+     "high": 11
+    },
+    "triggerSounds": {
+     "share": 0.2,
+     "low": 6,
+     "typical": 22,
+     "high": 23
+    },
+    "radioMenu": {
+     "share": 0.07,
+     "low": 1,
+     "typical": 2,
+     "high": 2
+    },
+    "flags": {
+     "share": 0.26,
+     "low": 5,
+     "typical": 14,
+     "high": 24
+    },
+    "activations": {
+     "share": 0.16,
+     "low": 3,
+     "typical": 9,
+     "high": 15
+    },
+    "randomness": {
+     "share": 0.02,
+     "low": 2,
+     "typical": 10,
+     "high": 10
+    },
+    "scripts": {
+     "share": 0.11,
+     "low": 2,
+     "typical": 2,
+     "high": 3
+    },
+    "endMission": {
+     "share": 0.01,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "goals": {
+     "share": 0.28,
+     "low": 2,
+     "typical": 2,
+     "high": 2
+    },
+    "description": {
+     "share": 0.98,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "sideTask": {
+     "share": 0.89,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "briefingPictures": {
+     "share": 0.97,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "kneeboards": {
+     "share": 0,
+     "low": 0,
+     "typical": 0,
+     "high": 0
+    },
+    "sounds": {
+     "share": 0.2,
+     "low": 6,
+     "typical": 14,
+     "high": 23
+    },
+    "drawings": {
+     "share": 0.02,
+     "low": 6,
+     "typical": 32,
+     "high": 32
+    },
+    "wind": {
+     "share": 0.78,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "clouds": {
+     "share": 0.93,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "forcedOptions": {
+     "share": 0.06,
+     "low": 1,
+     "typical": 5,
+     "high": 5
+    }
+   }
+  },
+  "strike": {
+   "missions": 500,
+   "features": {
+    "playerSlots": {
+     "share": 1,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerPayload": {
+     "share": 0.99,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerWaypoints": {
+     "share": 0.99,
+     "low": 5,
+     "typical": 7,
+     "high": 8
+    },
+    "playerLanding": {
+     "share": 0.92,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "playerRadioPresets": {
+     "share": 0.41,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "waypointTasks": {
+     "share": 0.98,
+     "low": 9,
+     "typical": 25,
+     "high": 56
+    },
+    "awacs": {
+     "share": 0.45,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "tanker": {
+     "share": 0.21,
+     "low": 1,
+     "typical": 1,
+     "high": 2
+    },
+    "friendlyAir": {
+     "share": 0.79,
+     "low": 2,
+     "typical": 4,
+     "high": 10
+    },
+    "friendlyGround": {
+     "share": 0.81,
+     "low": 4,
+     "typical": 12,
+     "high": 22
+    },
+    "enemyAir": {
+     "share": 0.69,
+     "low": 2,
+     "typical": 3,
+     "high": 5
+    },
+    "enemyGround": {
+     "share": 0.86,
+     "low": 5,
+     "typical": 10,
+     "high": 15
+    },
+    "enemyAirDefence": {
+     "share": 0.88,
+     "low": 6,
+     "typical": 14,
+     "high": 21
+    },
+    "ships": {
+     "share": 0.25,
+     "low": 1,
+     "typical": 1,
+     "high": 2
+    },
+    "statics": {
+     "share": 0.89,
+     "low": 5,
+     "typical": 14,
+     "high": 33
+    },
+    "farps": {
+     "share": 0.44,
+     "low": 2,
+     "typical": 2,
+     "high": 4
+    },
+    "lateActivated": {
+     "share": 0.28,
+     "low": 2,
+     "typical": 6,
+     "high": 14
+    },
+    "spawnChance": {
+     "share": 0.04,
+     "low": 5,
+     "typical": 6,
+     "high": 9
+    },
+    "zones": {
+     "share": 0.86,
+     "low": 3,
+     "typical": 5,
+     "high": 9
+    },
+    "triggers": {
+     "share": 0.96,
+     "low": 10,
+     "typical": 29,
+     "high": 42
+    },
+    "triggerMessages": {
+     "share": 0.92,
+     "low": 3,
+     "typical": 6,
+     "high": 13
+    },
+    "triggerSounds": {
+     "share": 0.77,
+     "low": 3,
+     "typical": 6,
+     "high": 15
+    },
+    "radioMenu": {
+     "share": 0.29,
+     "low": 2,
+     "typical": 4,
+     "high": 6
+    },
+    "flags": {
+     "share": 0.83,
+     "low": 3,
+     "typical": 4,
+     "high": 9
+    },
+    "activations": {
+     "share": 0.82,
+     "low": 8,
+     "typical": 25,
+     "high": 35
+    },
+    "randomness": {
+     "share": 0.44,
+     "low": 13,
+     "typical": 25,
+     "high": 33
+    },
+    "scripts": {
+     "share": 0.03,
+     "low": 1,
+     "typical": 2,
+     "high": 3
+    },
+    "endMission": {
+     "share": 0.06,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "goals": {
+     "share": 0.79,
+     "low": 2,
+     "typical": 3,
+     "high": 9
+    },
+    "description": {
+     "share": 0.96,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "sideTask": {
+     "share": 0.92,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "briefingPictures": {
+     "share": 0.88,
+     "low": 1,
+     "typical": 2,
+     "high": 3
+    },
+    "kneeboards": {
+     "share": 0.02,
+     "low": 2,
+     "typical": 4,
+     "high": 5
+    },
+    "sounds": {
+     "share": 0.78,
+     "low": 3,
+     "typical": 5,
+     "high": 13
+    },
+    "drawings": {
+     "share": 0.04,
+     "low": 6,
+     "typical": 8,
+     "high": 36
+    },
+    "wind": {
+     "share": 0.94,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "clouds": {
+     "share": 0.91,
+     "low": 1,
+     "typical": 1,
+     "high": 1
+    },
+    "forcedOptions": {
+     "share": 0.16,
+     "low": 1,
+     "typical": 1,
+     "high": 4
+    }
+   }
+  }
+ },
+ "placement": {
+  "playerToNearestTargetMetres": {
+   "missions": 544,
+   "low": 29242,
+   "typical": 58054,
+   "high": 122066
+  },
+  "airDefenceToNearestTargetMetres": {
+   "missions": 500,
+   "low": 951,
+   "typical": 2367,
+   "high": 22852
+  },
+  "betweenEnemyGroupsMetres": {
+   "missions": 683,
+   "low": 483,
+   "typical": 972,
+   "high": 3616
+  },
+  "unitsPerEnemyGroup": {
+   "missions": 726,
+   "low": 1,
+   "typical": 3,
+   "high": 5
+  },
+  "enemyGroupsThatMovePercent": {
+   "missions": 726,
+   "low": 0,
+   "typical": 0,
+   "high": 11
+  },
+  "movingGroupsPointsOnRoadPercent": {
+   "missions": 247,
+   "low": 26,
+   "typical": 51,
+   "high": 75
+  }
+ },
+ "order": [
+  {
+   "what": "descriptionNeutralsTask",
+   "missions": 428,
+   "position": 0.03
+  },
+  {
+   "what": "descriptionText",
+   "missions": 893,
+   "position": 0.03
+  },
+  {
+   "what": "descriptionRedTask",
+   "missions": 893,
+   "position": 0.09
+  },
+  {
+   "what": "descriptionBlueTask",
+   "missions": 893,
+   "position": 0.13
+  },
+  {
+   "what": "group:friendly ship",
+   "missions": 252,
+   "position": 0.2
+  },
+  {
+   "what": "sortie",
+   "missions": 893,
+   "position": 0.22
+  },
+  {
+   "what": "group:player",
+   "missions": 902,
+   "position": 0.27
+  },
+  {
+   "what": "file:Action",
+   "missions": 653,
+   "position": 0.33
+  },
+  {
+   "what": "group:enemy vehicle",
+   "missions": 714,
+   "position": 0.39
+  },
+  {
+   "what": "GroupName",
+   "missions": 669,
+   "position": 0.39
+  },
+  {
+   "what": "group:enemy ship",
+   "missions": 101,
+   "position": 0.4
+  },
+  {
+   "what": "UnitName",
+   "missions": 796,
+   "position": 0.44
+  },
+  {
+   "what": "group:friendly vehicle",
+   "missions": 646,
+   "position": 0.53
+  },
+  {
+   "what": "group:static",
+   "missions": 777,
+   "position": 0.57
+  },
+  {
+   "what": "WptName",
+   "missions": 810,
+   "position": 0.61
+  },
+  {
+   "what": "group:enemy plane",
+   "missions": 592,
+   "position": 0.62
+  },
+  {
+   "what": "group:friendly plane",
+   "missions": 695,
+   "position": 0.62
+  },
+  {
+   "what": "group:enemy helicopter",
+   "missions": 283,
+   "position": 0.66
+  },
+  {
+   "what": "group:friendly helicopter",
+   "missions": 379,
+   "position": 0.66
+  },
+  {
+   "what": "ActionComment",
+   "missions": 83,
+   "position": 0.73
+  },
+  {
+   "what": "ActionRadioText",
+   "missions": 123,
+   "position": 0.74
+  },
+  {
+   "what": "file:ImageBriefing",
+   "missions": 822,
+   "position": 0.76
+  },
+  {
+   "what": "ActionText",
+   "missions": 497,
+   "position": 0.82
+  }
+ ]
+}

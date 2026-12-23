@@ -10,7 +10,7 @@ import { questions } from "../evals/questions.mjs";
 
 const client = new Client({ name: "evals", version: "1" });
 const connected = client.connect(new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", "src/index.ts"],
-  env: { ...process.env, DCS_MCP_STATE_DIR: "off" } as Record<string, string>, stderr: "ignore" }));
+  env: { ...process.env, DCS_MCP_STATE_DIR: "off", DCS_MCP_CORE_TOOLS: "false" } as Record<string, string>, stderr: "ignore" }));
 
 test("every evaluation answer can be reached with the tools", async () => {
   await connected;

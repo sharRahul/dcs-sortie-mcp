@@ -134,18 +134,29 @@ const GROUP_REF_PREDICATES = new Set([
   "a_group_on",
   "a_group_off",
   "a_group_resume",
-  "a_ai_task",
-  "a_set_ai_task",
   "a_out_text_delay_g",
   "a_out_sound_g",
+  "a_add_radio_item_for_group",
+  "a_remove_radio_item_for_group",
+  "c_group_alive",
   "c_group_dead",
+  "c_part_of_group_out_zone",
   "c_group_life_less",
   "c_part_of_group_in_zone",
   "c_all_of_group_in_zone",
 ]);
 
+/** Actions that name their group in a pair, and the field that holds it. */
+const AI_TASK_FIELD: Record<string, string> = { a_ai_task: "ai_task", a_set_ai_task: "set_ai_task" };
+
 /** Predicates whose `zone` field points at a trigger zone. */
 const ZONE_REF_PREDICATES = new Set([
+  "c_part_of_group_out_zone",
+  "c_unit_in_zone_unit",
+  "a_explosion_marker",
+  "a_mark_to_all",
+  "a_shelling_zone",
+  "a_zone_increment_resize",
   "c_unit_in_zone",
   "c_unit_out_zone",
   "c_part_of_coalition_in_zone",
@@ -162,6 +173,13 @@ const ZONE_REF_PREDICATES = new Set([
 
 /** Predicates whose `unit` field points at a unit in the mission. */
 const UNIT_REF_PREDICATES = new Set([
+  "a_out_text_delay_u",
+  "a_explosion_unit",
+  "a_explosion_marker_unit",
+  "a_signal_flare_unit",
+  "c_unit_in_zone_unit",
+  "c_unit_altitude_higher",
+  "c_unit_altitude_lower",
   "a_out_sound_u",
   "c_unit_in_zone",
   "c_unit_out_zone",
@@ -174,6 +192,10 @@ const UNIT_REF_PREDICATES = new Set([
 
 /** Predicates whose `flag` field names a mission flag. */
 const FLAG_REF_PREDICATES = new Set([
+  "a_add_radio_item",
+  "a_add_radio_item_for_group",
+  "a_add_radio_item_for_coalition",
+  "c_start_wait_for_user",
   "c_flag_is_true",
   "c_flag_is_false",
   "c_flag_equals",
@@ -208,6 +230,13 @@ function parseTriggers(mission: LuaTable): MissionTrigger[] {
       push(zoneRefs, "zone", ZONE_REF_PREDICATES);
       push(unitRefs, "unit", UNIT_REF_PREDICATES);
       push(flagRefs, "flag", FLAG_REF_PREDICATES);
+      // An AI task names its group in a {groupId, taskNumber} pair; the plain `group` field beside it means nothing.
+      if (AI_TASK_FIELD[predicate]) {
+        const group = asTable(entry[AI_TASK_FIELD[predicate]])?.[1];
+        if (typeof group === "number") groupRefs.push(group);
+      }
+      // The unit that carries the editor's moving zone.
+      if (predicate === "c_unit_in_zone_unit" && typeof entry.zoneunit === "number") unitRefs.push(entry.zoneunit);
     };
 
     for (const action of luaArray(rule["actions"])) collect(action);

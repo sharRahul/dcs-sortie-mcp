@@ -11,12 +11,13 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { bridgeRequest } from "../bridge/client.js";
 import { defaultLogPath, logFreshness, readLogProblems, type LogProblem } from "../dcs/log.js";
-import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
-import { buildResult } from "./format.js";
+import { hostField, portField } from "./bridge.js";
+import { buildResult, notesField } from "./format.js";
 import { findSavedGamesDirs, installHook } from "../dcs/install.js";
+import { checkSetup, renderSetup } from "../dcs/setup-check.js";
+import { updateServer } from "../dcs/update.js";
+import { askChoice, confirmFirst } from "../request.js";
 
-const hostField = z.string().default(BRIDGE_DEFAULT_HOST).describe("Bridge host");
-const portField = z.number().int().min(1).max(65535).default(BRIDGE_DEFAULT_PORT).describe("Bridge port");
 const logPathField = z
   .string()
   .optional()
@@ -52,14 +53,17 @@ export function registerDiagnosticTools(server: McpServer): void {
       description:
         "Check in one call whether DCS is running, whether the live link works, and whether anything has gone wrong. Never fails just because DCS is closed — it falls back to the log.\n\n" +
         "The live bridge needs DCS running with runtime/dcs/Hooks/dcs-mcp-hook.lua installed. `phase` tells you what DCS is doing (menu / loading / loaded / running) and `missionEnv` whether the mission scripting environment is reachable — the unit/spawn/message tools need a mission actually running.\n\n" +
-        "Args: host?, port?, logPath?, problemLimit?\n\n" +
-        "Returns JSON: { bridge: { reachable, phase?, mission?, missionEnv?, error? }, log: { exists, modified, ageSeconds, sessionStarted, totalProblems }, problems: [...] }.",
+        "setup=true also checks the whole installation, each finding with its fix: DCS and profile folders, mission folder, live hook, FFmpeg and voices, and copies of this server that are outdated or loaded twice by one app. Use it on first use, or when the user says something does not work. checkUpdates=true asks GitHub for the latest release; only on request.\n\n" +
+        "Args: host?, port?, logPath?, problemLimit?, setup?, checkUpdates?\n\n" +
+        "Returns JSON: { bridge: { reachable, phase?, mission?, missionEnv?, error? }, log: { exists, modified, ageSeconds, sessionStarted, totalProblems }, problems: [...], setup?: { version, ready, checks: [{ name, status, message, fix? }], copies } }.",
       inputSchema: z
         .object({
           host: hostField,
           port: portField,
           logPath: logPathField,
           problemLimit: z.number().int().min(1).max(200).default(10),
+          setup: z.boolean().default(false).describe("Also check the installation and say how to fix what is wrong"),
+          checkUpdates: z.boolean().default(false).describe("With setup: ask GitHub whether a newer release exists (goes online)"),
         })
         .strict(),
       outputSchema: z.object({
@@ -82,10 +86,18 @@ export function registerDiagnosticTools(server: McpServer): void {
           lines: z.number().optional(),
         }),
         problems: z.array(z.unknown()),
+        setup: z
+          .object({
+            version: z.string(),
+            ready: z.boolean(),
+            checks: z.array(z.object({ name: z.string(), status: z.enum(["ok", "optional", "problem"]), message: z.string(), fix: z.string().optional() })),
+            copies: z.array(z.unknown()),
+          })
+          .optional(),
       }),
       annotations: readOnly,
     },
-    async ({ host, port, logPath, problemLimit }) => {
+    async ({ host, port, logPath, problemLimit, setup, checkUpdates }) => {
       // Bridge first, but a failure here is information, not an error: DCS may
       // simply not be running.
       const bridge: Record<string, unknown> = { reachable: false };
@@ -128,9 +140,10 @@ export function registerDiagnosticTools(server: McpServer): void {
         ? `Log: ${log.path} (written ${freshness.ageSeconds}s ago, ${log.totalProblems} problem(s))`
         : `Log: not found at ${log.path}`;
 
+      const report = setup ? await checkSetup({ host, port, checkUpdates }) : undefined;
       return buildResult(
-        `${bridgeLine}\n${logLine}\n\n## Recent problems\n${renderProblems(problems)}`,
-        { bridge, log, problems }
+        `${report ? `${renderSetup(report)}\n\n` : ""}${bridgeLine}\n${logLine}\n\n## Recent problems\n${renderProblems(problems)}`,
+        { bridge, log, problems, ...(report ? { setup: report } : {}) }
       );
     }
   );
@@ -200,6 +213,7 @@ export function registerDiagnosticTools(server: McpServer): void {
         .strict(),
       outputSchema: z.object({
         candidates: z.array(z.object({ path: z.string(), looksLikeDcs: z.boolean() })),
+        notes: notesField,
         result: z
           .object({
             savedGames: z.string(),
@@ -217,16 +231,15 @@ export function registerDiagnosticTools(server: McpServer): void {
       const candidates = findSavedGamesDirs();
       let target = savedGames;
       if (!target) {
-        if (candidates.length !== 1) {
+        target = candidates.length === 1 ? candidates[0].path
+          : await askChoice("Several DCS profiles were found. Which one should get the live link script?", "DCS profile", candidates.map((c) => c.path));
+        if (!target) {
           const listing = candidates.map((c) => `- ${c.path}${c.looksLikeDcs ? "" : " (no Config/Logs)"}`);
-          return buildResult(
-            candidates.length === 0
-              ? "No DCS Saved Games folder found. Pass savedGames explicitly (or set DCS_SAVED_GAMES)."
-              : `Several DCS profiles found; pass savedGames to choose one:\n${listing.join("\n")}`,
-            { candidates }
-          );
+          const message = candidates.length
+            ? "Nothing installed: several DCS profiles found. Pass savedGames to choose one."
+            : "Nothing installed: no DCS Saved Games folder found. Pass savedGames (or set DCS_SAVED_GAMES).";
+          return buildResult([message, ...listing].join("\n"), { candidates, notes: [message] });
         }
-        target = candidates[0].path;
       }
       const result = await installHook({ savedGames: target, telemetry, overwrite, dryRun });
       const lines = result.files.map(
@@ -236,6 +249,32 @@ export function registerDiagnosticTools(server: McpServer): void {
         candidates,
         result: result as unknown as Record<string, unknown>,
       } as Record<string, unknown>);
+    }
+  );
+
+  server.registerTool(
+    "dcs_update_server",
+    {
+      title: "Update this server",
+      description:
+        "Update DCS Sortie MCP itself to the latest release from GitHub. Goes online, and checks the download against the checksum GitHub lists.\n\n" +
+        "For when the user asks for an update; the user confirms before anything is downloaded. An npm-installed copy is replaced in place; a Claude Desktop extension is downloaded for the user to install; a source folder or plugin gets the steps. The new version runs after the app restarts, and the live script may then need dcs_install_hook. To only look for a newer version use dcs_status setup=true checkUpdates=true.\n\n" +
+        "Args: confirm? (default false)\n\n" +
+        "Returns JSON: { current, latest, kind, status: current|installed|downloaded|manual|not_confirmed, file?, message }.",
+      inputSchema: z.object({ confirm: z.boolean().default(false).describe("The user agreed in the chat to this update") }).strict(),
+      outputSchema: z.object({
+        current: z.string(),
+        latest: z.string(),
+        kind: z.string(),
+        status: z.string(),
+        file: z.string().optional(),
+        message: z.string(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ confirm }) => {
+      const result = await updateServer({ confirm: (question) => confirmFirst(question, confirm) });
+      return buildResult(result.message, { ...result });
     }
   );
 }

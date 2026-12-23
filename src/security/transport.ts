@@ -12,6 +12,8 @@ export class GuardedStdioTransport implements Transport {
   onclose?: () => void;
   onerror?: (error: Error) => void;
   onmessage?: (message: JSONRPCMessage) => void;
+  /** Sees every accepted message before the server does. */
+  beforeMessage?: (message: JSONRPCMessage) => void;
   private readonly unanswered = new Set<RequestId>();
   private finish?: () => void;
   /** stdin, except that its end is held back until nothing is unanswered. */
@@ -61,6 +63,7 @@ export class GuardedStdioTransport implements Transport {
         // A cancelled request gets no answer.
         else if (message.method === "notifications/cancelled") this.settled(message.params?.requestId as RequestId | undefined);
       }
+      this.beforeMessage?.(message);
       this.onmessage?.(message);
     };
     await this.inner.start();

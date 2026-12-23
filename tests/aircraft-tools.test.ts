@@ -18,7 +18,7 @@ test('aircraft MCP tools validate input, route structured commands and surface b
   await new Promise<void>(resolve => tcp.listen(0, '127.0.0.1', resolve));
   const port = (tcp.address() as net.AddressInfo).port;
   const transport = new StdioClientTransport({ command: process.execPath, args: ['--import', 'tsx', 'src/index.ts'],
-    env: { ...process.env, DCS_MCP_STATE_DIR: 'off' } as Record<string, string>, stderr: 'ignore' });
+    env: { ...process.env, DCS_MCP_STATE_DIR: 'off', DCS_MCP_CORE_TOOLS: 'false' } as Record<string, string>, stderr: 'ignore' });
   const client = new Client({ name: 'aircraft-contract', version: '0' });
   try {
     await client.connect(transport);

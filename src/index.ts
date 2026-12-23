@@ -14,16 +14,22 @@ import {registerProductionTools} from './tools/production.js';
  * `dcs-sortie-mcp install-hook [--saved-games <dir>] [--telemetry] [--force] [--dry-run]`
  * installs the live hook instead of starting the server.
  *
+ * `dcs-sortie-mcp doctor [--check-updates]` lists what is set up and what is not.
+ *
+ * `dcs-sortie-mcp update` installs the latest GitHub release over this copy.
+ *
  * `--toolsets <id,id>` and `--tools <name,name>` limit which tools the client sees; they add up.
+ * By default only the everyday tools are listed and the assistant turns on the rest when needed;
+ * `--toolsets all` or DCS_MCP_CORE_TOOLS=false lists everything from the start.
  *
  * `dcs-sortie-mcp install-claude-desktop [--config <file>]
  * [--name <key>] [--saved-games <dir>] [--dcs-install <dir>] [--bridge-host <host>]
  * [--bridge-port <port>] [--ffmpeg <exe>] [--force] [--dry-run]` registers this
  * server with the Claude Desktop app instead of starting the server.
  */
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, type JSONRPCMessage } from "@modelcontextprotocol/server";
 import { GuardedStdioTransport } from "./security/transport.js";
-import { toolsInSets } from "./tools/toolsets.js";
+import { ALL, CORE, toolsInSets } from "./tools/toolsets.js";
 import { captureCatalogue, registerCatalogueTool } from "./tools/catalogue.js";
 import { registerMissionDesignTools } from "./tools/mission-design.js";
 import { registerAdvancedAuthoringTools } from "./tools/advanced-authoring.js";
@@ -38,12 +44,14 @@ import { registerReferenceTools } from "./tools/reference.js";
 import { registerAcceptanceTools } from "./tools/acceptance.js";
 import { registerRuntimeTools } from "./tools/runtime.js";
 import { registerAircraftRuntimeTools } from "./tools/aircraft-runtime.js";
-import { registerBridgeTools } from "./tools/bridge.js";
+import { hostField, portField, registerBridgeTools } from "./tools/bridge.js";
 import { registerMizExtendedTools } from "./tools/miz-extended.js";
 import { registerMizInspectEditTools } from "./tools/miz-inspect-edit.js";
 import { registerDataQualityTools } from "./tools/data-quality.js";
 import { registerCampaignSceneTools } from "./tools/campaign-scene.js";
 import { registerLearnedTypeTools } from "./tools/learned-types.js";
+import { registerKnownGroundTools } from "./tools/known-ground.js";
+import { registerBattlefieldTools } from "./tools/battlefield.js";
 import { registerDiagnosticTools } from "./tools/diagnostics.js";
 import { registerPrompts, registerResources } from "./tools/resources.js";
 import { enableSessionPersistence } from "./miz/sessions.js";
@@ -53,17 +61,23 @@ import { enableCoreModTypes } from "./dcs/coremods.js";
 import { enableInstalledSceneryTypes } from "./dcs/scenery-assets.js";
 import { findSavedGamesDirs, installHook } from "./dcs/install.js";
 import { configureClaudeDesktop } from "./dcs/claude-desktop.js";
+import { checkSetup, renderSetup } from "./dcs/setup-check.js";
+import { knownUpdate, refreshKnownUpdate, updateServer } from "./dcs/update.js";
 import { SERVER_INSTRUCTIONS } from "./guide.js";
 import { PACKAGE_VERSION } from "./paths.js";
 
-function createServer(selected?: Set<string>): McpServer {
+const CORE_NOTE = `Only the everyday tools are listed. Find others with dcs_tool_catalogue query=<words> and turn them on with enable=[<toolset id>]; if one still cannot be called, use dcs_run_tool.`;
+
+function createServer({ names: selected, expandable }: Selection): { server: McpServer; beforeCall: (message: JSONRPCMessage) => void } {
+  const update = knownUpdate();
+  const base = update ? `${SERVER_INSTRUCTIONS}\n- Version ${update} of this server is out (this is ${PACKAGE_VERSION}). Tell the user once; if they want it: dcs_update_server.` : SERVER_INSTRUCTIONS;
   const server = new McpServer(
     { name: "dcs-sortie-mcp", version: PACKAGE_VERSION },
-    { instructions: selected
-      ? `This client exposes only these tools: ${[...selected].join(', ')}. Use only this selection; other tool examples in the guide are unavailable in this connection.\n\n${SERVER_INSTRUCTIONS}`
-      : SERVER_INSTRUCTIONS }
+    { instructions: expandable ? `${CORE_NOTE}\n\n${base}` : selected
+      ? `This client exposes only these tools: ${[...selected].join(', ')}. Use only this selection; other tool examples in the guide are unavailable in this connection.\n\n${base}`
+      : base }
   );
-  const catalogue = captureCatalogue(server, selected);
+  const catalogue = captureCatalogue(server, selected, expandable);
   registerMizTools(server);
   registerAudioTools(server);
   registerAdvancedAuthoringTools(server);
@@ -78,6 +92,8 @@ function createServer(selected?: Set<string>): McpServer {
   registerDataQualityTools(server);
   registerCampaignSceneTools(server);
   registerLearnedTypeTools(server);
+  registerKnownGroundTools(server);
+  registerBattlefieldTools(server);
   registerReferenceTools(server);
   registerBridgeTools(server);
   registerRuntimeTools(server);
@@ -90,7 +106,7 @@ function createServer(selected?: Set<string>): McpServer {
   registerCatalogueTool(server, catalogue.entries);
   const unknown = [...(selected ?? [])].filter(name => !catalogue.known.has(name));
   if (unknown.length) throw new Error(`Unknown --tools names: ${unknown.join(', ')}`);
-  return server;
+  return { server, beforeCall: catalogue.beforeCall };
 }
 
 function cliFlag(args: string[], name: string): boolean {
@@ -163,16 +179,23 @@ async function installClaudeDesktopCli(args: string[]): Promise<number> {
   return result.status === "differs" ? 1 : 0;
 }
 
-/** Tools chosen with --toolsets and --tools together; undefined = all of them. */
-function selectedTools(args: string[]): Set<string> | undefined {
+/** `names` undefined = list every tool. `expandable` = the rest can be turned on during the session. */
+interface Selection { names?: Set<string>; expandable: boolean }
+
+/** Tools chosen with --toolsets and --tools together, else the everyday ones unless DCS_MCP_CORE_TOOLS=false. */
+function selectedTools(args: string[]): Selection {
   const list = (flag: string, example: string): string[] => {
     if (!args.includes(flag)) return [];
     const items = (cliValue(args, flag) ?? "").split(",").map((item) => item.trim()).filter(Boolean);
     if (!items.length) throw new Error(`Pass ${flag} followed by comma-separated ${example}. Omit it to expose all tools.`);
     return items;
   };
-  const names = [...toolsInSets(list("--toolsets", "toolset ids such as terrain-placement,voice-comms")), ...list("--tools", "DCS tool names")];
-  return names.length ? new Set(names) : undefined;
+  let sets = list("--toolsets", "toolset ids such as core,terrain-placement,voice-comms");
+  const tools = list("--tools", "DCS tool names");
+  if (!sets.length && !tools.length) sets = [/^(0|false|off|no)$/i.test(process.env.DCS_MCP_CORE_TOOLS?.trim() ?? "") ? ALL : CORE];
+  if (sets.includes(ALL)) return { expandable: false };
+  const names = [...toolsInSets(sets), ...tools];
+  return { names: names.length ? new Set(names) : undefined, expandable: sets.includes(CORE) };
 }
 
 async function main(): Promise<void> {
@@ -182,6 +205,17 @@ async function main(): Promise<void> {
   }
   if (command === "install-claude-desktop") {
     process.exit(await installClaudeDesktopCli(rest));
+  }
+  if (command === "update") {
+    console.log((await updateServer()).message);
+    return;
+  }
+  if (command === "doctor") {
+    const report = await checkSetup({ host: hostField.parse(undefined), port: portField.parse(undefined), checkUpdates: rest.includes("--check-updates") });
+    console.log(renderSetup(report));
+    // Not process.exit: Node on Windows aborts when it is called while a fetch is still closing.
+    process.exitCode = report.ready ? 0 : 1;
+    return;
   }
   if (command === "--version" || command === "-v") {
     console.log(PACKAGE_VERSION);
@@ -199,8 +233,11 @@ async function main(): Promise<void> {
   try { enableCoreModTypes(); } catch (e) { console.error(`CoreMods scan failed: ${(e as Error).message}`); }
   enableInstalledSceneryTypes();
   const args = process.argv.slice(2);
-  const server = createServer(selectedTools(args));
-  await server.connect(new GuardedStdioTransport());
+  const { server, beforeCall } = createServer(selectedTools(args));
+  const transport = new GuardedStdioTransport();
+  transport.beforeMessage = beforeCall;
+  await server.connect(transport);
+  void refreshKnownUpdate();
   console.error(
     `dcs-sortie-mcp ${PACKAGE_VERSION} running on stdio` +
       (stateDir ? ` (session snapshots: ${stateDir})` : " (session snapshots disabled)")

@@ -9,6 +9,7 @@ import {
   requireSession,
   restoreSession,
 } from "../miz/sessions.js";
+import { renderNextSteps, sessionNextSteps, unfinished } from "../miz/next-steps.js";
 import { validateMission } from "../miz/validator.js";
 import { buildResult, render, responseFormatField, validationReportSchema, weatherSchema } from "./format.js";
 
@@ -258,20 +259,48 @@ export function registerMizTools(server: McpServer): void {
   );
 
   server.registerTool(
+    "dcs_miz_next_steps",
+    {
+      title: "What to build next",
+      description:
+        "See what a mission still lacks, what to add next, and which tools do it. Changes nothing.\n\n" +
+        "Use it after creating or opening a mission, after each stage of building, and before saving. Stages come in build order. Each missing thing says whether the mission is unplayable without it, or what share of similar real missions (same kind of player flight) have it. `few` lists what is there but in smaller amounts than usual, and `placement` says where real missions put ground forces. It checks presence and amounts, not quality: dcs_miz_validate finds faults.\n\n" +
+        "Returns JSON: { comparedWith, playable, next, missing: [{ stage, add, need: must|usual|common, share, usualAmount?, tools }], few: [{ stage, what, have, usualAmount, tools }], placement, stages }.",
+      inputSchema: z.object({ sessionId: sessionIdField }).strict(),
+      outputSchema: z.object({
+        comparedWith: z.looseObject({}),
+        notes: z.array(z.string()),
+        playable: z.boolean(),
+        next: z.looseObject({}).nullable(),
+        missing: z.array(z.looseObject({})),
+        few: z.array(z.looseObject({})),
+        placement: z.array(z.string()),
+        stages: z.array(z.looseObject({})),
+      }),
+      annotations: readOnly,
+    },
+    async ({ sessionId }) => {
+      const steps = sessionNextSteps(requireSession(sessionId));
+      return buildResult(renderNextSteps(steps), { ...steps });
+    }
+  );
+
+  server.registerTool(
     "dcs_miz_validate",
     {
       title: "Validate mission",
       description:
         "Check the open mission for problems, such as duplicate names, empty groups, missing unit types or bad zone sizes. Changes nothing. Distinguishes errors from warnings.\n\n" +
         "Args:\n  - sessionId (string)\n  - response_format ('markdown' | 'json')\n\n" +
-        "Returns JSON: { ok, errors: [...], warnings: [...] }.",
+        "Returns JSON: { ok, errors: [...], warnings: [...], unfinished? }. unfinished: what a mission built here still lacks.",
       inputSchema: z.object({ sessionId: sessionIdField, response_format: responseFormatField }).strict(),
-      outputSchema: validationReportSchema,
+      outputSchema: validationReportSchema.extend({ unfinished: z.array(z.string()).optional() }),
       annotations: readOnly,
     },
     async ({ sessionId, response_format }) => {
-      const { document, mission } = requireSession(sessionId);
-      const report = validateMission(document, mission);
+      const session = requireSession(sessionId);
+      const report = validateMission(session.document, session.mission);
+      const left = unfinished(session);
       return render(
         response_format,
         () => {
@@ -286,9 +315,10 @@ export function registerMizTools(server: McpServer): void {
             for (const w of report.warnings) lines.push(`- [${w.code}] ${w.message}`);
           }
           if (!report.errors.length && !report.warnings.length) lines.push("No issues found.");
+          if (left.length) lines.push("", ...left);
           return lines.join("\n");
         },
-        report as unknown as Record<string, unknown>
+        { ...report, ...(left.length ? { unfinished: left } : {}) }
       );
     }
   );

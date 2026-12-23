@@ -11,7 +11,8 @@ Carry the user's mission intent through a durable project, immutable revisions a
 
 Use the mission checklist's **Agent routing and mission build order** table as the execution sequence. Its
 complete toolset inventory assigns every tool one primary purpose, with prerequisites and calling order.
-Retrieve a single set with `dcs_tool_catalogue guide=checklist topic=<id>` (for example `terrain-placement`,
+While building, call `dcs_miz_next_steps` after each stage: it names what the open mission
+still lacks and which tools add it. Retrieve a single set with `dcs_tool_catalogue guide=checklist topic=<id>` (for example `terrain-placement`,
 `mission-scripting` or `voice-comms`). Place carrier/FARP platforms before their flights, load requested Lua
 libraries in one ordered start trigger, then check payloads, terrain under formations and site footprints,
 routes/tasks/outcomes, and finally controller voices. Add dependent IADS/controller setup after its named

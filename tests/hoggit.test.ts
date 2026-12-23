@@ -64,7 +64,7 @@ test("undocumented, misapplied or invalid actions are refused without changing t
     ["Viper", 2, { action: "Bombing", params: { point: { x: 1, y: 1 }, attackQty: 1, bogus: 1 } }, /no documented parameter 'bogus'/],
     ["Viper", 2, { action: "Bombing", params: { point: { x: 1, y: 1 }, attackQty: 1, expend: "Lots" } }, /expend must be one of/],
     ["Viper", 2, { action: "option:roe", value: 9 }, /takes/],
-    ["SAM", 1, { action: "option:roe", value: 0 }, /Ground/], // ground ROE has no WEAPON_FREE
+    ["SAM", 1, { action: "option:roe", value: 1 }, /Ground/], // only aircraft have the "designated" values
     ["Viper", 2, { action: "option:prohibitAA", value: 1 }, /true or false/],
     ["Viper", 2, { action: "AttackGroup", params: { groupId: "Viper" } }, /own group/],
     ["Viper", 2, { action: "SetCallsign", params: { callname: "Texaco", number: 1 } }, /not available/],

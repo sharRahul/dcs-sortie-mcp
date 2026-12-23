@@ -13,7 +13,7 @@ npm install --prefix ./dcs-tools --ignore-scripts "C:\Downloads\dcs-sortie-mcp-0
 node ./dcs-tools/node_modules/dcs-sortie-mcp/dist/index.js --version
 ```
 
-No npm login is needed. npm may download the package's dependencies. Keep `dcs-tools` after setup: your app starts the server from there. To update, install a newer tarball into the same folder and restart the app.
+No npm login is needed. npm may download the package's dependencies. Keep `dcs-tools` after setup: your app starts the server from there. See [Updates](#updates) for newer versions.
 
 The package and desktop bundles include optional MIST, MOOSE, Skynet-IADS and Splash Damage Lua sources. They are used only when requested, as a fallback to local DCS script installations. [Included versions and upstream notices](../../vendor/lua/README.md).
 
@@ -66,16 +66,45 @@ Set the command to the absolute path of Node.js and add the installed server ent
 
 Replace both paths with the actual locations on your computer. Your app may use a different configuration format; use the same command and argument in its local MCP settings. Restart the connection and open a new chat.
 
-Some apps limit the number of tools or response size. Two server options limit what it lists, and they add up:
+The server lists about 40 everyday tools at first, which leaves more room in the conversation. Nothing is lost: the assistant finds the others with `dcs_tool_catalogue` and turns them on when needed. If your app does not show tools turned on during a chat, the assistant runs them through `dcs_run_tool`; your app then asks about `dcs_run_tool` instead of the tool behind it, so don't set that one to "always allow".
 
-- `--toolsets mission-session,terrain-placement` exposes whole purpose groups. The group names are the toolset ids in the [mission checklist](../../skills/dcs-mission-production/references/mission-content.md). `dcs_tool_catalogue` is always included.
-- `--tools name1,name2` exposes individual tools.
+These options change the list, and the last two add up:
+
+- `--toolsets all` lists every tool from the start. In the Claude Desktop extension, switch off **Start with fewer tools**; elsewhere you can also set `DCS_MCP_CORE_TOOLS=false`.
+- `--toolsets mission-session,terrain-placement` exposes only those purpose groups. The group names are the toolset ids in the [mission checklist](../../skills/dcs-mission-production/references/mission-content.md). `dcs_tool_catalogue` is always included.
+- `--tools name1,name2` exposes only those tools.
 
  Keep session persistence enabled if your app starts a new server process for each request.
 
 The server must run on the computer that owns the mission files and optional DCS connection. An app that only supports remote HTTP MCP connections needs a separate transport setup.
 
 ## Check any connection
+
+Something missing or not working? Run the setup check, or ask your assistant to "check my DCS setup":
+
+```powershell
+node "F:/DCS/dcs-tools/node_modules/dcs-sortie-mcp/dist/index.js" doctor
+```
+
+It lists the DCS folders, mission folder, live link, FFmpeg and voices, and finds copies of this server that are outdated or loaded twice by one app. Each problem comes with its fix, and nothing is changed. Add `--check-updates` to ask GitHub for a newer release; without it the check itself does not go online.
+
+## Updates
+
+The server asks GitHub at most once a day whether a newer release exists, and your assistant tells you at the start of a later chat. Only a plain request to GitHub is made: nothing about you or your missions is sent. Nothing is installed until you ask.
+
+To update, say "update DCS Sortie MCP" in your chat, or run:
+
+```powershell
+node "F:/DCS/dcs-tools/node_modules/dcs-sortie-mcp/dist/index.js" update
+```
+
+| How you installed it | What happens |
+|---|---|
+| Others download (npm folder) | The new version is installed over the old one. Restart your apps. |
+| Claude Desktop extension | The new `.mcpb` is downloaded and shown in File Explorer. In Claude Desktop open **Settings > Desktop app**, choose **Manage** next to **Extensions**, drag the file onto that page, choose **Install** and restart the app. |
+| ChatGPT plugin or a clone | You get the steps to follow. |
+
+Every download is checked against the checksum GitHub publishes. To stop the daily check, set `DCS_MCP_UPDATE_CHECK=false`, or turn off **Look for updates** in the extension's settings. Versions 0.1.2 and older cannot do this: update them by hand once.
 
 Ask your app:
 

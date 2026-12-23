@@ -2,6 +2,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { missionOutputPath } from '../mission-output.js';
+import { renderNextSteps, sessionNextSteps, unfinished } from '../miz/next-steps.js';
+import { renderSaveSummary, saveSummary } from '../miz/save-summary.js';
+import { askChoice } from '../request.js';
+import { installInfo } from '../dcs/install-info.js';
+import { theatres } from '../data/reference.js';
 import {
   newSession,
   refresh,
@@ -31,7 +36,8 @@ import {
   resolveLoadOrder,
   type FrameworkName,
 } from "../miz/frameworks.js";
-import { buildResult, validationReportSchema, weatherSchema } from "./format.js";
+import { groundNote } from "../dcs/known-ground.js";
+import { buildResult, notesField, validationReportSchema, weatherSchema } from "./format.js";
 import { positionFields, resolvePosition } from "./position.js";
 import { findSiteTemplate } from "../miz/templates.js";
 import { fuelKgFromPercent } from "../miz/fuel.js";
@@ -124,6 +130,12 @@ function diffDocuments(base: MissionDocument, cur: MissionDocument) {
   };
 }
 
+/** Maps the person can fly: the installed ones when DCS is found, else every bundled one. */
+function mapChoices(): string[] {
+  const installed = installInfo().theatres.flatMap((t) => t.bundledKey ?? t.id ?? []);
+  return installed.length ? [...new Set(installed)] : Object.keys(theatres());
+}
+
 export function registerMizAuthoringTools(server: McpServer): void {
   server.registerTool(
     "dcs_miz_new",
@@ -133,23 +145,26 @@ export function registerMizAuthoringTools(server: McpServer): void {
         "Create a new, empty mission on a map you choose. " +
         "The result is a best-effort skeleton; " +
         "finalize it in the DCS Mission Editor. Add content with the dcs_miz_add_* tools, then save " +
-        "with dcs_miz_save_as.\n\nArgs:\n  - theatre (string): e.g. 'Caucasus', 'PersianGulf', 'Syria'\n" +
+        "with dcs_miz_save_as.\n\nArgs:\n  - theatre (string): e.g. 'Caucasus', 'PersianGulf', 'Syria'. Leave it out when the user named no map: they are asked to pick one if the app can, else Caucasus is used\n" +
         "  - startTime (number): mission start, seconds after midnight (default 43200 = noon)\n\n" +
-        "Returns JSON: { sessionId, theatre }.",
+        "Returns JSON: { sessionId, theatre, plan }. plan lists the build stages in order, with the tools for each.",
       inputSchema: z
         .object({
-          theatre: z.string().min(1).default("Caucasus").describe("Terrain/theatre name"),
+          theatre: z.string().min(1).optional().describe("Terrain/theatre name; omit when the user did not choose a map"),
           startTime: z.number().int().min(0).max(86400).default(43200).describe("Start time (seconds after midnight)"),
         })
         .strict(),
-      outputSchema: z.object({ sessionId: z.string(), theatre: z.string() }),
+      outputSchema: z.object({ sessionId: z.string(), theatre: z.string(), plan: z.array(z.string()) }),
       annotations: authoringAnnotations,
     },
-    async ({ theatre, startTime }) => {
+    async ({ theatre: requested, startTime }) => {
+      const theatre = requested ?? (await askChoice("Which map should this mission use?", "Map", mapChoices())) ?? "Caucasus";
       const s = newSession(theatre, startTime);
-      return buildResult(`Created new mission session ${s.id} on '${theatre}'.`, {
+      const plan = ["Build it in this order. After each stage, dcs_miz_next_steps shows what is left.", ...renderNextSteps(sessionNextSteps(s)).split("\n")];
+      return buildResult(`Created new mission session ${s.id} on '${theatre}'.\n${plan.join("\n")}`, {
         sessionId: s.id,
         theatre,
+        plan,
       });
     }
   );
@@ -205,7 +220,7 @@ export function registerMizAuthoringTools(server: McpServer): void {
             .describe("Where the group starts (default: in the air at x/y)"),
         })
         .strict(),
-      outputSchema: z.object({ added: z.string(), groupCount: z.number() }),
+      outputSchema: z.object({ added: z.string(), groupCount: z.number(), notes: notesField }),
       annotations: authoringAnnotations,
     },
     async (a) => {
@@ -236,6 +251,7 @@ export function registerMizAuthoringTools(server: McpServer): void {
 ${n}`).join(""), {
         added: a.name,
         groupCount: s.document.summary.groupCount,
+        ...(airfieldNotes.length ? { notes: airfieldNotes } : {}),
       });
     }
   );
@@ -247,8 +263,8 @@ ${n}`).join(""), {
       description:
         "Add ground vehicles, an air-defence site or ships to the mission. " +
         "Position is x/y (DCS metres, x=north) or " +
-        "lat/lon (converted offline). Check the spot is land with dcs_check_terrain when DCS is running: " +
-        "a vehicle on water does not error, it just sits inert.\n\n" +
+        "lat/lon (converted offline). Take the position from dcs_find_ground_spots (works with DCS closed), " +
+        "or check it with dcs_check_terrain when DCS is running: a vehicle on water does not error, it just sits inert.\n\n" +
         "Args:\n  - sessionId, side, country, name, type (exact id from dcs_list_unit_types, e.g. 'M-1 Abrams')\n" +
         "  - category ('vehicle'|'ship'), count, x/y or lat/lon, heading? (degrees), skill?\n" +
         "  - site?: a SAM/EWR template id from dcs_list_site_templates (e.g. 'SA-2', 'SA-10', 'Hawk'); sets " +
@@ -292,7 +308,7 @@ ${n}`).join(""), {
             .describe("Metres between units along the heading"),
         })
         .strict(),
-      outputSchema: z.object({ added: z.string(), groupCount: z.number(), unitCount: z.number() }),
+      outputSchema: z.object({ added: z.string(), groupCount: z.number(), unitCount: z.number(), notes: notesField }),
       annotations: authoringAnnotations,
     },
     async (a) => {
@@ -340,10 +356,12 @@ ${n}`).join(""), {
             ? " Skynet's usual addSAMSitesByPrefix('SAM') will not pick up this group name."
             : "")
         : "";
-      return buildResult(`Added ${a.category} group '${a.name}' (${unitCount} unit(s)).${note}`, {
+      const notes = [note.trim(), a.category === "vehicle" ? groundNote(s.mission, a.name) : ""].filter(Boolean);
+      return buildResult([`Added ${a.category} group '${a.name}' (${unitCount} unit(s)).`, ...notes].join(" "), {
         added: a.name,
         groupCount: s.document.summary.groupCount,
         unitCount,
+        ...(notes.length ? { notes } : {}),
       });
     }
   );
@@ -1034,7 +1052,8 @@ ${n}`).join(""), {
         "  - force? (bool): save despite errors\n" +
         "  - overwrite? (bool): replace outPath if it already exists\n" +
         "\n" +
-        "Returns JSON: { saved, outPath, digest (sha256), validation }.",
+        "The answer describes the mission in plain words (what the user flies, what they need, forces, warnings); pass it on to them.\n\n" +
+        "Returns JSON: { saved, outPath, digest (sha256), validation, summary }.",
       inputSchema: z
         .object({
           sessionId: sessionIdField,
@@ -1051,6 +1070,7 @@ ${n}`).join(""), {
         outPath: z.string().optional(),
         digest: z.string().optional(),
         validation: validationReportSchema,
+        summary: z.looseObject({}).optional(),
       }),
       // Writes to the filesystem, and can replace an existing file when overwrite=true.
       annotations: { ...authoringAnnotations, destructiveHint: true },
@@ -1064,12 +1084,15 @@ ${n}`).join(""), {
           { saved: false, validation: report }
         );
       }
+      // Before the save: another call may edit the session while it is written.
+      const summary = saveSummary(s.document, s.mission, report, unfinished(s));
       const saved = await saveSessionAs(s, await missionOutputPath(outPath), overwrite);
-      return buildResult(`Saved mission to ${saved.outPath}.`, {
+      return buildResult(renderSaveSummary(saved.outPath, summary), {
         saved: true,
         outPath: saved.outPath,
         digest: saved.digest,
         validation: report,
+        summary: { ...summary },
       });
     }
   );

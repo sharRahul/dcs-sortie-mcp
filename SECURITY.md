@@ -95,10 +95,15 @@ Every measure below is in the code today; the file named is where to check it.
   `src/security/input-budget.ts` bounds JSON structure (150,000 nodes, depth 60,
   arrays of 65,536) before schema validation.
 - **Every tool input is a strict zod schema** (`.strict()`, so unknown keys are
-  rejected); all 198 tools publish `additionalProperties: false`.
+  rejected); all 205 tools publish `additionalProperties: false`.
 - **Every tool declares MCP annotations** (`readOnlyHint`, and `destructiveHint` /
   `openWorldHint` where relevant) so clients can ask for confirmation on writes. These
   are hints for the client; they are not enforced by the server.
+- **`dcs_run_tool` runs another tool by name**, for apps that cannot show a tool turned on during a chat. It is marked
+  destructive because the client cannot see which tool is behind it, checks arguments with that tool's own schema, and
+  cannot reach tools excluded by `--tools`/`--toolsets` or the raw Lua tool while that is off.
+- **Updating the server and starting DCS ask the user first**, through the client's dialog when it has one. Otherwise
+  the assistant is told to ask in the chat, which relies on the assistant doing so (`src/request.ts`).
 - The published tool schemas are pinned by hash in
   `tests/fixtures/mcp-schema-sha256.json`, so a schema change is always a reviewed change.
 
@@ -116,8 +121,11 @@ Every measure below is in the code today; the file named is where to check it.
 
 - The ElevenLabs API key is read only from the `ELEVENLABS_API_KEY` environment
   variable. It is sent only as a request header to `api.elevenlabs.io`, and only the line
-  of text to speak is sent in the body (`src/audio/speech.ts`). This is the only outbound
-  network call the server makes, and only when speech is requested.
+  of text to speak is sent in the body (`src/audio/speech.ts`), and only when speech is requested.
+- The only other outbound calls go to this repository's GitHub releases (`src/dcs/update.ts`): a check for a newer
+  version at most once a day, with no user data (`DCS_MCP_UPDATE_CHECK=false` turns it off), and a download when the
+  user asks to update. A download that does not match the SHA-256 GitHub lists is discarded. The checksum and the
+  file come from the same GitHub release, so this does not protect against a compromised repository.
 - Windows speech runs PowerShell with a fixed script; the text, voice and output path
   are passed as environment variables, never spliced into the script. FFmpeg and
   PowerShell are started with `execFile` (no shell).

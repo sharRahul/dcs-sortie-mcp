@@ -56,12 +56,28 @@ export function buildManifest(pkg, tools) {
           DCS_BRIDGE_PORT: '${user_config.bridge_port}',
           DCS_FFMPEG_PATH: '${user_config.ffmpeg_path}',
           DCS_MISSION_OUTPUT_DIR: '${user_config.mission_output_dir}',
+          DCS_MCP_UPDATE_CHECK: '${user_config.update_check}',
+          DCS_MCP_CORE_TOOLS: '${user_config.core_tools}',
           ELEVENLABS_API_KEY: '${user_config.elevenlabs_api_key}',
           ELEVENLABS_VOICE_ID: '${user_config.elevenlabs_voice_id}',
         },
       },
     },
     user_config: {
+      core_tools: {
+        type: 'boolean',
+        title: 'Start with fewer tools',
+        description: 'Lists only the everyday mission tools, which leaves more room in the conversation. The assistant can still find and use all the others. Switch this off to list everything from the start.',
+        default: true,
+        required: false,
+      },
+      update_check: {
+        type: 'boolean',
+        title: 'Look for updates',
+        description: 'Asks GitHub at most once a day whether a newer version exists, and has the assistant tell you. Nothing about you or your missions is sent, and nothing is installed without you.',
+        default: true,
+        required: false,
+      },
       mission_output_dir: {
         type: 'directory',
         title: 'Mission output folder',

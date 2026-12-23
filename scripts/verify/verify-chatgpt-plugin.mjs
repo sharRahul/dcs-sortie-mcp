@@ -52,7 +52,7 @@ try {
   await client.readResource({ uri: 'dcs://guide/conventions' });
   await client.readResource({ uri: 'dcs://skills/mission-production/contracts' });
   await call('dcs_miz_get_summary', { sessionId: reopened.sessionId });
-  console.log(`PASS: ${tools.length} tools discovered; isolated plugin created, validated, saved and reopened a mission.`);
+  console.log(`PASS: ${tools.length} tools listed at first; isolated plugin created, validated, saved and reopened a mission.`);
 } finally {
   if (client) await client.close();
   await rm(temp, { recursive: true, force: true });

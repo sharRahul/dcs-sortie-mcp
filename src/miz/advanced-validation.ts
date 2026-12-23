@@ -34,7 +34,9 @@ export function validateAuthoring(mission: LuaTable): ValidationIssue[] {
     if (category === 'plane' || category === 'helicopter') {
       const where = `group:${group.name}`;
       if (group.frequency !== undefined && !(typeof group.frequency === 'number' && Number.isFinite(group.frequency) && group.frequency > 0))
-        issue('RADIO_FREQUENCY_INVALID', `Group frequency '${group.frequency}' is not a positive MHz value`, where);
+        issue('RADIO_FREQUENCY_INVALID', `Group frequency '${group.frequency}' is not a positive MHz value`, where,
+          // A mission DCS ships has a group on 0 MHz.
+          Number(group.frequency) === 0 ? 'warning' : 'error');
       if (group.modulation !== undefined && group.modulation !== 0 && group.modulation !== 1)
         issue('RADIO_MODULATION_INVALID', `Group modulation '${group.modulation}' is not 0 (AM) or 1 (FM)`, where);
     }
@@ -61,6 +63,11 @@ export function validateAuthoring(mission: LuaTable): ValidationIssue[] {
         if (payload.fuel !== undefined && (typeof payload.fuel === 'boolean' || !Number.isFinite(Number(payload.fuel)) || String(payload.fuel).trim() === '')) {
           issue('FUEL_NOT_NUMERIC', `Internal fuel '${payload.fuel}' is not a number`, location);
           delete args.fuel;
+        }
+        // Two editor-saved missions carry more than 100.
+        if (Number(args.gun) > 100) {
+          issue('PAYLOAD_LIMIT', `Gun ammunition is ${args.gun}%; it is a share of a full magazine, so 100 is the most`, location, 'warning');
+          delete args.gun;
         }
         try { validatePayload(unit, args, { enforceCatalogueFuel: false }); } catch (error) { issue('PAYLOAD_INVALID', (error as Error).message, location); }
         // Over the CATALOGUE's limit is not the same as over the aircraft's limit: the

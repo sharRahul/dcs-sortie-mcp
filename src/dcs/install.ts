@@ -65,8 +65,9 @@ export interface InstallResult {
   notes: string[];
 }
 
+/** Of the text, not the bytes: git and editors change line endings, which is not a different script. */
 function sha256(bytes: Buffer): string {
-  return createHash("sha256").update(bytes).digest("hex");
+  return createHash("sha256").update(bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1").digest("hex");
 }
 
 async function installOne(

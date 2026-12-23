@@ -100,7 +100,7 @@ try {
           assert.equal(createHash('sha256').update(embedded).digest('hex'), framework.sha256);
         }
       }
-      console.log(`PASS: installed npm package, ${listed.tools.length} ${limited ? 'starter' : 'full'} tools; mission saved and reopened.`);
+      console.log(`PASS: installed npm package, ${listed.tools.length} ${limited ? 'starter' : 'default'} tools; mission saved and reopened.`);
     } finally { await client.close(); }
   }
   const python = process.env.PYTHON || 'python';

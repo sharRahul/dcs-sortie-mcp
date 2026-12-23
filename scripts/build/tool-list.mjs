@@ -22,7 +22,7 @@ export function summary(description) {
 export async function listTools(args) {
   const client = new Client({ name: 'tool-list', version: '1' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args, cwd: fileURLToPath(root),
-    env: { ...process.env, DCS_MCP_STATE_DIR: 'off' }, stderr: 'ignore' }));
+    env: { ...process.env, DCS_MCP_STATE_DIR: 'off', DCS_MCP_CORE_TOOLS: 'false' }, stderr: 'ignore' }));
   try {
     return (await client.listTools()).tools;
   } finally {

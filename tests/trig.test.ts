@@ -11,9 +11,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import luaparse from "luaparse";
-import { compileTrig, addTrigger, addTriggerZone, addAircraftGroup } from "../src/miz/authoring.js";
+import { compileTrig, addTrigger, addTriggerZone, addAircraftGroup, newMissionTable } from "../src/miz/authoring.js";
+import { buildMissionDocument } from "../src/miz/parser.js";
 import { serializeLuaAssignment } from "../src/miz/serializer.js";
-import { luaArray, parseLuaAssignment } from "../src/miz/lua.js";
+import { asTable, luaArray, parseLuaAssignment } from "../src/miz/lua.js";
 import type { LuaTable } from "../src/miz/lua.js";
 
 interface PredicateCase {
@@ -420,4 +421,24 @@ test("a separator with nothing beside it is refused, not compiled to broken Lua"
   const { compiled, skipped } = compileTrig(imported);
   assert.deepEqual(compiled, []);
   assert.deepEqual(skipped, [1], "an 'or' with no condition on both sides cannot compile");
+});
+
+test("every group, unit, zone and flag a compiled trigger uses is seen as a reference", () => {
+  // Otherwise removing that group, unit or zone would leave a trigger dead without a word.
+  const { predicates } = JSON.parse(readFileSync("tests/fixtures/trig-oracle.json", "utf8")) as { predicates: { predicate: string; role: string; spec: LuaTable; lua: string }[] };
+  for (const { predicate, role, spec, lua } of predicates) {
+    const mission = newMissionTable("Caucasus", 0), entry = { ...spec, predicate };
+    mission.trigrules = { 1: { predicate: "triggerOnce", rules: role === "action" ? {} : { 1: entry }, actions: role === "action" ? { 1: entry } : {} } };
+    const trigger = buildMissionDocument(mission, undefined, "").triggers[0];
+    const args = lua.slice(lua.indexOf("(") + 1).split(/[(),{}]+/).map((arg) => arg.trim().replaceAll('"', ""));
+    const others = (field: string) => Object.entries(spec).some(([key, value]) => key !== field && String(value) === String(spec[field]));
+    for (const [field, refs] of [["group", trigger.groupRefs], ["unit", trigger.unitRefs], ["zoneunit", trigger.unitRefs], ["zone", trigger.zoneRefs], ["flag", trigger.flagRefs]] as const) {
+      const value = spec[field];
+      // Only a value the compiled Lua passes on, and no other field could have supplied.
+      if ((typeof value !== "number" && typeof value !== "string") || value === "" || others(field) || !args.includes(String(value))) continue;
+      assert.ok(refs.some((ref) => String(ref) === String(value)), `${predicate}: ${field} ${value} is not a reference`);
+    }
+    const pair = predicate === "a_ai_task" ? asTable(spec.ai_task) : undefined;
+    if (pair) assert.deepEqual(trigger.groupRefs, [pair[1]]);
+  }
 });

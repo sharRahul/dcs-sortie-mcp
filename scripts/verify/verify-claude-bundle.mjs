@@ -76,17 +76,25 @@ try {
     stderr: 'inherit',
   }));
 
-  const tools = (await client.listTools()).tools;
-  assert.deepEqual(manifest.tools.map((t) => t.name).sort(), tools.map((t) => t.name).sort(), 'the extension page must list every tool');
-  for (const name of ['dcs_miz_new', 'dcs_miz_validate', 'dcs_miz_save_as', 'dcs_list_airfields', 'dcs_bridge_status']) {
-    assert.ok(tools.some((t) => t.name === name), `Missing ${name}`);
-  }
+  const listed = async () => (await client.listTools()).tools.map((t) => t.name).sort();
+  const starting = await listed();
   const call = async (name, args) => {
     const result = await client.callTool({ name, arguments: args });
     assert.ok(!result.isError, `${name}: ${JSON.stringify(result.content)}`);
     assert.ok(result.structuredContent, `${name} missing structuredContent`);
     return result.structuredContent;
   };
+  // Only the everyday tools at first; turning on every toolset gives exactly what the extension page lists.
+  const toolsets = new Set();
+  for (let offset = 0; offset !== null; ) {
+    const page = await call('dcs_tool_catalogue', { offset, limit: 50 });
+    for (const tool of page.tools) toolsets.add(tool.toolset);
+    offset = page.nextOffset;
+  }
+  await call('dcs_tool_catalogue', { enable: [...toolsets] });
+  const tools = await listed();
+  assert.ok(starting.length < tools.length, 'the default must be the shorter list');
+  assert.deepEqual(manifest.tools.map((t) => t.name).sort(), tools, 'the extension page must list every tool');
   await call('dcs_list_airfields', { theatre: 'Caucasus' });
   const { sessionId } = await call('dcs_miz_new', { theatre: 'Caucasus' });
   await call('dcs_miz_add_aircraft_group', {
@@ -103,7 +111,7 @@ try {
   await client.readResource({ uri: 'dcs://guide/conventions' });
   console.log(
     `PASS: ${path.basename(bundle)} manifest ${manifest.manifest_version} v${manifest.version}; `
-    + `${tools.length} tools discovered; unpacked bundle created, validated, saved and reopened a mission `
+    + `${starting.length} tools listed at first, ${tools.length} in all; unpacked bundle created, validated, saved and reopened a mission `
     + 'with every user_config field left empty.'
   );
 } finally {

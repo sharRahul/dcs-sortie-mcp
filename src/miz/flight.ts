@@ -6,6 +6,9 @@ import { countries, countryOffers, findCountryById, findUnitType, type FlyingTyp
 import { liveryStatus } from '../dcs/liveries.js';
 import { resolveFamily } from './callsigns.js';
 import { asTable, luaArray, type LuaTable } from './lua.js';
+import { applyEditorPreset } from './ai-behaviour.js';
+import { applyLoadout, defaultLoadout } from './loadouts.js';
+import { addAirfieldLanding } from './landing.js';
 import { addAircraftGroup, addWaypoint, eachGroup, findGroup, type AddGroupArgs, type AirCategory } from './authoring.js';
 
 export const ROLES = ['CAP', 'BARCAP', 'TARCAP', 'SEAD', 'DEAD', 'CAS', 'strike', 'escort', 'interception', 'reconnaissance', 'transport', 'AWACS', 'tanker'] as const;
@@ -187,7 +190,13 @@ export function configureFlight(mission: LuaTable, name: string, input: z.input<
 export interface CreateFlightArgs extends AddGroupArgs {
   role: Role; category: AirCategory; orbit?: z.input<typeof orbitSchema>; targetGroup?: string;
   engagementDistanceMetres?: number; config?: z.input<typeof flightConfigSchema>;
+  /** Loadout name from the DCS library; 'auto' picks one for the role. Left out: no weapons. */
+  loadout?: string;
+  /** Airfield to land at; 'home' = where it took off; 'auto' = home for an AI flight sent at a target. */
+  landAt?: string | number;
 }
+/** How far a flight goes after targets, from editor-saved missions (medians 50, 15 and 40 km). */
+const ENGAGE_METRES: Record<string, number> = { CAP: 50000, CAS: 15000, SEAD: 40000 };
 export function createFlight(mission: LuaTable, args: CreateFlightArgs) {
   const copy = structuredClone(mission);
   if (!ROLES.includes(args.role)) throw new Error('Unknown flight role');
@@ -214,7 +223,7 @@ export function createFlight(mission: LuaTable, args: CreateFlightArgs) {
   }
   if (args.role === 'AWACS' || args.role === 'tanker') appendWaypointTask(copy, args.name, station, { kind: args.role === 'AWACS' ? 'awacs' : 'tanker' });
   if (['CAP', 'BARCAP', 'TARCAP', 'SEAD', 'DEAD', 'CAS'].includes(args.role)) appendWaypointTask(copy, args.name, station, {
-    kind: 'engage', targets: [mainTask === 'CAP' ? 'Air' : mainTask === 'SEAD' ? 'Air Defence' : 'Ground Units'], maxDistanceMetres: args.engagementDistanceMetres ?? 80000,
+    kind: 'engage', targets: [mainTask === 'CAP' ? 'Air' : mainTask === 'SEAD' ? 'Air Defence' : 'Ground Units'], maxDistanceMetres: args.engagementDistanceMetres ?? ENGAGE_METRES[mainTask] ?? 50000,
   });
   if (args.targetGroup) appendWaypointTask(copy, args.name, station, args.role === 'escort' ?
     { kind: 'escort', group: args.targetGroup, maxDistanceMetres: args.engagementDistanceMetres ?? 60000 } : { kind: 'attack_group', group: args.targetGroup });
@@ -235,14 +244,25 @@ export function createFlight(mission: LuaTable, args: CreateFlightArgs) {
     }
   }
   const warnings = configureFlight(copy, args.name, args.config ?? {});
+  applyEditorPreset(findGroup(copy, args.name)!);
+  const armed = !['AWACS', 'tanker', 'transport', 'reconnaissance'].includes(args.role);
+  const loadout = args.loadout === 'auto' ? (armed ? defaultLoadout(args.type, mainTask) : undefined) : args.loadout;
+  if (loadout) warnings.push(...applyLoadout(copy, { group: args.name }, loadout).warnings);
+  const from = asTable(args.start as LuaTable | undefined)?.airfield as string | number | undefined;
+  if (args.landAt === 'home' && from === undefined) throw new Error("landAt 'home' needs a start at an airfield; name the airfield instead");
+  // A targeted flight has a way there and none back. The player's route is the caller's to finish.
+  const goHome = args.landAt === 'home' || (args.landAt === 'auto' && attackWaypoint && !['Player', 'Client'].includes(args.skill ?? ''));
+  const landAt = goHome ? from : args.landAt === 'auto' ? undefined : args.landAt;
+  const landing = landAt === undefined ? undefined : addAirfieldLanding(copy, args.name, landAt);
   if (!hasCountryCoverage) warnings.push(`Country compatibility unavailable: ${args.type} is absent from every country in the bundled snapshot`);
   if (args.role === 'DEAD') warnings.push('DEAD uses SEAD tasking; destruction depends on target, loadout and DCS AI. Weapons are not automatically selected.');
   if (args.role === 'transport') warnings.push('Transport role sets the main task only; cargo and loading/unloading are not configured.');
   // Each of these was learned the hard way in a flown mission (2026-11-20/21).
-  if (!['AWACS', 'tanker', 'transport', 'reconnaissance'].includes(args.role)) {
+  if (armed && !loadout) {
     warnings.push('No weapons are loaded: pick a stock preset with dcs_list_loadouts and apply it with dcs_miz_apply_loadout (or set pylons with dcs_miz_set_payload). An unarmed flight flies its tasks and cannot fire.');
   }
-  if (attackWaypoint) {
+  if (landing) warnings.push(`Waypoint ${landing.waypointIndex} lands at ${landing.airfield}. To add points before it, give the whole route with dcs_miz_set_route.`);
+  if (attackWaypoint && !landing) {
     warnings.push(`After the target leg (waypoint ${attackWaypoint}) the AI lands at the NEAREST airfield, which may be enemy-held: add dcs_miz_add_airfield_landing to send it home.`);
   }
   const start = asTable(args.start as LuaTable | undefined);
@@ -250,5 +270,6 @@ export function createFlight(mission: LuaTable, args: CreateFlightArgs) {
     warnings.push(`A helicopter air start of ${args.altitudeMetres} m is above SEA level, not ground: on high terrain it spawns underground and crashes at once. Use 300 m or more, or a ground/FARP start.`);
   }
   Object.assign(mission, copy);
-  return { group: String(group.name), role: args.role, mainTask, stationWaypoint: station, ...(attackWaypoint ? { attackWaypoint } : {}), warnings, verification: 'offline only; not flown in DCS' };
+  return { group: String(group.name), role: args.role, mainTask, stationWaypoint: station, ...(attackWaypoint ? { attackWaypoint } : {}), ...(loadout ? { loadout } : {}),
+    ...(landing ? { landing: landing.airfield } : {}), warnings, verification: 'offline only; not flown in DCS' };
 }

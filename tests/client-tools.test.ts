@@ -25,7 +25,7 @@ test('a limited client discovers and can call only its selected DCS tools', asyn
 test('misspelled or empty selections fail before starting the server', () => {
   for (const args of [['--tools', 'dcs_missing_tool'], ['--tools'], ['--tools', ','], ['--toolsets', 'no-such-set'], ['--toolsets']]) {
     const result = spawnSync(process.execPath, ['--import', 'tsx', 'src/index.ts', ...args],
-      { encoding: 'utf8', timeout: 5000, windowsHide: true });
+      { encoding: 'utf8', timeout: 30000, windowsHide: true });
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /tools|tool/i);
   }

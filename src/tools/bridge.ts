@@ -4,6 +4,8 @@ import { z } from "zod";
 import { bridgeRequest, type BridgeOptions, type BridgeRequest } from "../bridge/client.js";
 import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
 import { buildResult } from "./format.js";
+import { launchMission } from "../dcs/launch.js";
+import { confirmFirst } from "../request.js";
 
 /**
  * Default port from DCS_BRIDGE_PORT, falling back to the built-in default.
@@ -26,13 +28,13 @@ function defaultPort(): number {
   return parsed;
 }
 
-const hostField = z
+export const hostField = z
   .string()
   .min(1)
   .default(process.env.DCS_BRIDGE_HOST?.trim() || BRIDGE_DEFAULT_HOST)
   .describe("Host of the DCS hook server (default from DCS_BRIDGE_HOST or 127.0.0.1)");
 
-const portField = z.coerce
+export const portField = z.coerce
   .number()
   .int()
   .min(1)
@@ -310,14 +312,18 @@ export function registerBridgeTools(server: McpServer): void {
     {
       title: "Load a mission in DCS",
       description:
-        "Switch a DCS session that is already running a mission to another mission file, without touching the DCS menus.\n\n" +
-        "REQUIRES a mission to already be running. This calls net.load_mission, which is DCS's server mission-rotation call; from a cold menu it returns nil and does nothing, so the hook refuses the request with 'no mission is running' rather than reporting a phantom success. Check dcs_bridge_status first: if phase is 'menu', ask the user to fly any mission, then call this to swap in the authored one.\n\n" +
+        "Open a mission in DCS: start DCS straight into it, or switch a session that is already running a mission.\n\n" +
+        "start=true starts DCS with the mission; it needs DCS closed and is refused otherwise (DCS is never closed for the user). It waits at the briefing until the user clicks FLY. Use it when DCS is not running, or when a swap does nothing: DCS ignores swaps in single-player sessions that were started from a file. host and port are not used.\n\n" +
+        "Without start, it swaps the mission. REQUIRES a mission to already be running. This calls net.load_mission, which is DCS's server mission-rotation call; from a cold menu it returns nil and does nothing, so the hook refuses the request with 'no mission is running' rather than reporting a phantom success. Check dcs_bridge_status first: if phase is 'menu', ask the user to fly any mission, then call this to swap in the authored one, or to close DCS so start=true can be used.\n\n" +
         "Loading is ASYNCHRONOUS: this returns as soon as DCS accepts the request, not when the mission is up. Poll dcs_bridge_status and verify the running mission identity against the requested saved revision; a running phase or accepted request alone does not prove the mission changed. Check dcs_get_log_errors afterwards. If the old identity remains, report the load as unverified rather than testing the wrong revision. With the current hook, poll dcs_bridge_status response.loadRequest.status for requested/loading/verified or an unconfirmed/failed outcome; older hooks cannot provide this verification.\n\n" +
         "This takes over the user's DCS client; confirm with them before calling it.\n\n" +
-        "Args:\n  - path (string): absolute path to a .miz\n  - host?, port?",
+        "Args:\n  - path (string): absolute path to a .miz\n  - start? (boolean), disableVr? (boolean, with start), confirm? (boolean, with start)\n  - host?, port?",
       inputSchema: z
         .object({
           path: z.string().min(1).describe("Absolute path to the .miz to load"),
+          start: z.boolean().default(false).describe("Start DCS (it must be closed) straight into the mission instead of swapping"),
+          disableVr: z.boolean().default(false).describe("With start: run on the monitor even if VR is enabled"),
+          confirm: z.boolean().default(false).describe("With start: the user agreed in the chat to starting DCS"),
           host: hostField,
           port: portField,
         })
@@ -325,7 +331,11 @@ export function registerBridgeTools(server: McpServer): void {
       outputSchema: z.object({ load: z.unknown() }),
       annotations: { ...liveWrite, destructiveHint: true },
     },
-    async ({ path, host, port }) => {
+    async ({ path, start, disableVr, confirm, host, port }) => {
+      if (start) {
+        const load = await launchMission(path, disableVr, () => confirmFirst(`Start DCS now with the mission ${path}?`, confirm));
+        return buildResult(load.message, { load });
+      }
       return await call({ cmd: "loadmission", args: { path } }, { host, port }, "load");
     }
   );

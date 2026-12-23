@@ -1,3 +1,4 @@
+import { groundNote } from "../dcs/known-ground.js";
 import {
   addCarrierRecovery,
   carrierCompatibility,
@@ -9,7 +10,7 @@ import {
 import { aircraftCoverageProfileSchema } from "../data/coverage-profile.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { requireSession, refresh } from "../miz/sessions.js";
+import { allOrNothing, requireSession, refresh } from "../miz/sessions.js";
 import {
   appendWaypointTask,
   configureFlight,
@@ -21,6 +22,7 @@ import {
   taskSchema,
 } from "../miz/flight.js";
 import { atcSchema } from "../miz/atc.js";
+import { addAirfieldLanding } from "../miz/landing.js";
 import { writeFlightAtc } from "../audio/atc-voice.js";
 import { addThreatRing, appendSurfaceTask, createGroundPlan, groundPlanSchema, ringSchema, surfaceTaskSchema } from "../miz/operations.js";
 import { configureIads, iadsSchema } from "../miz/iads.js";
@@ -29,9 +31,6 @@ import { authoringData } from "../data/authoring.js";
 import { findUnitType } from "../data/reference.js";
 import { buildResult } from "./format.js";
 import { positionFields, resolvePosition } from "./position.js";
-import { addWaypoint, findGroup } from "../miz/authoring.js";
-import { asTable } from "../miz/lua.js";
-import { findAirport } from "../data/reference.js";
 const sessionId = z.string().min(1);
 const side = z.enum(["red", "blue", "neutrals"]);
 const baseGroup = {
@@ -106,7 +105,7 @@ export function registerAdvancedAuthoringTools(server: McpServer) {
     "dcs_miz_create_flight",
     {
       description:
-        "Create a complete flight for a role (CAP, SEAD, strike, escort, transport, tanker and so on), with a route, waypoint tasks and optional ATC. BARCAP/TARCAP are CAP conventions; DEAD uses SEAD, group strike uses CAS. AWACS/tanker require orbit geometry. Escort/interception/strike require an existing targetGroup. Ground starts append a station waypoint when orbit is given. Weapons are selected separately. Unknown reference aircraft use the generic tool. Atomic on error; offline only. atc: scripted ATC for this flight in place of DCS ATC (DCS ATC is set silent at the airfields it speaks for): briefing; F10-driven ground/tower startup, taxi and takeoff, each a pilot call plus controller reply (runway, ATC UHF/VHF from pydcs); automatic airborne handoff above departureAGLMetres; AWACS check-in whose reply gives awacs.tasking; and, when the flight has a Landing waypoint (dcs_miz_add_airfield_landing) or arrival.airfield, approach/tower/ground on the way home, prompted by inboundKm/finalKm rings. Every line, and a detailed briefing (objective, flight, time, weather, departure, route legs, AWACS, recovery), is spoken by default: voice.provider auto = ElevenLabs when ELEVENLABS_API_KEY is set, else installed Windows voices, converted with FFmpeg and embedded; voice=false for text only; audio.<step> = your own resource keys. Fictional brevity-style dialogue; offline-compiled, not flown. A flight that already has a script (e.g. from dcs_scenario_generate) is refused unless atc.replace=true, which swaps it in one call.",
+        "Create a complete flight for a role (CAP, SEAD, strike, escort, transport, tanker and so on), with a route, waypoint tasks and optional ATC. BARCAP/TARCAP are CAP conventions; DEAD uses SEAD, group strike uses CAS. AWACS/tanker require orbit geometry. Escort/interception/strike require an existing targetGroup. Ground starts append a station waypoint when orbit is given. Weapons: a stock loadout for the role is loaded by default. AI options (reaction to threat, radar, jettison, missile range) are the ones the Mission Editor sets for that task; change them with dcs_miz_set_ai_behaviour. An AI flight sent at a target from an airfield flies home and lands. Unknown reference aircraft use the generic tool. Atomic on error; offline only. atc: scripted ATC for this flight in place of DCS ATC (DCS ATC is set silent at the airfields it speaks for): briefing; F10-driven ground/tower startup, taxi and takeoff, each a pilot call plus controller reply (runway, ATC UHF/VHF from pydcs); automatic airborne handoff above departureAGLMetres; AWACS check-in whose reply gives awacs.tasking; and, when the flight has a Landing waypoint (dcs_miz_add_airfield_landing) or arrival.airfield, approach/tower/ground on the way home, prompted by inboundKm/finalKm rings. Every line, and a detailed briefing (objective, flight, time, weather, departure, route legs, AWACS, recovery), is spoken by default: voice.provider auto = ElevenLabs when ELEVENLABS_API_KEY is set, else installed Windows voices, converted with FFmpeg and embedded; voice=false for text only; audio.<step> = your own resource keys. Fictional brevity-style dialogue; offline-compiled, not flown. A flight that already has a script (e.g. from dcs_scenario_generate) is refused unless atc.replace=true, which swaps it in one call.",
       inputSchema: z
         .object({
           ...baseGroup,
@@ -122,6 +121,11 @@ export function registerAdvancedAuthoringTools(server: McpServer) {
           engagementDistanceMetres: z.number().positive().max(500000).optional(),
           config: flightConfigSchema.optional(),
           atc: atcSchema.optional(),
+          loadout: z.string().min(1).max(200).default("auto").describe("auto = a stock loadout for the role from the DCS installation; a name from dcs_list_loadouts; none = no weapons"),
+          landAt: z
+            .union([z.string().min(1), z.number().int().positive()])
+            .default("auto")
+            .describe("Airfield to land at the end; home = where it took off; auto = home for AI flights sent at a target; none = no landing"),
         })
         .strict(),
       annotations: mutation,
@@ -129,10 +133,19 @@ export function registerAdvancedAuthoringTools(server: McpServer) {
     async (a) => {
       const s = requireSession(a.sessionId),
         pos = a.start && a.start.kind !== "air" ? { x: 0, y: 0 } : resolvePosition(s, a);
-      const { atc, ...args } = a;
-      const data = createFlight(s.mission, { ...args, ...pos });
-      data.warnings.push(...claimStartAirfields(s));
-      const atcResult = atc ? await writeFlightAtc(s, data.group, atc) : undefined;
+      const { atc, loadout, landAt, ...rest } = a;
+      const args = { ...rest, loadout: loadout === "none" ? undefined : loadout, landAt: landAt === "none" ? undefined : landAt };
+      const create = () => {
+        const data = createFlight(s.mission, { ...args, ...pos });
+        data.warnings.push(...claimStartAirfields(s));
+        return data;
+      };
+      const [data, atcResult] = atc
+        ? await allOrNothing(s, async () => {
+            const made = create();
+            return [made, await writeFlightAtc(s, made.group, atc)] as const;
+          })
+        : [create(), undefined];
       s.dirty = true;
       refresh(s);
       return result({ ...data, ...(atcResult ? { atc: atcResult } : {}) });
@@ -150,8 +163,11 @@ export function registerAdvancedAuthoringTools(server: McpServer) {
     },
     async (a) => {
       const s = requireSession(a.sessionId);
-      const warnings = configureFlight(s.mission, a.group, a.config);
-      const atc = a.atc ? await writeFlightAtc(s, a.group, a.atc) : undefined;
+      const configure = () => configureFlight(s.mission, a.group, a.config);
+      const spec = a.atc;
+      const [warnings, atc] = spec
+        ? await allOrNothing(s, async () => [configure(), await writeFlightAtc(s, a.group, spec)] as const)
+        : [configure(), undefined];
       s.dirty = true;
       refresh(s);
       return result({ group: a.group, warnings, ...(atc ? { atc } : {}) });
@@ -273,29 +289,17 @@ export function registerAdvancedAuthoringTools(server: McpServer) {
       annotations: mutation,
     },
     async (a) => {
-      const s = requireSession(a.sessionId),
-        found = findGroup(s.mission, a.group);
-      if (!found || !["plane", "helicopter"].includes(found.category)) throw new Error("Landing requires an aircraft group");
-      const airfield = findAirport(String(s.mission.theatre), a.airfield);
-      const waypointIndex = addWaypoint(s.mission, a.group, {
-        x: airfield.x,
-        y: airfield.y,
-        altitudeMetres: 0,
-        speedMps: 0,
-        type: "Land",
-        action: "Landing",
-      });
-      asTable(asTable(asTable(found.group.route)?.points)?.[waypointIndex])!.airdromeId = airfield.id;
+      const s = requireSession(a.sessionId), landing = addAirfieldLanding(s.mission, a.group, a.airfield);
       s.dirty = true;
       refresh(s);
-      return result({ group: a.group, waypointIndex, airfield: airfield.name, verification: "offline only" });
+      return result({ ...landing, verification: "offline only" });
     },
   );
   server.registerTool(
     "dcs_miz_create_ground_plan",
     {
       description:
-        "Create a ground unit with a plan: a convoy, a looping patrol, an assault route or a defensive position, from the vehicles you list. Convoys default to On Road; assault/defensive groups default to parallel line placement and native Rank (line abreast) movement. Route points can change movement to road/offroad/line_abreast/wedge/diamond/echelon_left/echelon_right, inherited by following points, and override speedMps. Formation describes spawn geometry; road transit uses a column even if the spawn was a line. Combat deployment must be authored before contact; this is not automatic enemy detection or manoeuvre AI. Road action is routing intent: obtain native road points with dcs_terrain_roads and verify pathfinding. playerCanDrive sets the Combined Arms checkbox, not guaranteed type support. Atomic; offline only.",
+        "Create a ground unit with a plan: a convoy, a looping patrol, an assault route or a defensive position, from the vehicles you list. Convoys default to On Road; assault/defensive groups default to parallel line placement and native Rank (line abreast) movement. Route points can change movement to road/offroad/line_abreast/wedge/diamond/echelon_left/echelon_right, inherited by following points, and override speedMps. Formation describes spawn geometry; road transit uses a column even if the spawn was a line. Combat deployment must be authored before contact; this is not automatic enemy detection or manoeuvre AI. Take start and route points from dcs_find_ground_spots (kind=road for convoys; works with DCS closed), or from dcs_terrain_roads while DCS runs. Road action is routing intent: verify pathfinding. playerCanDrive sets the Combined Arms checkbox, not guaranteed type support. Atomic; offline only.",
       inputSchema: z
         .object({
           ...baseGroup,
@@ -314,7 +318,7 @@ export function registerAdvancedAuthoringTools(server: McpServer) {
       const data = createGroundPlan(s.mission, { ...a, ...pos, type: a.composition[0].type, count: 1 }, a.plan);
       s.dirty = true;
       refresh(s);
-      return result(data);
+      return result({ ...data, notes: [groundNote(s.mission, a.name)] });
     },
   );
   server.registerTool(

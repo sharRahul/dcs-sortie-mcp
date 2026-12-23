@@ -201,12 +201,14 @@ export function registerPrompts(server: McpServer): void {
             text:
               `Build a DCS mission on ${theatre}: ${objective}. Save it to ${outPath}.\n\n` +
               `For a complete mission production project, read dcs://skills/mission-production and use produce_mission. ` +
-              `Read dcs://guide/conventions and dcs_tool_catalogue guide=checklist first. Follow its execution-order ` +
+              `Read dcs://guide/conventions and dcs_tool_catalogue guide=checklist first. Settle the choices I left open ` +
+              `first, in one question: my aircraft (one I own), difficulty and length. Follow its execution-order ` +
               `table and toolsets (guide=checklist topic=<id> retrieves one set): check installation/exact types and ` +
               `objectives → dcs_miz_new (theatre ${theatre}) and mission settings → place carrier/FARP platforms ` +
               `before their aircraft/helicopters → dcs_miz_load_scripts for requested frameworks in one ordered ` +
               `start trigger → check payloads/fuel → terrain-checked ground forces and scenery → routes, recovery, ` +
-              `tasks, IADS setup, zones and outcome triggers → final frequencies, controller voices and briefing → ` +
+              `tasks, IADS setup, zones and outcome triggers → final frequencies, controller voices and briefing. ` +
+              `Call dcs_miz_next_steps after each stage: it names what is still missing and the tools for it → ` +
               `dcs_miz_validate and fix every error → dcs_miz_save_as.\n\n` +
               `Mission saves use DCS_MISSION_OUTPUT_DIR; only the filename of ${outPath} is kept. Use the returned ` +
               `path. Report missing terrain/slope/clearance evidence and all behaviour not observed in DCS; ` +
@@ -260,9 +262,9 @@ export function registerPrompts(server: McpServer): void {
             type: "text",
             text:
               `Load ${path} into DCS and confirm it is running.\n\n` +
-              `dcs_bridge_status first: phase must be "running" — dcs_load_mission swaps the mission on an ` +
-              `already-running session and cannot start one from the main menu (if DCS is at the menu, ask me to fly ` +
-              `any mission first). Then dcs_load_mission, poll dcs_bridge_status until phase goes loading → running, ` +
+              `dcs_bridge_status first. DCS closed: ask me, then dcs_load_mission start=true starts it straight into the ` +
+              `mission. Phase "running": dcs_load_mission swaps the mission. At the main menu neither works: ask me to ` +
+              `fly any mission, or to close DCS. Then poll dcs_bridge_status until phase goes loading → running, ` +
               `and read dcs_get_log_errors (pass sinceLine from before the load) for anything the load reported.`,
           },
         },
