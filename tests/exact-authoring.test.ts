@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -86,6 +86,21 @@ test("a refused group leaves nothing behind", async () => {
   assert.ok(!Object.values(dictionary).includes("Never"));
   assert.ok(!Object.values(mapResource).includes("other.ogg"));
   await call("dcs_miz_add_group", group);
+});
+
+test("only sound, picture and script files on this PC are embedded", async () => {
+  const { sessionId } = await call("dcs_miz_new", { theatre: "Caucasus" });
+  const secret = path.join(folder, "secret.txt"), directory = mkdtempSync(path.join(folder, "folder-")) + ".ogg";
+  writeFileSync(secret, "private");
+  mkdirSync(directory);
+  const send = (file: string) => ({ sessionId, side: "red", country: "Russia", category: "vehicle", name: "Radio", units: [{ type: "BTR-80", x: -281000, y: 647000 }],
+    route: [{ x: -281000, y: 647000, tasks: [{ action: "TransmitMessage", params: { file, subtitle: "", duration: 5, loop: false } }] }] });
+  await refused("dcs_miz_add_group", send(secret), /must end in/);
+  await refused("dcs_miz_add_group", send("\\\\server\\share\\a.ogg"), /Network and device paths/);
+  await refused("dcs_miz_add_group", send(directory), /regular file|EISDIR|EPERM|EACCES/);
+  const play = (kind: string, file: string) => ({ sessionId, type: "once", conditions: [], actions: [{ kind, file }] });
+  await refused("dcs_miz_add_trigger", play("sound", secret), /must end in/);
+  await refused("dcs_miz_add_trigger", play("do_script_file", secret), /must end in/);
 });
 
 test("editor settings are checked by name and type", async () => {

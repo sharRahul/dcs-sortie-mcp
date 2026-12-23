@@ -46,8 +46,8 @@ import { countryOffers } from "../data/reference.js";
 import type { MissionSession } from "../miz/sessions.js";
 import { claimStartAirfields } from "../miz/logistics.js";
 import type { MissionDocument } from "../types.js";
-import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
+import { assetBudget, readAsset } from "./read-asset.js";
 
 const sessionIdField = z.string().min(1).describe("Session id from dcs_miz_open or dcs_miz_new");
 
@@ -63,13 +63,14 @@ async function materializeResources(
   session: MissionSession,
   actions: Record<string, unknown>[]
 ): Promise<{ fileName: string; key: string; bytes: number; reused: boolean }[]> {
-  const embedded: { fileName: string; key: string; bytes: number; reused: boolean }[] = [];
+  const embedded: { fileName: string; key: string; bytes: number; reused: boolean }[] = [], within = assetBudget();
   for (const action of actions) {
     if (typeof action.file === "string" && action.resourceKey !== undefined) throw new Error(`${String(action.kind)}: give file or resourceKey, not both`);
     if ("file" in action && typeof action.file !== "string") delete action.file;
     const filePath = action.file;
     if (typeof filePath !== "string") continue;
-    const content = await readFile(filePath);
+    const kind = String(action.kind), type = kind === "do_script_file" ? "script" : /picture/.test(kind) ? "picture" : "sound";
+    const content = within(await readAsset(filePath, type));
     const result = addResource(
       { mission: session.mission, mapResource: session.mapResource, files: session.files },
       basename(filePath),

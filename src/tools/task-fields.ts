@@ -1,11 +1,11 @@
 /** Arguments every tool that writes AI tasks shares: one task, command or option, and when it runs. */
-import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { z } from "zod";
 import type { ActionRequest } from "../miz/actions.js";
 import { addResource } from "../miz/resources.js";
 import type { MissionSession } from "../miz/sessions.js";
 import { allocateDictKey } from "../miz/triggers.js";
+import { assetBudget, readAsset } from "./read-asset.js";
 
 const window = {
   flag: z.union([z.number().int().nonnegative(), z.string().min(1).max(200)]).optional().describe("Mission flag"),
@@ -31,10 +31,10 @@ export const actionRequestFields = {
  */
 export async function withTransmissions<T>(session: MissionSession, requests: ActionRequest[], work: (ready: ActionRequest[]) => T): Promise<T> {
   // Read everything before the first change, so that no other call can come in between.
-  const sounds = new Map<string, Buffer>();
+  const sounds = new Map<string, Buffer>(), within = assetBudget();
   for (const { action, params } of requests) {
     const file = params?.file;
-    if (action === "TransmitMessage" && typeof file === "string" && !/^ResKey_/.test(file)) sounds.set(file, await readFile(file));
+    if (action === "TransmitMessage" && typeof file === "string" && !/^ResKey_/.test(file) && !sounds.has(file)) sounds.set(file, within(await readAsset(file, "sound")));
   }
   const { mission, dictionary, mapResource, files } = session;
   const before = { dictionary: { ...dictionary }, mapResource: { ...mapResource }, files: new Map(files), maxDictId: mission.maxDictId };
