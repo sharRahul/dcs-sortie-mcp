@@ -7,8 +7,8 @@ import { readZipEntry } from "../dcs/zip-entry.js";
 const KINDS = { sound: [".ogg", ".wav"], picture: [".png", ".jpg", ".jpeg", ".bmp"], script: [".lua"] } as const;
 export type AssetKind = keyof typeof KINDS;
 
-/** A file inside a mission is named <mission>.miz::<file>. */
-const INSIDE = /^(.+\.miz)::([^\\/:]+)$/i;
+/** A file inside a mission is named <mission>.miz::<file>. No other colon than the drive's, so there is one way to split it. */
+const INSIDE = /^((?:[a-z]:)?[^:]+\.miz)::([^\\/:]+)$/i;
 export const assetName = (file: string) => INSIDE.exec(file)?.[2] ?? path.basename(file);
 
 /** Call before touching a path the client names. */
