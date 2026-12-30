@@ -160,3 +160,5 @@ with tests. The rules they leave behind:
 - FARP: authored FARPs are DCS airbases (`Airbase.getByName` -> helipad); AI lands on them via linked or plain
   `Land` points. Keep FARPs away from airfields: one 3 km from Kutaisi made AI return landings hover near Kutaisi.
   AI parked by the support group is NOT refuelled (10 min observed). `UH-1H` has no internal gun.
+- Bridge replies: `client.ts` searches only the newest chunk for the newline and joins the chunks once. Do not go back to
+  appending to a string and searching all of it: that is quadratic, and showed on replies of a few MB (offline benchmark).

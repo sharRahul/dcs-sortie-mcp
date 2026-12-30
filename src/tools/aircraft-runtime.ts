@@ -1,8 +1,7 @@
 /** Structured aircraft diagnostics/control; no model-supplied Lua or arbitrary tasks. */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { bridgeRequest } from "../bridge/client.js";
-import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
+import { bridgeHost, bridgePort, bridgeRequest } from "../bridge/client.js";
 import { buildResult } from "./format.js";
 
 const name = z.string().min(1).max(200);
@@ -13,8 +12,8 @@ const connection = {
   host: z
     .string()
     .min(1)
-    .default(process.env.DCS_BRIDGE_HOST?.trim() || BRIDGE_DEFAULT_HOST),
-  port: z.number().int().min(1).max(65535).default(BRIDGE_DEFAULT_PORT),
+    .default(bridgeHost()),
+  port: z.number().int().min(1).max(65535).default(bridgePort()),
 };
 const orbit = z
   .object({

@@ -1,7 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { bridgeRequest } from "../bridge/client.js";
-import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
+import { bridgeHost, bridgePort, bridgeRequest } from "../bridge/client.js";
 import { buildResult } from "./format.js";
 export function registerRuntimeTools(server: McpServer) {
   server.registerTool(
@@ -18,8 +17,8 @@ export function registerRuntimeTools(server: McpServer) {
             .max(100)
             .default([]),
           afterSequence: z.number().int().nonnegative().max(2147483647).default(0),
-          host: z.string().min(1).default(BRIDGE_DEFAULT_HOST),
-          port: z.number().int().min(1).max(65535).default(BRIDGE_DEFAULT_PORT),
+          host: z.string().min(1).default(bridgeHost()),
+          port: z.number().int().min(1).max(65535).default(bridgePort()),
         })
         .strict(),
       outputSchema: z.object({ runtime: z.unknown() }),

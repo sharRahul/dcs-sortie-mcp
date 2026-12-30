@@ -1,4 +1,4 @@
-import { bridgeRequest, type BridgeOptions } from '../bridge/client.js';
+import { bridgeHost, bridgePort, bridgeRequest, type BridgeOptions } from '../bridge/client.js';
 import { resolveTheatreName } from '../data/reference.js';
 import { finite, positive, MAX_SAMPLES, TerrainUnavailable, type Point, type TerrainProvider, type Sample } from './analysis.js';
 
@@ -14,6 +14,7 @@ export interface ElevationGrid {
   /** DCS land surface codes 1..5, nearest node. Optional: suitability becomes indeterminate. */
   surfaces?: (number | null)[];
 }
+const SURFACE_CODES = [1, 2, 3, 4, 5];
 export function gridProvider(grid: ElevationGrid, theatre: string, maxNodes = 65536): TerrainProvider {
   if ((resolveTheatreName(grid.theatre) ?? grid.theatre) !== (resolveTheatreName(theatre) ?? theatre))
     throw new TerrainUnavailable(`Grid theatre '${grid.theatre}' does not match '${theatre}'`);
@@ -23,8 +24,14 @@ export function gridProvider(grid: ElevationGrid, theatre: string, maxNodes = 65
   if (![grid.rows, grid.columns].every(n => Number.isInteger(n) && n >= 2) || size > maxNodes ||
     grid.heights.length !== size || (grid.surfaces && grid.surfaces.length !== size)) throw new Error(`Invalid grid dimensions or data length (maximum ${maxNodes} nodes)`);
   if (grid.heights.some(h => h !== null && !Number.isFinite(h))) throw new Error('Invalid grid elevation');
-  if (grid.surfaces?.some(s => s !== null && ![1, 2, 3, 4, 5].includes(s))) throw new Error('Invalid DCS surface code');
-  return { source: grid.source, theatre, resolutionMetres: grid.spacingMetres, async sample(points) {
+  let known = 0; // counted while validating: a pack has up to 262144 nodes
+  for (const s of grid.surfaces ?? []) {
+    if (s === null) continue;
+    if (!SURFACE_CODES.includes(s)) throw new Error('Invalid DCS surface code');
+    known++;
+  }
+  const surfaceData = known === 0 ? 'none' : known === size ? 'all' : 'some';
+  return { source: grid.source, theatre, resolutionMetres: grid.spacingMetres, surfaceData, hasElevation: grid.heights.some(h => h !== null), async sample(points) {
     return points.map(p => {
       finite(p.x, 'x'); finite(p.y, 'y');
       const row = (p.x - grid.origin.x) / grid.spacingMetres;
@@ -56,7 +63,7 @@ export async function liveProvider(theatre: string, options: BridgeOptions): Pro
     throw new TerrainUnavailable(`Live terrain unavailable: ${(error as Error).message}`);
   }
   return { source: 'DCS bridge land.getHeight/getSurfaceType (coordinates rounded to millimetres)', theatre,
-    resolutionMetres: null, async sample(points) {
+    resolutionMetres: null, surfaceData: 'all', hasElevation: true, async sample(points) {
       if (points.length > MAX_SAMPLES) throw new Error('Terrain sample budget exceeded');
       const samples: Sample[] = [];
       for (let i = 0; i < points.length; i += 500) {
@@ -72,4 +79,42 @@ export async function liveProvider(theatre: string, options: BridgeOptions): Pro
       }
       return samples;
     } };
+}
+
+/** Built up: anything within OPEN_METRES, or more than FEW_OBJECTS buildings or other map objects within AROUND_METRES (a square). */
+export const OPEN_METRES = 50, AROUND_METRES = 300, FEW_OBJECTS = 10;
+/** The usual limit for air defence; `steepestFor` knows the types that need flatter ground or take steeper. */
+export const FLAT_DEGREES = 4;
+
+/** Asks the running game which points are unfit for air defence, built up or steeper than `steepest`; undefined when no mission runs on this map. */
+export async function liveUnfit(theatre: string): Promise<((points: (Point & { steepest?: number })[]) => Promise<boolean[]>) | undefined> {
+  const options = { host: bridgeHost(), port: bridgePort() }, asked = new Map<string, { slope: number; built: boolean }>();
+  const unfit = async ({ x, y, steepest = FLAT_DEGREES }: Point & { steepest?: number }) => {
+    const key = `${x},${y}`, before = asked.get(key);
+    if (before) return before.built || before.slope > steepest;
+    // One node, any slope: it is found when nothing stands within the clearance.
+    const args = { centre: { x, y }, radius: AROUND_METRES, spacing: 2000, clearance: OPEN_METRES, maxSlopeDegrees: 60, limit: 1 };
+    const found = await bridgeRequest({ cmd: 'clearspot', args }, options) as { sceneryObjects?: number; found?: number; searched?: boolean };
+    if (!found.searched || !Number.isFinite(found.sceneryObjects)) throw new TerrainUnavailable('DCS did not search for map objects');
+    const heights = (await live.sample([{ x: x - 5, y }, { x: x + 5, y }, { x, y: y - 5 }, { x, y: y + 5 }])).map(({ height }) => height!);
+    const slope = (Math.atan(Math.hypot(heights[1] - heights[0], heights[3] - heights[2]) / 10) * 180) / Math.PI;
+    const built = found.sceneryObjects! > FEW_OBJECTS || (found.sceneryObjects! > 0 && !found.found);
+    asked.set(key, { slope, built });
+    return built || slope > steepest;
+  };
+  let live: TerrainProvider;
+  try {
+    live = await liveProvider(theatre, options);
+    await unfit({ x: 0, y: 0 });
+    return async points => { const answers: boolean[] = []; for (const point of points) answers.push(await unfit(point)); return answers; };
+  } catch { return undefined; }
+}
+
+/** Asks the running game which points are water; undefined when no mission runs on this map. */
+export async function liveWater(theatre: string): Promise<((points: Point[]) => Promise<boolean[]>) | undefined> {
+  try {
+    const live = await liveProvider(theatre, { host: bridgeHost(), port: bridgePort() });
+    await live.sample([{ x: 0, y: 0 }]); // `mission` also answers where `land` cannot
+    return async points => (await live.sample(points)).map(p => p.surface === 2 || p.surface === 3);
+  } catch { return undefined; }
 }

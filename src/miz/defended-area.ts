@@ -7,7 +7,7 @@
  * reserves react to) is this project's convention. Nothing is placed on ground no known mission has used: if there is
  * too little of it, fewer groups are built and the answer says so.
  */
-import { countryOffers } from "../data/reference.js";
+import { countryOffers, findUnitType } from "../data/reference.js";
 import type { FoundSpot, GroundQuery } from "../dcs/known-ground.js";
 import { setAiBehaviour } from "./ai-behaviour.js";
 import { addGroundGroup, addTriggerZone, addWaypoint, type UnitComposition } from "./authoring.js";
@@ -15,7 +15,7 @@ import { asTable, luaArray, type LuaTable } from "./lua.js";
 import { allGroups, findGroup, type Side } from "./lookup.js";
 import type { Amounts } from "./next-steps.js";
 import { addReactiveSpawn } from "./reactive.js";
-import { SITE_TEMPLATES, type SiteTemplate } from "./templates.js";
+import { builtInSites, looksOnlyForward, SITE_TEMPLATES, steepestFor, type SiteTemplate } from "./templates.js";
 import { addTrigger } from "./triggers.js";
 
 export const AREA_SIZES = ["small", "medium", "large"] as const;
@@ -44,9 +44,70 @@ export interface DefendedAreaArgs {
 }
 export interface Ground {
   find(query: GroundQuery): FoundSpot[];
-  /** Whether a vehicle is known to have stood here. */
-  known(x: number, y: number): boolean;
+  /** Whether a vehicle is known to have stood within this many metres (default and most: 150), and nothing says it may be water. */
+  known(x: number, y: number, within?: number): boolean;
+  /** Asks the running game which of these are water. Absent: DCS is not running this map. */
+  water?(points: XY[]): Promise<boolean[]>;
+  /** Asks the running game where air defence should not stand: among buildings, or on a slope. */
+  unfit?(points: (XY & { steepest?: number })[]): Promise<boolean[]>;
+  /** False in a town or on ground steeper than this, as far as that is known; air defence is not put there. */
+  open?(x: number, y: number, steepest?: number): boolean;
+  /** Whether an earlier scan by the game covers this point, so that `open` is its answer and not a guess. */
+  scanned?(x: number, y: number): boolean;
+  /** How poor the ground around this point is for air defence, 0 = good: decides where the last resort goes. */
+  poor?(x: number, y: number): number;
 }
+export const UNCHECKED_WATER = "Water was not checked by DCS: about 1 vehicle in 400 of such missions stood in water (more on fjord coasts). Build it while DCS runs a mission on this map and wet positions are avoided, or check with dcs_check_terrain.";
+
+/** Air defence, guns and single launchers included, needs open, flat ground: among buildings or on a slope it may never fire. */
+export const needsOpenGround = (types: string[]) => types.some((type) => (findUnitType(type)?.entry as { group?: string } | undefined)?.group === "AirDefence");
+export const UNCHECKED_OBJECTS = "Buildings and slope around air defence were not checked by DCS; at most town centres were avoided. Among buildings or on a slope a SAM may never fire. Run dcs_scan_ground once while DCS runs a mission on this map, and such places are avoided with DCS closed too.";
+
+/** Air defence put on poor ground because there was no better: the game is not asked about it again, the area's notes name it. */
+const lastResort = new WeakSet<LuaTable>();
+const LAST_RESORT = 3;
+
+/**
+ * Run `build` on a copy, ask the game about every vehicle it added, and build again without the wet places, and without built-up
+ * or sloping places for air defence, until none is left. Known ground alone cannot do this: some of it is water or among buildings. Without a running game the first result stands, with a note.
+ */
+export async function buildDry<T>(mission: LuaTable, ground: Ground, build: (mission: LuaTable, ground: Ground) => T): Promise<{ made: T; note?: string }> {
+  const wet: XY[] = [], crowded: XY[] = [], before = new Set([...allGroups(mission)].map(({ group }) => group.name));
+  const clear = (places: XY[], metres: number) => (x: number, y: number) => places.every((at) => distance(at, { x, y }) > metres);
+  for (let round = 1; ; round++) {
+    // Each round looks further away from the built-up places found, to get out of a large town too.
+    const dry: Ground = { ...ground, known: (x, y, within) => ground.known(x, y, within) && clear(wet, 25)(x, y),
+      open: (x, y, steepest) => (ground.unfit || !ground.open || ground.open(x, y, steepest)) && clear(crowded, 100 + 50 * round)(x, y) };
+    const copy = structuredClone(mission), made = build(copy, dry);
+    const vehicles = [...allGroups(copy)].filter(({ category, group }) => category === "vehicle" && !before.has(group.name)).flatMap(({ group }) => {
+      const units = luaArray(group.units), airDefence = !lastResort.has(group) && needsOpenGround(units.map((unit) => String(unit.type)));
+      return units.map((unit) => ({ x: Number(unit.x), y: Number(unit.y), steepest: steepestFor(String(unit.type)), group: String(group.name), airDefence }));
+    });
+    /** The vehicles the game objects to, and what to tell the user about them if this round is the last. */
+    const ask = async (question: Ground["water"], about: typeof vehicles, unchecked: string, problem: string) => {
+      if (!about.length) return { found: [], note: undefined };
+      if (question) try {
+        const answers = await question(about), found = about.filter((_, i) => answers[i]);
+        return { found, note: found.length ? `${problem}, no better place found: ${[...new Set(found.map((unit) => unit.group))].join(", ")}. Move them with dcs_miz_move_group.` : undefined };
+      } catch { /* the game went away: the result is as good as without it */ }
+      return { found: [], note: unchecked };
+    };
+    const water = await ask(ground.water, vehicles, UNCHECKED_WATER, "In water");
+    const built = await ask(ground.unfit, vehicles.filter(({ airDefence }) => airDefence), UNCHECKED_OBJECTS, "Among buildings or on a slope, so it may not fire");
+    if (!ground.unfit && ground.scanned && vehicles.every(({ airDefence, x, y }) => !airDefence || ground.scanned!(x, y))) built.note = undefined;
+    if (!(water.found.length + built.found.length) || round === 12) {
+      Object.assign(mission, copy);
+      return { made, note: [water.note, built.note].filter(Boolean).join(" ") || undefined };
+    }
+    wet.push(...water.found);
+    crowded.push(...built.found);
+  }
+}
+/**
+ * How far a unit may stand from a known vehicle, best first: the further, the more often it is water (0.4% at 50 m, 1.4% at
+ * 150 m, measured in DCS), so the far steps are only for sites too wide for the near ones.
+ */
+export const GROUND_REACH = [50, 100, 150];
 export interface PlacedGroup { name: string; role: string; x: number; y: number; units: number; state: string }
 
 /** Low, typical and high amount of real missions. */
@@ -105,7 +166,7 @@ export function buildAreaWhereItFits(target: LuaTable, args: DefendedAreaArgs, a
     const mission = structuredClone(target);
     try { return { mission, area: buildDefendedArea(mission, { ...args, ...at }, amounts, ground) }; } catch (error) { return { error: error as Error }; }
   };
-  const strength = (tried: ReturnType<typeof attempt>) => (tried.area ? tried.area.counts.enemyGround + tried.area.counts.enemyAirDefence : 0);
+  const strength = (tried: ReturnType<typeof attempt>) => (tried.area ? tried.area.counts.enemyGround + tried.area.counts.enemyAirDefence - [...allGroups(tried.mission)].filter(({ group }) => lastResort.has(group)).length : 0);
   const wanted = amounts.enemyGround[LEVEL[args.size]] + amounts.enemyAirDefence[LEVEL[args.size]];
   let best = attempt(args), moved = 0;
   if (strength(best) < wanted * 0.6 && mayMoveMetres > 0)
@@ -131,23 +192,37 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
   const search = (kind: GroundQuery["kind"], from: XY, within: number, limit = 300, minUnits = 1) =>
     ground.find({ ...from, radiusMetres: within, kind, minUnits, limit, apartMetres: 200 });
 
+  // Where the attackers come from: their player's flight, or else their first group.
+  const theirs = [...allGroups(target)].filter(({ side, category }) => side === attackers && category !== "static");
+  const start = (theirs.find(({ group }) => luaArray(group.units).some((unit) => unit.skill === "Player" || unit.skill === "Client")) ?? theirs[0])?.group;
+  const home = start && { x: Number(start.x), y: Number(start.y) };
+
   interface Unit { role: string; country: string; side: Side; composition: UnitComposition[]; spacing?: number; offsets?: SiteTemplate["offsets"]; headings?: number[]; skill?: string }
   /** Put a group on the first of these spots where every unit stands on known ground. */
-  const place = (what: Unit, spots: XY[], apart: number, state = "active"): PlacedGroup | undefined => {
-    const units = what.composition.reduce((n, block) => n + block.count, 0), spacing = what.spacing ?? 20;
-    // Facing the attackers' side of the map is not known here, so any direction that fits will do.
-    for (const at of spots) {
-      if (!isFree(at, apart)) continue;
-      const first = Math.round(((at.x + at.y) / 10) % 360 + 360) % 360;
-      for (let turn = 0; turn < 360; turn += 30) {
-        const heading = (first + turn) % 360, points = footprint(at, heading, units, spacing, what.offsets);
-        if (!points.every((point) => ground.known(point.x, point.y))) continue;
+  const place = (what: Unit, spots: XY[], apart: number, state = "active", anyGround = false): PlacedGroup | undefined => {
+    const units = what.composition.reduce((n, block) => n + block.count, 0), spacing = what.spacing ?? 20, airDefence = needsOpenGround(what.composition.map(({ type }) => type));
+    const steepest = what.composition.flatMap(({ type, count }) => Array<number>(count).fill(steepestFor(type)));
+    // SAM sites face where the attackers come from, as nearly as the ground allows; a radar that cannot turn has to.
+    const facing = home && what.role.startsWith("SAM") ? home : undefined, widest = facing && looksOnlyForward(what.composition) ? 30 : 180;
+    for (const within of GROUND_REACH) for (const spot of spots) {
+      if (!isFree(spot, apart)) continue;
+      const first = facing ? Math.round((Math.atan2(facing.y - spot.y, facing.x - spot.x) * 180) / Math.PI + 360) % 360 : Math.round(((spot.x + spot.y) / 10) % 360 + 360) % 360;
+      for (const turn of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
+        if (Math.abs(turn) > widest) break;
+        const heading = (first + turn + 360) % 360, points = footprint(spot, heading, units, spacing, what.offsets);
+        // The middle of the group goes on the spot, not its lead: that keeps every unit as near to it as possible.
+        const shift = { x: spot.x - points.reduce((sum, { x }) => sum + x, 0) / units, y: spot.y - points.reduce((sum, { y }) => sum + y, 0) / units };
+        for (const point of points) { point.x += shift.x; point.y += shift.y; }
+        if (!points.every((point) => ground.known(point.x, point.y, within))) continue;
+        if (airDefence && !anyGround && ground.open && !points.every((point, i) => ground.open!(point.x, point.y, steepest[i]))) continue;
+        const at = points[0];
         const name = `${args.name} ${what.role} ${placed.filter((group) => group.role === what.role).length + 1}`;
         const group = addGroundGroup(mission, "vehicle", { side: what.side, country: what.country, name, type: what.composition[0].type, count: 1, composition: what.composition,
           x: at.x, y: at.y, heading, spacingMetres: spacing, offsets: what.offsets, headingOffsetsDegrees: what.headings, skill: what.skill });
         used.push(...points);
+        if (anyGround) lastResort.add(group);
         if (state !== "active") { group.lateActivation = true; group.hidden = true; }
-        const done = { name, role: what.role, x: at.x, y: at.y, units, state };
+        const done = { name, role: what.role, x: Math.round(at.x), y: Math.round(at.y), units, state };
         placed.push(done);
         return done;
       }
@@ -201,13 +276,13 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
   // --- air defence ---------------------------------------------------------------------------------
   const defences: PlacedGroup[] = [], wantDefence = amounts.enemyAirDefence[level];
   const fits = (template: SiteTemplate) => template.composition.every((block) => countryOffers(args.country, block.type) !== false);
-  const site = (id: string) => SITE_TEMPLATES.find((template) => template.id.toLowerCase() === id.toLowerCase());
+  const sites = builtInSites(), site = (id: string) => sites.find((template) => template.id.toLowerCase() === id.toLowerCase());
   for (const id of args.sites ?? []) if (!site(id)) throw new Error(`Unknown site template '${id}'. Usable here: ${SITE_TEMPLATES.map((template) => template.id).join(", ")}.`);
   const ids = args.sites ?? [...(args.size === "large" ? LONG_RANGE : []), ...USUAL_SITES];
   const choices = ids.map((id) => site(id)!).filter(fits);
   if (args.sites && !choices.length) throw new Error(`${args.country} is not offered any of: ${args.sites.join(", ")}`);
-  const placeSite = (template: SiteTemplate, role: string, spots: XY[]) => place({ ...here, role, composition: template.composition, spacing: template.spacingMetres,
-    offsets: template.offsets, headings: template.headingOffsetsDegrees, skill: "Random" }, spots, 600);
+  const placeSite = (template: SiteTemplate, role: string, spots: XY[], anyGround = false) => place({ ...here, role, composition: template.composition, spacing: template.spacingMetres,
+    offsets: template.offsets, headings: template.headingOffsetsDegrees, skill: "Random" }, spots, 600, "active", anyGround);
   const wide = search("air_defence", centre, radius + 8_000);
   const sams: PlacedGroup[] = [];
   // Each type once before any twice; a type for which no known ground fits is passed over.
@@ -233,6 +308,24 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
     missed = 0;
     defences.push(done);
     if (maybe) triggers.push(addTrigger(mission, { type: "start", comment: `${done.name}: 50% chance`, conditions: [{ kind: "random_less", percent: 50 }], actions: [{ kind: "activate_group", group: done.name }] }));
+  }
+
+  // No open, flat ground at all: a few on the best there is, rather than an area without any. One SAM site, the rest launchers.
+  if (!defences.length && wantDefence) {
+    const best = (spots: XY[]) => spots.map((spot) => ({ spot, poor: ground.poor?.(spot.x, spot.y) ?? 0 })).sort((a, b) => a.poor - b.poor).map(({ spot }) => spot);
+    const everywhere = best([...wide, ...area]);
+    // Where the targets took the known ground, launchers stand among them, on the places the usual search thins out.
+    const close = best(ground.find({ ...centre, radiusMetres: radius, kind: "any", minUnits: 1, limit: 1_000, apartMetres: 30 }));
+    // Small sites first: they are the likelier to fit.
+    for (const template of [...choices].sort((a, b) => Number(LONG_RANGE.includes(a.id)) - Number(LONG_RANGE.includes(b.id)))) {
+      const done = placeSite(template, `SAM ${template.id}`, everywhere, true);
+      if (done) { sams.push(done); defences.push(done); break; }
+    }
+    for (let n = 0; flak.length && n < LAST_RESORT && defences.length < Math.min(LAST_RESORT, wantDefence); n++) {
+      const done = place({ ...here, role: "Flak", composition: [{ type: flak[n % flak.length], count: 1 }], skill: "Random" }, [...everywhere.filter((spot) => isFree(spot, 150)), ...close], 40, "active", true);
+      if (done) defences.push(done);
+    }
+    if (defences.length) notes.push(`WARNING: no open, flat ground for air defence is known here, so ${defences.length} group(s) stand on the best there is, among buildings or on a slope, and may never fire: ${defences.map(({ name }) => name).join(", ")}. Look at them in the Mission Editor and move them with dcs_miz_move_group.`);
   }
 
   // --- events --------------------------------------------------------------------------------------
@@ -273,8 +366,7 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
   // --- friendly forces -----------------------------------------------------------------------------
   const friends: PlacedGroup[] = [], wantFriends = args.friendlyCountry ? amounts.friendlyGround[level] : 0;
   if (args.friendlyCountry) {
-    const friendlyMixes = mixes(args.friendlyCountry), start = [...allGroups(target)].find(({ side, category }) => side === attackers && category !== "static")?.group;
-    const home = start && { x: Number(start.x), y: Number(start.y) };
+    const friendlyMixes = mixes(args.friendlyCountry);
     // On the attackers' side of the area, the nearest first: a front, not a ring.
     const isTheirSide = (at: XY) => !home || (at.x - args.x) * (home.x - args.x) + (at.y - args.y) * (home.y - args.y) > 0;
     const front = search("any", centre, 70_000, 2_000).filter((spot) => spot.distanceMetres > radius + 5_000 && isTheirSide(spot));
@@ -290,10 +382,11 @@ export function buildDefendedArea(target: LuaTable, args: DefendedAreaArgs, amou
   short("Enemy ground groups", targets.length + reserves, targetCount + reserveCount);
   short("Air defence", defences.length, wantDefence);
   if (targets.length + defences.length < (targetCount + wantDefence) / 2) { const better = roomier(); if (better) notes.push(better); }
+  if (!home && sams.some((sam) => sam.role === "SAM Patriot")) notes.push("Patriot's radar only looks forward and there is no attacker in the mission yet to face it to: turn it with dcs_miz_move_group.");
   if (!sams.length) notes.push("No SAM site fits here on known ground, only guns and single launchers. dcs_miz_add_ground_group with a site template places one.");
   short("Friendly ground groups", friends.length, wantFriends);
   if (args.events && sams.length) notes.push("If you link these SAMs with dcs_miz_configure_iads, Skynet decides when radars go on: build the area with events=false then.");
-  notes.push("Every unit stands within 150 m of where a mission made in the editor has a vehicle. Trees, buildings and slope are not known, and none of this was flown in DCS.");
+  notes.push("Every unit stands near a place where a mission made in the editor has a vehicle (50 m for most groups, up to 150 m for wide SAM sites) and not where a terrain pack shows water. Trees are not known and can keep a SAM from firing, and none of this was flown in DCS.");
   Object.assign(target, mission);
   return {
     centre, radiusMetres: radius, ...(zone ? { zone } : {}),

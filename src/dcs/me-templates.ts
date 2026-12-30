@@ -150,7 +150,6 @@ export function meTemplateId(name: string): string {
  */
 export function meSiteTemplates(root?: string): SiteTemplate[] {
   return meTemplates(root).map((t) => {
-    const first = t.units[0];
     const launchers = t.units.filter((u) => /ln$|launcher|Volhov|5P85/i.test(u.type)).length;
     // Classify the editor's explicit template label, not every AirDefence unit as SAM.
     const label = t.name.toLowerCase();
@@ -168,11 +167,10 @@ export function meSiteTemplates(root?: string): SiteTemplate[] {
       composition: composition(t.units),
       // Offsets are relative to the first unit, which is the template's origin.
       offsets: t.units.map((u) => ({ forward: u.forward, right: u.right })),
-      // Each unit's own facing, expressed relative to the first unit's, so the
-      // whole site rotates as one when the group is given a heading.
-      headingOffsetsDegrees: t.units.map(
-        (u) => ((u.headingDegrees - first.headingDegrees) % 360 + 360) % 360
-      ),
+      // As the editor places a template (me_map_window.lua): offsets turn with the
+      // chosen heading and it is ADDED to each unit's own. Taking the first unit's
+      // away turned the vehicles but not their places: SA-10's lead faces 270.
+      headingOffsetsDegrees: t.units.map((u) => u.headingDegrees),
       spacingMetres: 50, // unused while offsets cover every unit
       siteCategory,
       skynetRole: siteCategory === 'sam' ? 'sam' : 'none',

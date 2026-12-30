@@ -332,7 +332,7 @@ export function newSession(theatre: string, startTime: number): MissionSession {
   const document = buildMissionDocument(mission, {}, sha256(bytes));
   const zip = new AdmZip();
   zip.addFile("mission", bytes);
-  zip.addFile("theatre", Buffer.from(theatre, "utf8"));
+  zip.addFile("theatre", Buffer.from(String(mission.theatre), "utf8"));
   zip.addFile("options", Buffer.from(serializeLuaAssignment("options", {}), "utf8"));
   zip.addFile("warehouses", Buffer.from(serializeLuaAssignment("warehouses", {}), "utf8"));
   zip.addFile(

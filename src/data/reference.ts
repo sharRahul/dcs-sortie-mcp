@@ -202,6 +202,7 @@ const THEATRE_ALIASES: Record<string, string> = {
   coldwargermany: "GermanyCW",
   germanycoldwar: "GermanyCW",
   southatlantic: "Falklands",
+  marianaswwii: "MarianaIslandsWWII",
 };
 
 /** Resolve a theatre name (case/spacing-insensitive, common aliases) to its DCS id. */

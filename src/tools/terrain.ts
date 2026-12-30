@@ -22,8 +22,7 @@ import {
   MAX_AIRBASES,
   removeAirbasePack,
 } from "../dcs/airbase-packs.js";
-import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
-import { bridgeRequest } from "../bridge/client.js";
+import { bridgeHost, bridgePort, bridgeRequest } from "../bridge/client.js";
 import { buildResult } from "./format.js";
 export const terrainPointSchema = z.object({ x: z.number().finite(), y: z.number().finite() }).strict();
 export const terrainGridSchema = z
@@ -56,7 +55,7 @@ export function registerTerrainTools(server: McpServer) {
     {
       description:
         "Study the ground at a place: height, slope, room for units or a FARP, line of sight, terrain masking and ground routes. " +
-        "Elevation, slope, footprint suitability (units/FARPs/statics), profiles, sampled LOS/radar-range estimates, masking, viewshed and ground route checks. Supply a provenance-labelled offline grid, OR rely on installed terrain packs (offline with no grid; built from DCS by dcs_terrain_build_pack), OR source=live with a matching running DCS theatre. No bundled elevation data or flat fallback; points outside pack coverage are unavailable. All positions DCS metres. LOS heights are AGL. Viewshed is radial sampled geometry. Range is caller supplied; no authoritative radar/weapon model. Placement checks are advisory and do not mutate missions.",
+        "Elevation, slope, footprint suitability (units/FARPs/statics), profiles, sampled LOS/radar-range estimates, masking, viewshed and ground route checks. Supply a provenance-labelled offline grid, OR rely on installed terrain packs (offline with no grid; built from DCS by dcs_terrain_build_pack), OR source=live with a matching running DCS theatre. No bundled elevation data or flat fallback; points outside pack coverage are unavailable. status says whether land/water surface data exists; surfacePartial=true means only part of the area has it. resolutionMetres is the coarsest spacing the answer rests on (surfaceResolutionMetres when land/water came from another pack); `warnings` says when that is too coarse for the check: tell the user, do not treat such an answer as settled. All positions DCS metres. LOS heights are AGL. Viewshed is radial sampled geometry. Range is caller supplied; no authoritative radar/weapon model. Placement checks are advisory and do not mutate missions.",
       inputSchema: z
         .object({
           operation: z.enum(["status", "elevation", "slope", "suitability", "profile", "los", "viewshed", "route"]),
@@ -77,8 +76,8 @@ export function registerTerrainTools(server: McpServer) {
           host: z
             .string()
             .min(1)
-            .default(process.env.DCS_BRIDGE_HOST || BRIDGE_DEFAULT_HOST),
-          port: z.number().int().min(1).max(65535).default(BRIDGE_DEFAULT_PORT),
+            .default(bridgeHost()),
+          port: z.number().int().min(1).max(65535).default(bridgePort()),
         })
         .strict(),
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -86,7 +85,9 @@ export function registerTerrainTools(server: McpServer) {
     async (a) => {
       try {
         if (a.source === "live" && a.grid) throw new Error("grid cannot be combined with source=live");
-        if (a.source === "offline" && !a.grid && !loadPacks(a.theatre).length)
+        // Load once per call and pass them on: loadPacks checks every file in the folder.
+        const packs = a.source === "offline" && !a.grid ? loadPacks(a.theatre) : [];
+        if (a.source === "offline" && !a.grid && !packs.length)
           throw new TerrainUnavailable(
             "No offline elevation grid supplied and no terrain pack installed for this theatre. Provide a sourced grid, build a pack with dcs_terrain_build_pack, or use source=live with DCS running; airfield data contains no terrain elevations.",
           );
@@ -95,9 +96,19 @@ export function registerTerrainTools(server: McpServer) {
             ? await liveProvider(a.theatre, { host: a.host, port: a.port })
             : a.grid
               ? gridProvider(a.grid, a.theatre)
-              : packProvider(a.theatre);
+              : packProvider(a.theatre, packs);
         let data: unknown;
-        if (a.operation === "status") data = { ready: true, elevation: true, surface: a.source === "live" || !!a.grid?.surfaces };
+        // The detail each check looks at; `metadata` warns when the data is coarser.
+        const step = a.stepMetres, footprint = Math.min(a.stepMetres, a.radiusMetres);
+        const needs = { status: {}, elevation: { height: 100 }, slope: { height: step }, suitability: { height: footprint, surface: footprint },
+          profile: { height: step }, los: { height: step }, viewshed: { height: step }, route: { height: step, surface: step } }[a.operation];
+        if (a.operation === "status")
+          data = {
+            ready: provider.hasElevation !== false,
+            elevation: provider.hasElevation !== false,
+            surface: provider.surfaceData !== "none",
+            ...(provider.surfaceData === "some" ? { surfacePartial: true } : {}),
+          };
         else {
           if (a.operation !== "route" && !a.start) throw new Error("start is required");
           if (["profile", "los"].includes(a.operation) && !a.end) throw new Error("end is required");
@@ -129,7 +140,7 @@ export function registerTerrainTools(server: McpServer) {
               break;
           }
         }
-        const result = { available: true, ...metadata(provider), data };
+        const result = { available: true, ...metadata(provider, needs), data };
         return buildResult(JSON.stringify(result), result);
       } catch (error) {
         if (error instanceof TerrainUnavailable) {
@@ -145,8 +156,8 @@ export function registerTerrainTools(server: McpServer) {
     host: z
       .string()
       .min(1)
-      .default(process.env.DCS_BRIDGE_HOST || BRIDGE_DEFAULT_HOST),
-    port: z.number().int().min(1).max(65535).default(BRIDGE_DEFAULT_PORT),
+      .default(bridgeHost()),
+    port: z.number().int().min(1).max(65535).default(bridgePort()),
   };
   server.registerTool(
     "dcs_terrain_build_pack",

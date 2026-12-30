@@ -7,8 +7,8 @@ import { requireSession, refresh } from "../miz/sessions.js";
 import { findGroup } from "../miz/authoring.js";
 import { moveGroup } from "../miz/editing.js";
 import { luaArray } from "../miz/lua.js";
+import { bridgeHost, bridgePort } from "../bridge/client.js";
 import { buildResult } from "./format.js";
-import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
 export function registerTerrainPlacementTools(server: McpServer) {
   server.registerTool(
     "dcs_miz_move_ground_on_terrain",
@@ -29,8 +29,8 @@ export function registerTerrainPlacementTools(server: McpServer) {
           host: z
             .string()
             .min(1)
-            .default(process.env.DCS_BRIDGE_HOST || BRIDGE_DEFAULT_HOST),
-          port: z.number().int().min(1).max(65535).default(BRIDGE_DEFAULT_PORT),
+            .default(bridgeHost()),
+          port: z.number().int().min(1).max(65535).default(bridgePort()),
         })
         .strict(),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -50,6 +50,7 @@ export function registerTerrainPlacementTools(server: McpServer) {
         if (a.source === "live" && a.grid) throw new Error("grid cannot be combined with source=live");
         const theatre = String(session.mission.theatre);
         const provider = a.source === "live" ? await liveProvider(theatre, { host: a.host, port: a.port }) : gridProvider(a.grid!, theatre);
+        const detail = Math.min(a.radiusMetres, a.stepMetres), needs = { height: detail, surface: detail };
         const rejected = [];
         for (const candidate of a.candidates) {
           const copy = structuredClone(session.mission);
@@ -64,7 +65,7 @@ export function registerTerrainPlacementTools(server: McpServer) {
             session.mission = copy;
             session.dirty = true;
             refresh(session);
-            const data = { available: true, moved: true, group: a.group, position: candidate, ...metadata(provider), findings, rejected };
+            const data = { available: true, moved: true, group: a.group, position: candidate, ...metadata(provider, needs), findings, rejected };
             return buildResult(JSON.stringify(data), data);
           }
           rejected.push({
@@ -78,7 +79,7 @@ export function registerTerrainPlacementTools(server: McpServer) {
             })),
           });
         }
-        const data = { available: true, moved: false, group: a.group, ...metadata(provider), rejected };
+        const data = { available: true, moved: false, group: a.group, ...metadata(provider, needs), rejected };
         return buildResult(JSON.stringify(data), data);
       } catch (e) {
         if (e instanceof TerrainUnavailable) {

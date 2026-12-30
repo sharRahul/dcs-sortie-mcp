@@ -5,6 +5,14 @@ export interface TerrainProvider {
   source: string;
   theatre: string;
   resolutionMetres: number | null;
+  /** How much of the covered area has land/water surface codes. Absent: not known. */
+  surfaceData?: "all" | "some" | "none";
+  /** False when every height is unknown. Absent: not known. */
+  hasElevation?: boolean;
+  /** Every spacing on offer, finest first, where there is more than one. */
+  spacings?: number[];
+  /** What answered since this provider was made: the coarsest spacing for each kind of data, and its source. Absent: always `resolutionMetres`. */
+  used?(): { height: number | null; surface: number | null; source: string } | undefined;
   sample(points: Point[]): Promise<Sample[]>;
 }
 export class TerrainUnavailable extends Error {}
@@ -40,8 +48,26 @@ async function read(provider: TerrainProvider, points: Point[]): Promise<Sample[
   }
   return samples;
 }
-export function metadata(provider: TerrainProvider) {
-  return { source: provider.source, theatre: provider.theatre, resolutionMetres: provider.resolutionMetres,
+/**
+ * Where an answer comes from. Call it after sampling: `resolutionMetres` is the coarsest spacing the answer rests on, not
+ * the finest one installed. `needs` is the detail the check looks at, in metres; coarser data adds a warning.
+ */
+export function metadata(provider: TerrainProvider, needs: { height?: number; surface?: number } = {}) {
+  const used = provider.used?.();
+  const height = used ? used.height : provider.resolutionMetres;
+  const surface = used ? used.surface : provider.surfaceData === 'none' ? null : provider.resolutionMetres;
+  const warnings: string[] = [];
+  if (height !== null && needs.height !== undefined && height > needs.height)
+    warnings.push(`Too coarse for this check: heights are ${height} m apart, the check looks at ${needs.height} m. ` +
+      'Slopes, hills and dips between those points are smoothed out or missing.');
+  if (surface !== null && needs.surface !== undefined && surface > needs.surface)
+    warnings.push(`Too coarse for this check: land/water is known every ${surface} m, the check looks at ${needs.surface} m. ` +
+      'A shoreline, river or lake between those points can be missed.');
+  if (warnings.length) warnings.push('Build a finer pack with dcs_terrain_build_pack, or use source=live, before relying on this.');
+  return { source: used?.source ?? provider.source, theatre: provider.theatre, resolutionMetres: height ?? provider.resolutionMetres,
+    ...(surface !== null && surface !== height ? { surfaceResolutionMetres: surface } : {}),
+    ...(!used && provider.spacings && provider.spacings.length > 1 ? { availableResolutionsMetres: provider.spacings } : {}),
+    ...(warnings.length ? { warnings } : {}),
     verification: 'geometric estimate; not DCS sensor or movement simulation' };
 }
 export async function profile(provider: TerrainProvider, a: Point, b: Point, step: number) {

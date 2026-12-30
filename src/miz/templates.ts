@@ -23,8 +23,9 @@
  *                  user supplied via dcs_import_site_template; this project has not flown
  *                  it, and cannot prove the file was saved by the Mission Editor.
  *
- * Layout is reported separately from execution. Many built-ins use the generic
- * column; editor/imported layouts carry exact offsets and individual headings.
+ * Layout is reported separately from execution. A built-in without its own layout
+ * takes the Mission Editor's for the same system from the installed DCS
+ * (withEditorLayout); only without DCS is it a generic column. Editor/imported layouts carry exact offsets and individual headings.
  * Neither successful engagement nor an editor layout establishes historical fidelity.
  */
 import type { UnitComposition } from "./authoring.js";
@@ -154,7 +155,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   },
   {
     id: "Patriot",
-    description: "MIM-104 Patriot: radar, ECS, command post, power plant, relay, 4 launchers.",
+    description: "MIM-104 Patriot: radar, ECS, command post, power plant, relay, 4 launchers. Its radar only looks forward: set heading towards the threat.",
     provenance: "catalogue",
     composition: [
       { type: "Patriot cp", count: 1 },
@@ -254,18 +255,80 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
 ];
 
 /**
+ * Patriot's radar does not turn: in DCS (2026-12-30) neither this site nor the editor's own battery fired at aircraft coming from
+ * 90 degrees to the side, and both directions tried from the front were shot down at 41 km.
+ */
+export const looksOnlyForward = (composition: UnitComposition[]) => composition.some(({ type }) => type === "Patriot str");
+
+/** The slopes, in degrees, that ground is sorted by for air defence; the third is the usual limit. */
+export const SLOPES = [1.9, 3, 4, 7] as const;
+/**
+ * The steepest ground a vehicle of an air defence site works on. A radar that cannot level itself never engages, though the site
+ * still sees aircraft. Measured in DCS 2026-12-30: the Hawk's radar and command post level below 2 degrees (53 of 53 sites agree),
+ * the SA-2's radar at 3.0 and not at 3.3, the SA-3's at 2.4 and not at 3.6; SA-10 and NASAMS fired at 4 and not at 5 to 6; SA-6,
+ * SA-11 and Patriot fired at 6 to 7. Types not measured keep the usual limit.
+ */
+export function steepestFor(type: string): number {
+  if (type === "Hawk tr" || type === "Hawk pcp") return SLOPES[0];
+  if (type === "SNR_75V" || type === "snr s-125 tr") return SLOPES[1];
+  return /^(Kub |SA-11 Buk |Patriot )/.test(type) ? SLOPES[3] : SLOPES[2];
+}
+
+const LAUNCHER = /_LN|\bln\b|launcher|Volhov/i;
+const expand = (t: SiteTemplate) => t.composition.flatMap(({ type, count }) => Array<string>(count).fill(type));
+
+/**
+ * The same units, standing as in the editor's own battery of that system instead of in a single file.
+ *
+ * Every unit takes a place where the editor has that type; a launcher may take that of another launcher (NASAMS mixes two
+ * kinds). Where the editor has more places than needed, they are chosen evenly around the site.
+ */
+export function withEditorLayout(t: SiteTemplate, editor: SiteTemplate[]): SiteTemplate {
+  const types = expand(t), kinds = [...new Set(types)];
+  if (t.offsets || t.skynetRole !== "sam" || kinds.length < 2) return t;
+  // The plain battery before its country variants, which have longer names.
+  for (const battery of editor.filter((e) => e.siteCategory === "sam" && e.offsets).sort((a, b) => a.id.length - b.id.length)) {
+    const places = expand(battery).map((type, i) => ({ type, ...battery.offsets![i], heading: battery.headingOffsetsDegrees?.[i] ?? 0 }));
+    const taken = new Map<string, typeof places>();
+    for (const kind of kinds) {
+      const wanted = types.filter((type) => type === kind).length, free = places.filter((p) => ![...taken.values()].flat().includes(p));
+      const same = free.filter((p) => p.type === kind);
+      const usable = (same.length < wanted && LAUNCHER.test(kind) ? free.filter((p) => LAUNCHER.test(p.type)) : same)
+        .sort((a, b) => Math.atan2(a.right, a.forward) - Math.atan2(b.right, b.forward));
+      if (usable.length < wanted) break;
+      taken.set(kind, Array.from({ length: wanted }, (_, i) => usable[Math.floor((i * usable.length) / wanted)]));
+    }
+    if (taken.size < kinds.length) continue;
+    const stand = types.map((type) => taken.get(type)!.shift()!), lead = stand[0];
+    return {
+      ...t,
+      offsets: stand.map((p) => ({ forward: p.forward - lead.forward, right: p.right - lead.right })),
+      headingOffsetsDegrees: stand.map((p) => p.heading),
+      geometry: { kind: "editor-authored", individualHeadings: true },
+      source: battery.source,
+    };
+  }
+  return t;
+}
+
+/** The built-in templates as they are placed on this PC. */
+export function builtInSites(editor = meSiteTemplates()): SiteTemplate[] {
+  return SITE_TEMPLATES.map((t) => withEditorLayout(t, editor));
+}
+
+/**
  * Built-in templates, then the Mission Editor's own template library from the
  * installed DCS, then the user's imported ones.
  *
  * Nothing can shadow a built-in id, and the editor's library is read from the
  * install at call time — on a machine with no DCS it simply contributes nothing,
- * which is why no built-in depends on it.
+ * which is why built-ins only borrow its layout and never need it.
  */
 export function allSiteTemplates(): SiteTemplate[] {
   const taken = new Set(SITE_TEMPLATES.map((t) => t.id.toLowerCase()));
-  const editor = meSiteTemplates().filter((t) => !taken.has(t.id.toLowerCase()));
+  const library = meSiteTemplates(), editor = library.filter((t) => !taken.has(t.id.toLowerCase()));
   for (const t of editor) taken.add(t.id.toLowerCase());
-  return [...SITE_TEMPLATES, ...editor, ...loadImportedTemplates().filter((t) => !taken.has(t.id.toLowerCase()))].map(templateMetadata);
+  return [...builtInSites(library), ...editor, ...loadImportedTemplates().filter((t) => !taken.has(t.id.toLowerCase()))].map(templateMetadata);
 }
 
 export function findSiteTemplate(id: string): SiteTemplate {
@@ -278,7 +341,7 @@ export function findSiteTemplate(id: string): SiteTemplate {
   return hit;
 }
 
-/** Report layout evidence independently of execution. Existing IDs/layouts never change. */
+/** Report layout evidence independently of execution. */
 export function templateMetadata(t: SiteTemplate): SiteTemplate {
   const observed = ['engaged','loaded'].includes(t.provenance) || ['SA-6'].includes(t.id);
   return { ...t, siteCategory: t.siteCategory ?? (t.skynetRole === 'sam' ? 'sam' : t.skynetRole === 'ewr' ? 'radar' : 'unknown'),

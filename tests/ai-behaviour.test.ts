@@ -5,7 +5,8 @@ import type { FoundSpot, GroundQuery } from "../src/dcs/known-ground.js";
 import { addWaypointAction } from "../src/miz/actions.js";
 import { aiProblems, setAiBehaviour } from "../src/miz/ai-behaviour.js";
 import { addGroundGroup, addTriggerZone, newMissionTable } from "../src/miz/authoring.js";
-import { buildDefendedArea, type DefendedAreaArgs } from "../src/miz/defended-area.js";
+import { outsideTowns, readTowns } from "../src/dcs/towns.js";
+import { buildDefendedArea, buildDry, type DefendedAreaArgs } from "../src/miz/defended-area.js";
 import { removeGroup } from "../src/miz/editing.js";
 import { createFlight } from "../src/miz/flight.js";
 import { asTable, luaArray, parseLuaAssignment, type LuaTable } from "../src/miz/lua.js";
@@ -145,6 +146,98 @@ test("a defended area has the usual amounts, all on known ground, and reacts", (
     assert.ok(gap(friend, CENTRE) > 17_000);
     assert.ok((friend.x - CENTRE.x) * (flight.x - CENTRE.x) + (friend.y - CENTRE.y) * (flight.y - CENTRE.y) > 0);
   }
+});
+
+test("groups stand around the known spot, and only sites too wide for that stand further off", () => {
+  const m = newMissionTable("Caucasus", 30000), near = (at: { x: number; y: number }) => Math.min(...spots.map((s) => gap(s, at)));
+  // Each spot is one vehicle on a small island: everything more than 150 m away is sea.
+  const islands = { find: grid.find, known: (x: number, y: number, within = 150) => near({ x, y }) <= Math.min(within, 150) };
+  buildDefendedArea(m, { ...area, sites: ["SA-15"] }, amounts, islands);
+  for (const { category, group } of allGroups(m)) if (category === "vehicle") {
+    const units = luaArray(group.units).map((unit) => ({ x: Number(unit.x), y: Number(unit.y) }));
+    for (const unit of units) assert.ok(near(unit) <= 50, `${String(group.name)}: ${near(unit)} m from known ground`);
+    assert.deepEqual([group.x, group.y], [units[0].x, units[0].y], "the group is where its first unit is");
+  }
+});
+
+test("SAM sites face where the attackers come from, a Patriot always", () => {
+  const m = newMissionTable("Caucasus", 30000), home = { x: Number(flight.x), y: Number(flight.y) };
+  createFlight(m, { ...flight, side: "red", country: "Russia", name: "Me", role: "CAS", skill: "Player" });
+  const made = buildDefendedArea(m, { ...area, side: "blue", country: "USA", friendlyCountry: undefined, sites: ["Patriot", "Hawk"] }, amounts, grid);
+  const patriot = made.groups.find((group) => group.role === "SAM Patriot")!;
+  const radar = luaArray(findGroup(m, patriot.name)!.group.units).find((unit) => unit.type === "Patriot str")!;
+  const bearing = Math.atan2(home.y - Number(radar.y), home.x - Number(radar.x)), off = Number(radar.heading) - bearing;
+  assert.ok(Math.cos(off) > Math.cos((32 * Math.PI) / 180), `${(off * 180) / Math.PI} degrees off`);
+});
+
+test("with the game running, wet places are left out and the area is built again; without it the answer says so", async () => {
+  const sea = (at: { x: number; y: number }) => at.x > CENTRE.x + 500, start = newMissionTable("Caucasus", 30000);
+  const run = async (water?: (points: { x: number; y: number }[]) => Promise<boolean[]>) => {
+    const m = structuredClone(start), { made, note } = await buildDry(m, { ...grid, water, unfit: async (points) => points.map(() => false) }, (copy, ground) => buildDefendedArea(copy, area, amounts, ground));
+    const units = [...allGroups(m)].filter(({ category }) => category === "vehicle").flatMap(({ group }) => luaArray(group.units)).map((unit) => ({ x: Number(unit.x), y: Number(unit.y) }));
+    return { made, note, units };
+  };
+  const offline = await run();
+  assert.match(offline.note!, /not checked by DCS/);
+  assert.ok(offline.units.some(sea));
+
+  // One lake 100 m wide at the first place taken: only that place is given up.
+  const lake = offline.units[0], inLake = (at: { x: number; y: number }) => gap(at, lake) < 50;
+  const dry = await run(async (points) => points.map(inLake));
+  assert.equal(dry.note, undefined);
+  assert.ok(!dry.units.some(inLake));
+  assert.deepEqual(dry.made.counts, offline.made.counts);
+
+  // Nothing is dry: it stops, and names the groups.
+  assert.match((await run(async (points) => points.map(() => true))).note!, /In water, no better place found: Zestafoni/);
+  assert.match((await run(async () => { throw new Error("connection lost"); })).note!, /not checked by DCS/);
+});
+
+test("with the game running, air defence keeps away from buildings and other groups do not mind them", async () => {
+  const start = newMissionTable("Caucasus", 30000), dryLand = async (points: object[]) => points.map(() => false);
+  const run = async (unfit?: (points: { x: number; y: number }[]) => Promise<boolean[]>, open?: (x: number, y: number) => boolean) => {
+    const m = structuredClone(start), { made, note } = await buildDry(m, { ...grid, water: dryLand, unfit, open }, (copy, ground) => buildDefendedArea(copy, area, amounts, ground));
+    const at = (role: RegExp) => made.groups.filter((group) => role.test(group.role)).flatMap((group) => luaArray(findGroup(m, group.name)!.group.units)).map((unit) => ({ x: Number(unit.x), y: Number(unit.y) }));
+    return { made, note, sams: at(/^(SAM|EWR|Flak)/), armour: at(/^Armour/) };
+  };
+  const offline = await run();
+  assert.match(offline.note!, /Buildings and slope around air defence were not checked/);
+  assert.doesNotMatch(offline.note!, /Water/);
+
+  // DCS closed: a town from the map's own list is left out. DCS running: its answer counts, not the list.
+  const town = outsideTowns("Caucasus", [offline.sams[0]])!, listed = await run(undefined, town);
+  assert.ok(listed.sams.length && listed.sams.every(({ x, y }) => town(x, y)));
+  assert.deepEqual((await run(async (points) => points.map(() => false), town)).sams, offline.sams);
+  assert.deepEqual(readTowns('["A"] = { latitude = 43.5, longitude = -39.25, display_name = _("A")},'), [{ lat: 43.5, lon: -39.25 }]);
+
+  // A village at the first SAM vehicle and one at the first tank: only the SAM moves away.
+  const inVillage = (at: { x: number; y: number }) => [offline.sams[0], offline.armour[0]].some((house) => gap(at, house) < 60);
+  const open = await run(async (points) => points.map(inVillage));
+  assert.equal(open.note, undefined);
+  assert.ok(open.sams.length && !open.sams.some(inVillage));
+  assert.deepEqual(open.armour[0], offline.armour[0]);
+
+  assert.match((await run(async (points) => points.map(() => true))).note ?? "no SAM", /may not fire, no better place found|no SAM/);
+  assert.match((await run(async () => { throw new Error("connection lost"); })).note!, /not checked by DCS/);
+});
+
+test("without any open ground a few air defence groups go on the best there is, with a warning", async () => {
+  const start = newMissionTable("Caucasus", 30000), dryLand = async (points: object[]) => points.map(() => false), poor = (x: number) => Math.abs(x - area.x - 3000);
+  const run = async (extra: object) => {
+    const m = structuredClone(start), { made, note } = await buildDry(m, { ...grid, water: dryLand, poor, ...extra }, (copy, ground) => buildDefendedArea(copy, area, amounts, ground));
+    return { made, note, defence: made.groups.filter(({ role }) => /^(SAM|EWR|Flak)/.test(role)) };
+  };
+  for (const [how, extra] of [["scanned, DCS closed", { open: () => false, scanned: () => true, find: (query: GroundQuery) => grid.find(query).filter((spot) => gap(spot, area) < 5000) }], ["DCS running", { unfit: async (points: object[]) => points.map(() => true), known: (x: number, y: number) => gap({ x, y }, area) < 2000, find: (query: GroundQuery) => grid.find(query).filter((spot) => gap(spot, area) < 2000) }]] as const) {
+    const { made, note, defence } = await run(extra);
+    assert.equal(made.counts.enemyAirDefence, 3, how);
+    assert.deepEqual(defence.map(({ role }) => role.split(" ")[0]), ["SAM", "Flak", "Flak"], how);
+    if (how.startsWith("scanned")) assert.ok(defence.every(({ x }) => poor(x) < 1000), `${how}: the best ground first`);
+    const warning = made.notes.find((text) => text.startsWith("WARNING"))!;
+    assert.ok(defence.every(({ name }) => warning.includes(name)) && /may never fire/.test(warning), how);
+    assert.equal(note, undefined, `${how}: said once`);
+  }
+  const good = await run({ open: () => true, scanned: () => true });
+  assert.ok(good.made.counts.enemyAirDefence > 3 && !good.made.notes.some((text) => text.startsWith("WARNING")));
 });
 
 test("without events or friends it is a plain, static area", () => {

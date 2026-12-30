@@ -1,9 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { findGround, groundTester, learnGround } from "../dcs/known-ground.js";
+import { findGround, groundTester, learnGround, type GroundQuery } from "../dcs/known-ground.js";
 import { aiBehaviourSchema, setAiBehaviour } from "../miz/ai-behaviour.js";
 import { buildAirPicture } from "../miz/air-picture.js";
-import { AREA_SIZES, buildAreaWhereItFits } from "../miz/defended-area.js";
+import { openGround } from "../dcs/ground-scan.js";
+import { liveUnfit, liveWater } from "../terrain/providers.js";
+import { AREA_SIZES, buildAreaWhereItFits, buildDry } from "../miz/defended-area.js";
 import { allGroups } from "../miz/lookup.js";
 import { luaArray } from "../miz/lua.js";
 import { missionFeatures } from "../miz/mission-features.js";
@@ -25,7 +27,7 @@ export function registerBattlefieldTools(server: McpServer): void {
         "Build a whole defended area in one call: targets, air defence, reserves and friendly ground forces, in realistic numbers and on good ground. " +
         "You choose only the size.\n\n" +
         "Use it for the ground war of any strike, CAS or SEAD mission instead of placing groups one by one. Create the player's flight first (that decides the amounts and the friendly side; a player's strike flight needs no target yet). Building a whole new mission? dcs_miz_build_mission does all of this. " +
-        "small / medium / large = the lower quarter, the middle and the upper quarter of real missions of the same kind. Every unit is put where a mission made in the Mission Editor has a vehicle; if there is too little such ground, the area moves up to mayMoveKm, and if that is not enough fewer groups are built; `notes` says so. The first call may read the missions on this PC (up to 40 seconds).\n\n" +
+        "small / medium / large = the lower quarter, the middle and the upper quarter of real missions of the same kind. Every unit is put where a mission made in the Mission Editor has a vehicle, and with DCS running a mission on this map also checked to be on land; if there is too little such ground, the area moves up to mayMoveKm, and if that is not enough fewer groups are built; `notes` says so. The first call may read the missions on this PC (up to 40 seconds).\n\n" +
         "events=true (default): one SAM site keeps its radar off and holds fire until an attacking aircraft comes near, a third of the guns and launchers are there only half of the time, and reserves arrive after a target is destroyed.\n\n" +
         "Returns JSON: { centre, radiusMetres, zone?, counts, groups: [{ name, role, x, y, units, state }], notes }. Atomic. Offline only, not flown in DCS.",
       inputSchema: z
@@ -55,13 +57,16 @@ export function registerBattlefieldTools(server: McpServer): void {
       const flown = others.find(({ group }) => luaArray(group.units).some((unit) => unit.skill === "Player" || unit.skill === "Client"));
       const friendlyCountry = a.friendlyCountry ?? (flown ?? others[0])?.country.name;
       const { name, side, country, size, sites, events } = a;
-      const area = buildAreaWhereItFits(
-        session.mission,
+      const usual = usualAmounts(missionFeatures(session.mission)), before = session.mission;
+      const ground = { find: (query: GroundQuery) => findGround(theatre, query), known: (x: number, y: number, within?: number) => known({ x, y }, within), water: await liveWater(theatre), unfit: await liveUnfit(theatre), ...openGround(theatre) };
+      const { made: area, note } = await buildDry(before, ground, (mission, dry) => buildAreaWhereItFits(
+        mission,
         { name, side, country, size, sites, events, ...at, friendlyCountry: a.friendlies && friendlyCountry ? String(friendlyCountry) : undefined },
-        usualAmounts(missionFeatures(session.mission)),
-        { find: (query) => findGround(theatre, query), known: (x, y) => known({ x, y }) },
+        usual,
+        dry,
         a.mayMoveKm * 1000,
-      );
+      ));
+      if (note) area.notes.push(note);
       if (a.friendlies && !friendlyCountry) area.notes.unshift("No friendly forces: the other side has nothing yet. Create the player's flight first, or give friendlyCountry.");
       if (left) area.notes.unshift(`${left} mission files are not read yet; reading them (dcs_find_ground_spots) gives more ground to choose from.`);
       session.dirty = true;

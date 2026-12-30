@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { speechAvailable, synthesizeSpeech } from "../audio/speech.js";
+import { openGround } from "../dcs/ground-scan.js";
+import { liveUnfit, liveWater } from "../terrain/providers.js";
 import { findGround, flownMissions, groundTester, learnGround } from "../dcs/known-ground.js";
 import { installInfo } from "../dcs/install-info.js";
 import { flyableTypes } from "../dcs/mods.js";
@@ -99,11 +101,12 @@ export function registerBuildMissionTools(server: McpServer): void {
         maps: [...new Set(installInfo().theatres.flatMap((map) => map.bundledKey ?? map.id ?? []))],
         ground: (theatre) => {
           const known = groundTester(theatre);
-          return known && { find: (query) => findGround(theatre, query), known: (x, y) => known({ x, y }) };
+          return known && { find: (query) => findGround(theatre, query), known: (x, y, within) => known({ x, y }, within) };
         },
       };
       const plan = planMission({ kind: a.kind, aircraft: a.aircraft, map: a.map, side: a.side, country: a.country, enemyCountry: a.enemyCountry, airfield: a.airfield, target, targetAirfield: a.targetAirfield,
         start: a.start, startTime: a.startTime, size: a.size, players: a.players }, world);
+      if (plan.ground) Object.assign(plan.ground, { water: await liveWater(plan.theatre), unfit: await liveUnfit(plan.theatre), ...openGround(plan.theatre) });
       const voice = a.voice ? await speechAvailable("windows") : undefined;
       const built = await buildMission(plan, { size: a.size, title: a.title, weather: a.weather, date: a.date, players: a.players, sites: a.sites, friendlyTypes: a.friendlyTypes, enemyTypes: a.enemyTypes,
         mayMoveMetres: plan.category === "helicopter" ? 15_000 : 30_000, pick, speak: voice?.ok ? speakOffline : undefined });

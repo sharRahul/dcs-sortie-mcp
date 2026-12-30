@@ -20,6 +20,7 @@ import { allGroups } from "../miz/lookup.js";
 import { asTable, luaArray, parseLuaAssignment, type LuaTable } from "../miz/lua.js";
 import { reportProgress, throwIfCancelled } from "../request.js";
 import { atomicWrite } from "../security/files.js";
+import { waterTester } from "../terrain/packs.js";
 import { flownIn, type Flown } from "./flown.js";
 import { findInstallDirs } from "./install-info.js";
 import { findSavedGamesDirs } from "./install.js";
@@ -244,18 +245,23 @@ export function findGround(theatre: string, q: GroundQuery, dir = groundDir()): 
   return picked;
 }
 
-/** A test for "a known mission has a vehicle within 150 m of here"; undefined = nothing learned for this map. */
-export function groundTester(theatre: string, dir = groundDir()): ((at: { x: number; y: number }) => boolean) | undefined {
+/**
+ * A test for "a known mission has a vehicle within `within` (at most 150) metres of here, and no terrain pack says this may be
+ * water"; undefined = nothing learned for this map.
+ */
+export function groundTester(theatre: string, dir = groundDir()): ((at: { x: number; y: number }, within?: number) => boolean) | undefined {
   const ground = load(dir).theatres.get(canon(theatre));
   if (!ground?.spots.size) return undefined;
   const reach = Math.ceil(NEAR_METRES / CELL) + 1;
-  return (at) => {
+  const water = waterTester(theatre);
+  return (at, within = NEAR_METRES) => {
+    let nearest = Infinity;
     const row = Math.round(at.x / CELL), column = Math.round(at.y / CELL);
     for (let r = row - reach; r <= row + reach; r++) for (let c = column - reach; c <= column + reach; c++) {
-      const spot = ground.spots.get(`${r},${c}`) ?? ground.roads.get(`${r},${c}`);
-      if (spot && distance(spot, at) <= NEAR_METRES) return true;
+      for (const spot of [ground.spots.get(`${r},${c}`), ground.roads.get(`${r},${c}`)]) if (spot) nearest = Math.min(nearest, distance(spot, at));
     }
-    return false;
+    // Even the exact spot can be water: 5 of 1592 on Kola are.
+    return nearest <= Math.min(within, NEAR_METRES) && !water(at);
   };
 }
 

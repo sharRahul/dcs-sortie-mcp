@@ -93,6 +93,19 @@ statics parked by populateAirfield sitting on their slots with no spawn collisio
   found = `unknown`, not `not_installed`.
 - `src/terrain/packs.ts`: packs are sampled from the live `land` command only (`dcs_terrain_build_pack`);
   nothing else may write one. Offline `dcs_terrain_analyze` with no grid uses packs; outside coverage = null.
+- Overlapping packs: height and surface each come from the finest pack that knows them at that point. `status` must describe
+  that combined answer, not the packs one by one. Parsed packs are cached per file (size, times, inode; `MAX_CACHED_NODES`),
+  so treat what `loadPacks` returns as read-only. A damaged pack is skipped. tests/terrain-tools.test.ts covers all of this.
+- Checked in DCS (Persian Gulf coast, 2026-12-30): pack nodes match the game within 0.005 m, with no surface mismatches; the pack
+  sampled on 2026-11-17 still matches. Between nodes, a surface borrowed from a 250 m pack called 18 of 80 water points land
+  (4 of 80 with the 50 m pack's own surfaces), so do not trust a coarse surface close to a shoreline.
+- Same check in Caucasus, Syria and Kola (2026-12-30): 218,166 pack nodes, all within 0.005 m, no surface mismatches. Between nodes
+  a 250 m pack was up to 124 m off (Kola), put 9 vehicles by a fjord on water, and called spots level that the game has at
+  12-19 degrees (Syria).
+- Every terrain answer names the coarsest spacing it rests on (`resolutionMetres`, and `surfaceResolutionMetres` when land/water came
+  from another pack) and only the packs that answered. `metadata(provider, needs)` adds `warnings` when that is coarser than what
+  the check looks at: call it after sampling, and give a new check its `needs`.
+- `dcs_bridge_status` can say `running` while the simulation clock stands still: compare two `runtime` times before judging AI.
 - `tests/fixtures/mcp-schema-sha256.json`: after a deliberate schema change run
   `node --import tsx scripts/dev/update-schema-fixture.mjs` and review the +/~/- list it prints.
 - To verify in DCS next: each new drawing primitive in the ME/F10; presets showing in a Client cockpit; a cloned

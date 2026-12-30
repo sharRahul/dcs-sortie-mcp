@@ -15,7 +15,7 @@ import { embedAsset } from "./assets.js";
 import { drawBriefingMap } from "./briefing-map.js";
 import { addTriggerZone, findGroup, type AircraftStart, type Side, type WaypointArgs } from "./authoring.js";
 import { configureMission } from "./configuration.js";
-import { buildAreaWhereItFits, type AreaSize, type PlacedGroup } from "./defended-area.js";
+import { buildAreaWhereItFits, buildDry, GROUND_REACH, type AreaSize, type PlacedGroup } from "./defended-area.js";
 import { addFarp, populateAirfield, TYPICAL_OCCUPANCY } from "./dressing.js";
 import { appendWaypointTask, createFlight } from "./flight.js";
 import { setRoute } from "./groups.js";
@@ -121,11 +121,17 @@ async function buildSortie(session: MissionSession, plan: MissionPlan, sortie: S
   const amounts = { ...usual, ...Object.fromEntries((["enemyGround", "enemyAirDefence", "friendlyGround", "enemyAir", "friendlyAir", "statics"] as const).map((id) => [id, vary(usual[id], options)])) };
   const wantsGround = kind !== "CAP";
   const areaArgs = { name: place, side: enemySide as "red" | "blue", country: enemyCountry, size: options.size, sites: options.sites, events: true, friendlyCountry: country };
+  const notDry = new Set<string>(), dryly = async <T>(work: (copy: LuaTable, ground: NonNullable<MissionPlan["ground"]>) => T) => {
+    const { made, note } = await buildDry(mission, plan.ground!, work);
+    if (made && note) notDry.add(note);
+    return made;
+  };
   const build = () => {
     if (!plan.ground) throw new Error(`no mission on this PC shows where ground units can stand on ${plan.theatre}`);
-    return buildAreaWhereItFits(mission, { ...areaArgs, ...sortie.target, moving: helicopter ? 3 + options.pick(3) : options.pick(3), ...(helicopter ? { approachMetres: 5_000, reserves: 4 + options.pick(3) } : {}) }, amounts, plan.ground, options.mayMoveMetres);
+    const args = { ...areaArgs, ...sortie.target, moving: helicopter ? 3 + options.pick(3) : options.pick(3), ...(helicopter ? { approachMetres: 5_000, reserves: 4 + options.pick(3) } : {}) };
+    return dryly((copy, ground) => buildAreaWhereItFits(copy, args, amounts, ground, options.mayMoveMetres));
   };
-  const area = wantsGround ? build() : often(options) ? enemyRear(mission, areaArgs, amounts, plan, sortie) : undefined;
+  const area = wantsGround ? await build() : plan.ground && often(options) ? await dryly((copy, ground) => enemyRear(copy, areaArgs, amounts, ground, sortie)) : undefined;
   if (area && wantsGround) {
     const { enemyGround, enemyAirDefence } = area.counts, level = options.size === "small" ? "low" : options.size === "large" ? "high" : "typical";
     const strength = (enemyGround + enemyAirDefence) / (amounts.enemyGround[level] + amounts.enemyAirDefence[level]);
@@ -159,7 +165,9 @@ async function buildSortie(session: MissionSession, plan: MissionPlan, sortie: S
   if (attack > 1) for (const name of targets) appendWaypointTask(mission, PLAYER, attack, { kind: "attack_group", group: name });
   addAirfieldLanding(mission, PLAYER, home.id);
 
-  const farp = helicopter && often(options) ? await optional("the forward base", () => forwardBase(mission, plan, home, target, areaRadius)) : undefined;
+  const farp = helicopter && often(options) ? await optional("the forward base", () => dryly((copy, ground) => forwardBase(copy, plan, ground, home, target, areaRadius))) : undefined;
+
+  notes.push(...notDry);
 
   // --- weather, mission data -----------------------------------------------------------------------
   const sky = options.weather ?? "scattered";
@@ -235,11 +243,10 @@ async function buildSortie(session: MissionSession, plan: MissionPlan, sortie: S
  * What a fighter patrol flies towards: the enemy's front and its air defence, well behind the station, so that the patrol
  * itself is not in reach of the usual SAMs. Undefined where no known ground lies there.
  */
-function enemyRear(mission: LuaTable, args: Omit<Parameters<typeof buildAreaWhereItFits>[1], "x" | "y">, amounts: Parameters<typeof buildAreaWhereItFits>[2], plan: MissionPlan, { home, target }: Sortie) {
-  if (!plan.ground) return undefined;
+function enemyRear(mission: LuaTable, args: Omit<Parameters<typeof buildAreaWhereItFits>[1], "x" | "y">, amounts: Parameters<typeof buildAreaWhereItFits>[2], ground: NonNullable<MissionPlan["ground"]>, { home, target }: Sortie) {
   const reach = gap(home, target), further = (reach + 30_000) / reach, copy = structuredClone(mission);
   try {
-    const area = buildAreaWhereItFits(copy, { ...args, x: Math.round(home.x + (target.x - home.x) * further), y: Math.round(home.y + (target.y - home.y) * further) }, amounts, plan.ground, 60_000);
+    const area = buildAreaWhereItFits(copy, { ...args, x: Math.round(home.x + (target.x - home.x) * further), y: Math.round(home.y + (target.y - home.y) * further) }, amounts, ground, 60_000);
     if (gap(area.centre, home) < reach + 10_000) return undefined;
     Object.assign(mission, copy);
     return area;
@@ -248,16 +255,17 @@ function enemyRear(mission: LuaTable, args: Omit<Parameters<typeof buildAreaWher
 
 interface Farp extends XY { name: string }
 /** A place to refuel and rearm on our side of the front: known ground for every vehicle, clear of airfields and of other groups. */
-function forwardBase(mission: LuaTable, plan: MissionPlan, home: XY, target: XY, radius: number): Farp | undefined {
-  const reach = gap(home, target), part = Math.max(0.3, (reach - radius - 5_000) / reach), ground = plan.ground!;
+function forwardBase(mission: LuaTable, plan: MissionPlan, ground: NonNullable<MissionPlan["ground"]>, home: XY, target: XY, radius: number): Farp | undefined {
+  const reach = gap(home, target), part = Math.max(0.3, (reach - radius - 5_000) / reach);
   const from = { x: home.x + (target.x - home.x) * part, y: home.y + (target.y - home.y) * part };
   const airports = theatreAirports(plan.theatre).airports, units = [...allGroups(mission)].map(({ group }) => ({ x: Number(group.x), y: Number(group.y) }));
   // AI aircraft going home hovered near an airfield that had a FARP 3 km away.
   const clear = (at: XY) => gap(at, target) > radius + 2_000 && airports.every((field) => gap(field, at) > 8_000) && units.every((unit) => gap(unit, at) > 500);
-  for (const spot of ground.find({ ...from, radiusMetres: 20_000, kind: "any", minUnits: 1, limit: 400, apartMetres: 200 }).filter(clear))
+  const spots = ground.find({ ...from, radiusMetres: 20_000, kind: "any", minUnits: 1, limit: 400, apartMetres: 200 }).filter(clear);
+  for (const within of GROUND_REACH) for (const spot of spots)
     for (let heading = 0; heading < 360; heading += 30) {
       const h = (heading * Math.PI) / 180, at = (forward: number) => [spot.x + forward * Math.cos(h), spot.y + forward * Math.sin(h)] as const;
-      if (![0, -60, -90, -130].every((forward) => ground.known(...at(forward)))) continue;
+      if (![0, -60, -90, -130].every((forward) => ground.known(...at(forward), within))) continue;
       const name = `FARP ${["London", "Dallas", "Paris", "Moscow", "Berlin"][Math.abs(Math.round(spot.x + spot.y)) % 5]}`;
       addFarp(mission, { side: plan.side, country: plan.country, name, x: spot.x, y: spot.y, heading, kind: "FARP", support: true });
       return { name, x: spot.x, y: spot.y };

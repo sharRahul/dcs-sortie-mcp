@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { bridgeRequest, BridgeError } from "../src/bridge/client.js";
+import { bridgePort, bridgeRequest, BridgeError } from "../src/bridge/client.js";
+import { liveUnfit, liveWater } from "../src/terrain/providers.js";
+import { registerRuntimeTools } from "../src/tools/runtime.js";
+import { registerTerrainTools } from "../src/tools/terrain.js";
+import { registerTerrainPlacementTools } from "../src/tools/terrain-placement.js";
 
 /** Start a one-shot fake DCS hook server that returns `respond(request)` as an envelope. */
 function fakeHook(respond: (req: any) => object): Promise<{ port: number; close: () => void }> {
@@ -127,4 +131,58 @@ test('bridge preserves a multibyte UTF8 sequence split across TCP reads', async 
  await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
  try { assert.equal(await bridgeRequest({ cmd: 'ping' }, { host: '127.0.0.1', port: (server.address() as net.AddressInfo).port }), '航空'); }
  finally { server.close(); }
+});
+test('bridge reads a large reply that arrives in many small pieces, and ignores anything after the first line', async () => {
+ const data = Array.from({ length: 3000 }, (_, i) => `航空 ${i}`);
+ const bytes = Buffer.from(JSON.stringify({ ok: true, data }) + '\n{"ok":false,"error":"second line"}\n');
+ const hook = await rudeHook(socket => { socket.setNoDelay(true); socket.once('data', async () => {
+  for (let i = 0; i < bytes.length; i += 1009) { socket.write(bytes.subarray(i, i + 1009)); await new Promise(r => setImmediate(r)); }
+  socket.end();
+ }); socket.on('error', () => {}); });
+ try { assert.deepEqual(await bridgeRequest({ cmd: 'ping' }, { host: '127.0.0.1', port: hook.port }), data); }
+ finally { hook.close(); }
+});
+test('bridge refuses a reply over 8 MiB', async () => {
+ const hook = await rudeHook(socket => { socket.on('error', () => {}); socket.once('data', () => socket.write(Buffer.alloc(8 * 1024 * 1024 + 1, 0x20))); });
+ try { await assert.rejects(bridgeRequest({ cmd: 'ping' }, { host: '127.0.0.1', port: hook.port }), (e: any) => e.code === 'RESPONSE_TOO_LARGE'); }
+ finally { hook.close(); }
+});
+
+test("DCS_BRIDGE_PORT is used by the water check and by every live tool's default", async () => {
+  const hook = await fakeHook((req) => ({ ok: true, data: req.cmd === "mission" ? { theatre: "Kola" } : { points: req.args.points.map((p: any) => ({ ...p, height: 0, surface: p.x > 0 ? 3 : 1 })) } }));
+  const previous = process.env.DCS_BRIDGE_PORT;
+  process.env.DCS_BRIDGE_PORT = String(hook.port);
+  try {
+    const water = await liveWater("Kola");
+    assert.deepEqual(await water!([{ x: 5, y: 0 }, { x: -5, y: 0 }]), [true, false]);
+    assert.equal(await liveWater("Syria"), undefined, "another map is running");
+
+    const defaults: Record<string, unknown> = {};
+    const server = { registerTool: (name: string, config: any) => { const port = config.inputSchema?.shape?.port; if (port) defaults[name] = port.parse(undefined); } } as never;
+    for (const register of [registerRuntimeTools, registerTerrainTools, registerTerrainPlacementTools]) register(server);
+    assert.ok(Object.keys(defaults).length > 5);
+    for (const [name, port] of Object.entries(defaults)) assert.equal(port, hook.port, name);
+
+    process.env.DCS_BRIDGE_PORT = "none";
+    assert.equal(bridgePort(), 8899);
+  } finally {
+    if (previous === undefined) delete process.env.DCS_BRIDGE_PORT; else process.env.DCS_BRIDGE_PORT = previous;
+    hook.close();
+  }
+});
+
+test("the check for buildings and slope asks DCS around each point and is absent when DCS cannot answer", async () => {
+  let searched = true;
+  const hook = await fakeHook((req) => ({ ok: true, data: req.cmd === "mission" ? { theatre: "Kola" } : req.cmd === "land" ? { points: req.args.points.map((p: any) => ({ ...p, height: p.y > 100 ? p.y * 0.1 : 0, surface: 1 })) } : { searched, sceneryObjects: Math.abs(req.args.centre.x), found: req.args.centre.x < 0 ? 0 : 1 } }));
+  const previous = process.env.DCS_BRIDGE_PORT;
+  process.env.DCS_BRIDGE_PORT = String(hook.port);
+  try {
+    assert.deepEqual(await (await liveUnfit("Kola"))!([{ x: 11, y: 0 }, { x: 10, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 200 }]), [true, false, true, false, true], "many around, a few further off, one close by, none, a slope");
+    assert.equal(await liveUnfit("Syria"), undefined, "another map is running");
+    searched = false;
+    assert.equal(await liveUnfit("Kola"), undefined, "a failed search is not open ground");
+  } finally {
+    if (previous === undefined) delete process.env.DCS_BRIDGE_PORT; else process.env.DCS_BRIDGE_PORT = previous;
+    hook.close();
+  }
 });

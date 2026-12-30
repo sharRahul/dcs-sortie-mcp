@@ -22,7 +22,7 @@ import {
 import { ALL_CATEGORIES, assertNamesFree, eachGroup, findGroup, findGroupOfUnit, findUnit, nextIndex, type Side } from "./lookup.js";
 
 export * from "./lookup.js";
-import { EDITOR_COUNTRY_NAMES } from "../data/reference.js";
+import { EDITOR_COUNTRY_NAMES, resolveTheatreName } from "../data/reference.js";
 import { toMissionValue } from "./editor-fields.js";
 export * from "./triggers.js";
 
@@ -881,7 +881,9 @@ export function setGroupTask(mission: LuaTable, groupName: string, task: string)
 }
 
 /** A minimal, best-effort new-mission table. Finalize in the DCS Mission Editor. */
-export function newMissionTable(theatre: string, startTime: number): LuaTable {
+export function newMissionTable(map: string, startTime: number): LuaTable {
+  // DCS refuses a mission whose map has any other name than its own: "Sinai" must be written as "SinaiMap".
+  const theatre = resolveTheatreName(map) ?? map;
   const emptySide = (name: string): LuaTable => ({ name, country: {}, nav_points: {}, bullseye: { x: 0, y: 0 } });
   return {
     version: 19,

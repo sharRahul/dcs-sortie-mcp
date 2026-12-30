@@ -39,8 +39,12 @@ import {
 } from "../miz/frameworks.js";
 import { groundNote } from "../dcs/known-ground.js";
 import { buildResult, notesField, validationReportSchema, weatherSchema } from "./format.js";
+import { luaArray, type LuaTable } from "../miz/lua.js";
+import { liveUnfit } from "../terrain/providers.js";
+import { needsOpenGround } from "../miz/defended-area.js";
+import { openGround } from "../dcs/ground-scan.js";
 import { positionFields, resolvePosition } from "./position.js";
-import { findSiteTemplate } from "../miz/templates.js";
+import { findSiteTemplate, looksOnlyForward, steepestFor } from "../miz/templates.js";
 import { fuelKgFromPercent } from "../miz/fuel.js";
 import { countryOffers } from "../data/reference.js";
 import type { MissionSession } from "../miz/sessions.js";
@@ -111,6 +115,18 @@ function diffDocuments(base: MissionDocument, cur: MissionDocument) {
 function mapChoices(): string[] {
   const installed = installInfo().theatres.flatMap((t) => t.bundledKey ?? t.id ?? []);
   return installed.length ? [...new Set(installed)] : Object.keys(theatres());
+}
+
+/** Whether air defence stands among buildings, which can keep it from firing; only the running game knows for certain. */
+async function openGroundNote(theatre: string, group: LuaTable): Promise<string> {
+  const units = luaArray(group.units).map((unit) => ({ x: Number(unit.x), y: Number(unit.y), steepest: steepestFor(String(unit.type)) }));
+  const near = await (await liveUnfit(theatre))?.(units).catch(() => undefined);
+  const advice = "it may never fire. Find open ground with dcs_terrain_clear_spot (DCS running) or dcs_find_ground_spots, and move it with dcs_miz_move_group.", { open, scanned } = openGround(theatre);
+  if (!near && units.some(({ x, y, steepest }) => !open(x, y, steepest))) return `Some of it stands among buildings, in a town or on a slope: ${advice}`;
+  if (!near && units.every(({ x, y }) => scanned(x, y))) return "";
+  if (!near) return "Air defence needs open, flat ground: among buildings or on a slope it may never fire. Neither was checked: DCS is not running this map, and dcs_scan_ground has not been run here.";
+  const count = near.filter(Boolean).length;
+  return count ? `${count} of ${units.length} vehicles stand among buildings or on a slope: ${advice}` : "";
 }
 
 export function registerMizAuthoringTools(server: McpServer): void {
@@ -250,7 +266,7 @@ ${n}`).join(""), {
         "SAM sites: a site is not N copies of one vehicle — an SA-6 needs its '1S91 str' radar AND " +
         "'Kub 2P25 ln' launchers in the same group or it registers with Skynet and never shoots. " +
         "Overrides type/count when given.\n" +
-        "  - spacingMetres?: distance between units along the heading (default 20 for vehicles)\n\n" +
+        "  - spacingMetres?: distance between units along the heading (default 20 for vehicles); a site with its own layout keeps that\n\n" +
         "Units trail the lead along the heading, so the group faces the way it is pointed.\n\n" +
         "Returns JSON: { added, groupCount, unitCount }.",
       inputSchema: z
@@ -333,7 +349,9 @@ ${n}`).join(""), {
             ? " Skynet's usual addSAMSitesByPrefix('SAM') will not pick up this group name."
             : "")
         : "";
-      const notes = [note.trim(), a.category === "vehicle" ? groundNote(s.mission, a.name) : ""].filter(Boolean);
+      const front = looksOnlyForward(composition ?? [{ type, count: 1 }]) ? `Patriot's radar only looks forward: it now covers heading ${Math.round(a.heading ?? 0)}. Point heading at the threat.` : "";
+      const open = a.category === "vehicle" && needsOpenGround((composition ?? [{ type }]).map((block) => block.type)) ? await openGroundNote(s.document.theatre, group) : "";
+      const notes = [note.trim(), front, open, a.category === "vehicle" ? groundNote(s.mission, a.name) : ""].filter(Boolean);
       return buildResult([`Added ${a.category} group '${a.name}' (${unitCount} unit(s)).`, ...notes].join(" "), {
         added: a.name,
         groupCount: s.document.summary.groupCount,

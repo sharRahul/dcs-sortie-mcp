@@ -1,37 +1,15 @@
 /** Live DCS control tools (require a running DCS with the bridge/hook installed). */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { bridgeRequest, type BridgeOptions, type BridgeRequest } from "../bridge/client.js";
-import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT } from "../constants.js";
+import { bridgeHost, bridgePort, bridgeRequest, type BridgeOptions, type BridgeRequest } from "../bridge/client.js";
 import { buildResult } from "./format.js";
 import { launchMission } from "../dcs/launch.js";
 import { confirmFirst } from "../request.js";
 
-/**
- * Default port from DCS_BRIDGE_PORT, falling back to the built-in default.
- *
- * A malformed env var must not become a NaN default: that would fail schema
- * validation on every bridge call with an error pointing at the caller's
- * arguments rather than at the real cause.
- */
-function defaultPort(): number {
-  const raw = process.env.DCS_BRIDGE_PORT;
-  if (raw === undefined || raw.trim() === "") return BRIDGE_DEFAULT_PORT;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
-    console.error(
-      `dcs-sortie-mcp: ignoring invalid DCS_BRIDGE_PORT='${raw}' (expected 1-65535); ` +
-        `using ${BRIDGE_DEFAULT_PORT}`
-    );
-    return BRIDGE_DEFAULT_PORT;
-  }
-  return parsed;
-}
-
 export const hostField = z
   .string()
   .min(1)
-  .default(process.env.DCS_BRIDGE_HOST?.trim() || BRIDGE_DEFAULT_HOST)
+  .default(bridgeHost())
   .describe("Host of the DCS hook server (default from DCS_BRIDGE_HOST or 127.0.0.1)");
 
 export const portField = z.coerce
@@ -39,7 +17,7 @@ export const portField = z.coerce
   .int()
   .min(1)
   .max(65535)
-  .default(defaultPort())
+  .default(bridgePort())
   .describe("Port of the DCS hook server (default from DCS_BRIDGE_PORT or 8899)");
 
 const coalitionField = z

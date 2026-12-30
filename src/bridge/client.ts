@@ -8,9 +8,32 @@
  *   -> {"cmd":"<name>","args":{...},"env":"mission"|"export"}
  *   <- {"ok":true,"data":<any>} | {"ok":false,"error":"<message>"}
  */
-import { StringDecoder } from "node:string_decoder";
 import net from "node:net";
-import { BRIDGE_TIMEOUT_MS } from "../constants.js";
+import { BRIDGE_DEFAULT_HOST, BRIDGE_DEFAULT_PORT, BRIDGE_TIMEOUT_MS } from "../constants.js";
+
+/** Host from DCS_BRIDGE_HOST, or the built-in default. */
+export const bridgeHost = (): string => process.env.DCS_BRIDGE_HOST?.trim() || BRIDGE_DEFAULT_HOST;
+
+/**
+ * Default port from DCS_BRIDGE_PORT, falling back to the built-in default.
+ *
+ * A malformed env var must not become a NaN default: that would fail schema
+ * validation on every bridge call with an error pointing at the caller's
+ * arguments rather than at the real cause.
+ */
+export function bridgePort(): number {
+  const raw = process.env.DCS_BRIDGE_PORT;
+  if (raw === undefined || raw.trim() === "") return BRIDGE_DEFAULT_PORT;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+    console.error(
+      `dcs-sortie-mcp: ignoring invalid DCS_BRIDGE_PORT='${raw}' (expected 1-65535); ` +
+        `using ${BRIDGE_DEFAULT_PORT}`
+    );
+    return BRIDGE_DEFAULT_PORT;
+  }
+  return parsed;
+}
 
 export interface BridgeOptions {
   host: string;
@@ -47,8 +70,11 @@ export function bridgeRequest(request: BridgeRequest, opts: BridgeOptions): Prom
   if (Buffer.byteLength(payload) > 4 * 1024 * 1024) return Promise.reject(new BridgeError('Bridge request exceeds 4 MiB', 'REQUEST_TOO_LARGE'));
   return new Promise((resolve, reject) => {
     const socket = new net.Socket();
-    let buffer = "";
-    let bytes = 0; const decoder = new StringDecoder("utf8");
+    // Pieces of the reply line, joined and decoded once the newline arrives. Only the new piece is searched:
+    // growing one string and rescanning it made a large reply cost quadratic time.
+    const pieces: Buffer[] = [];
+    let bytes = 0;
+    const received = () => Buffer.concat(pieces).toString("utf8");
     let settled = false;
 
     const timedOut = () =>
@@ -78,12 +104,12 @@ export function bridgeRequest(request: BridgeRequest, opts: BridgeOptions): Prom
       finish(() =>
         reject(
           new BridgeError(
-            buffer.length === 0
+            bytes === 0
               ? `The DCS hook server at ${opts.host}:${opts.port} accepted the connection but closed it ` +
                 `without replying. Check that a mission is running and that dcs-mcp-hook.lua loaded ` +
                 `(look for "DCS Sortie MCP" lines in Saved Games/DCS/Logs/dcs.log).`
               : `The DCS hook server at ${opts.host}:${opts.port} closed the connection mid-response ` +
-                `(incomplete reply: ${JSON.stringify(buffer.slice(0, 200))}).`
+                `(incomplete reply: ${JSON.stringify(received().slice(0, 200))}).`
           )
         )
       );
@@ -103,13 +129,13 @@ export function bridgeRequest(request: BridgeRequest, opts: BridgeOptions): Prom
       )
     );
 
-    socket.on("data", (chunk) => {
+    socket.on("data", (chunk: Buffer) => {
       bytes += chunk.length;
       if (bytes > 8 * 1024 * 1024) { finish(() => reject(new BridgeError('Bridge response exceeds 8 MiB', 'RESPONSE_TOO_LARGE'))); return; }
-      buffer += decoder.write(chunk);
-      const newline = buffer.indexOf("\n");
+      const newline = chunk.indexOf(0x0a); // never part of a multibyte UTF-8 character
+      pieces.push(newline === -1 ? chunk : chunk.subarray(0, newline));
       if (newline === -1) return;
-      const line = buffer.slice(0, newline).trim();
+      const line = received().trim();
       finish(() => {
         let env: BridgeEnvelope;
         try {

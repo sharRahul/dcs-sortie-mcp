@@ -45,6 +45,60 @@ Contributor notes, moved unchanged from `CLAUDE.md`. "This file" means these not
   reserves' trigger are our conventions; the 50% launchers copy the commonest activation in real missions.
 - `aiProblems` feeds `unfinished`: late activation nothing triggers (skipped when the mission runs scripts), unarmed combat
   flights, flights with no route and no task.
+- **Known ground is not dry ground.** Measured in DCS on Kola, Caucasus and Syria (2026-12-30): 5 of 1,592 Kola vehicle spots are water
+  themselves; around dry ones 0.05% is water at 10 m, 0.2% at 25 m, 0.4% at 50 m, 1.4% at 150 m. Standing closer to the spots did not
+  help (29 of 12,759 units wet before, 30 of 13,159 after), so distance is no substitute for surface data. `buildDry` asks the running
+  game and builds again around wet places; `groundTester` refuses a point whose pack grid square has a water corner (packs up to
+  250 m). With neither, the answer says that water was not checked.
+- Built-in SAM sites borrow the editor's battery layout from the installed DCS (`withEditorLayout`); their unit mix is unchanged. Without
+  DCS they are still a column. The editor ADDS the chosen heading to each template unit's own heading (`me_map_window.lua`), so
+  `headingOffsetsDegrees` of an editor template are its headings as stored, not relative to the first unit (SA-10's faces 270).
+  Checked in DCS (2026-12-30): SA-10 places and facings equal the editor's; three sites (built-in at 0 and 210, editor's at 0) each shot
+  down two unarmed C-130s at 7,000 m. SA-2, SA-3, SA-6, SA-11, NASAMS, Hawk and Patriot
+  did the same with transports at 4,000-6,000 m.
+- **Patriot's radar does not turn.** It fired at targets 0 and 45 degrees off its heading, never at 60, 75 or 90; the editor's own battery and the
+  old column failed at 90 too. `buildDefendedArea` turns SAM sites towards the attackers, a Patriot to within 30 degrees or not at all.
+- **Where a SAM stands decides whether it fires.** The same Hawk with targets from the west, at eight Caucasus places (2026-12-30): silent at all
+  three with a vehicle on 5.8 degrees or more; fired at four of five flat ones (up to 1.4), two of those among some 50 buildings. The fifth, silent,
+  had 48 buildings within 250 m. Repeating the four open ones gave the same answers. So slope is the stronger sign and buildings a possible one;
+  neither is proven, and terrain line of sight did not explain it.
+- `liveUnfit` refuses both for every air defence vehicle: over 4 degrees, anything within 50 m, or more than 10 map objects within 300 m.
+  Trees are not map objects to DCS. Offline only `outsideTowns` helps (1 km from the centres in the map's towns.lua), and little: sites with more
+  than 10 objects within 300 m went from 8 to 7 of 41; with the live check there were none. It costs about a third of the single launchers.
+- With `liveUnfit` on, builder-placed Hawks fired at four of five places. The fifth (x=-191075, y=520491) passed every check and stayed silent;
+  the cause is unknown. Only Hawk on Caucasus was tested this way.
+- `dcs_scan_ground` (`ground-scan.ts`) asks the game once about every known spot and keeps, per spot, the map objects around it and a 5 x 5 grid,
+  75 m apart, of open, flat and dry points. Slope comes from heights 25 m apart: on the 75 m grid alone Syria kept 15 of 34 SAM sites the live
+  check refuses, for ditches and banks in between. Scanned 2026-12-30: all 12 installed maps, Caucasus (25,199 spots) in 136 s, others in 1-24 s.
+- Large areas built without live checks, sites the live check refuses, on the ten maps measured both ways: 113 of 221 SAM sites without the scan, 13 of
+  150 with it (Syria 5 of 30, Iraq 3 of 8). The price is ground: air defence groups fell from 905 to 480. Afghanistan and WWII Marianas got none.
+- Builder-placed on Caucasus with DCS closed: SA-2, SA-3, SA-6, SA-10, SA-11 and NASAMS fired and shot down both targets at three places each, Patriot at
+  two of three; Hawk at 7 of 8. The silent ones (Patriot x=16056, y=423652; Hawk x=-191075, y=520491) are open, flat, faced right and have
+  terrain line of sight to the target all the way.
+- **Trees silence SAMs** (measured 2026-12-30, one flight each way, the same mission with and without `remove_scenery` mask 1, 2 km around the
+  site). Four silent sites fired once the trees were gone: that Patriot and three Hawks, one of them in a town. A silent site still detects the
+  aircraft; its tracking radar never locks. 600 m away the same Patriot fires with the trees in place. The Hawk at x=-191075 and its
+  copies stayed silent without trees or any map object: that was slope.
+- **A radar that cannot level itself never engages** (measured 2026-12-30). The unit's own tilt (`getPosition().y`) reads exactly 0.0 when it has
+  levelled; else the tracking radar never switches on, though every radar of the site detects the aircraft. Hawk: radar and command post both
+  below 2.0 degrees, 53 of 53 sites agree. Fired / silent at: SA-2 3.0 / 3.3, SA-10 3.8 / 5.1, NASAMS 4.9 / 6.3; SA-3 levels at 2.4 and not at
+  3.6 but never fired in that test, flat ground included, so its limit is inferred. SA-6, SA-11 and Patriot do not level and fired at 6 to 7.
+  One site per type and slope except Hawk. The limits are in `steepestFor` (templates.ts); the scan keeps a grid per limit.
+  Proof on Caucasus after a rescan: of eight Hawk sites placed with DCS closed seven fired; the eighth (x=-82739, y=834559, tilt 0.1) fired once
+  its trees were removed. Trees are the only known cause left on ground the scan calls good.
+- All 12 maps rescanned with the limits per type, large areas built without live checks: 641 air defence groups (501 with one limit of 4 degrees and
+  no fallback); the live check refuses 30 of 186 SAM sites. That count includes the fallback's groups, which stand on poor ground on purpose.
+- Single launchers of the fallback on Afghanistan: 20 of 21 fired at helicopters passing at 300 m (Shilka, Osa, one Strela-10); the silent Shilka
+  never had one nearer than 2.2 km.
+- A mission script that searches terrain in one call freezes DCS at load; 75 SAM sites against 32 immortal aircraft slow it to a crawl.
+- Nothing found so far sees trees: not `clearspot`, not `land.isVisible`, and `Disposition.getSimpleZones` in the mission environment gave the same
+  counts at firing and silent sites, before and after the trees were removed.
+- No open ground at all (Afghanistan, WWII Marianas): `buildDefendedArea` puts up to three groups, one SAM site and launchers, on the best known
+  ground by the scan (`poor`: map objects plus unusable grid points) and the notes name them in a WARNING. They do not count when
+  `buildAreaWhereItFits` compares places, so a place with proper ground still wins. Areas with too few known positions still get none.
+  Flown on Afghanistan 2026-12-30: both SA-6 sites placed this way fired and both targets of each were gone.
+- Events are lost when `runtime` is polled every 5 s in a busy mission (`historyGap`): a site then looks silent that fired. Poll every 1.5 s.
+- A mission must carry DCS's own map name: "Sinai" was refused as not installed, `SinaiMap` loads. `newMissionTable` resolves the usual names.
 - To verify in DCS: a dark SAM waking up, a pushed ROE change, reserves driving, a preset flight pressing its attack.
 
 ## The other aircraft (2026-12-22) — offline only

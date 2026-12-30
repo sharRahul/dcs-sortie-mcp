@@ -280,12 +280,14 @@ briefings. Do not silently flip an enemy airbase to make a flight spawn.
 ### terrain-placement toolset
 
 **When / order:** Start with `dcs_find_ground_spots`: it needs no running DCS and returns ground where missions made
-in the editor have vehicles or road points; use those coordinates instead of guessed ones. Convert coordinates and check the theatre, surface, slope and footprint before ground/site
+in the editor have vehicles or road points; use those coordinates instead of guessed ones. Run
+`dcs_scan_ground` once per map while DCS runs, so that SAMs stay out of towns and off slopes later. Convert coordinates and check the theatre, surface, slope and footprint before ground/site
 placement. Use matching offline packs/grids or live data; sample missing terrain/airbase data only with a
 matching running theatre. Check roads/rail before routes/trains. After moving a formation recheck all units
 and its routes. Visibility checks prove geometry, not radar detection. List packs before removing any.
 
 - `dcs_find_ground_spots`
+- `dcs_scan_ground`
 - `dcs_geo_convert`
 - `dcs_convert_coords`
 - `dcs_distance_bearing`
