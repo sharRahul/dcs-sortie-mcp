@@ -15,7 +15,10 @@ export function packagePath(...parts: string[]): string {
   return path.join(PACKAGE_ROOT, ...parts);
 }
 
+const PACKAGE = JSON.parse(readFileSync(packagePath("package.json"), "utf8")) as { version: string; homepage: string };
+
 /** Single source of truth for the version: package.json. */
-export const PACKAGE_VERSION: string = (
-  JSON.parse(readFileSync(packagePath("package.json"), "utf8")) as { version: string }
-).version;
+export const PACKAGE_VERSION: string = PACKAGE.version;
+
+/** The project website shown by MCP clients, also from package.json. */
+export const PACKAGE_HOMEPAGE: string = PACKAGE.homepage;

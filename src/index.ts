@@ -69,7 +69,7 @@ import { checkSetup, renderSetup } from "./dcs/setup-check.js";
 import { knownUpdate, refreshKnownUpdate, updateServer } from "./dcs/update.js";
 import { SERVER_INSTRUCTIONS } from "./guide.js";
 import { readFileSync } from "node:fs";
-import { packagePath, PACKAGE_VERSION } from "./paths.js";
+import { packagePath, PACKAGE_HOMEPAGE, PACKAGE_VERSION } from "./paths.js";
 
 const CORE_NOTE = `Only the everyday tools are listed. Find others with dcs_tool_catalogue query=<words> and turn them on with enable=[<toolset id>]; if one still cannot be called, use dcs_run_tool.`;
 
@@ -79,6 +79,7 @@ function createServer({ names: selected, expandable }: Selection): { server: Mcp
   const server = new McpServer(
     {
       name: "dcs-sortie-mcp", title: "DCS Sortie MCP", version: PACKAGE_VERSION,
+      websiteUrl: PACKAGE_HOMEPAGE,
       icons: [{
         src: `data:image/png;base64,${readFileSync(packagePath("assets", "branding", "chart", "icon-64.png")).toString("base64")}`,
         mimeType: "image/png", sizes: ["64x64"],

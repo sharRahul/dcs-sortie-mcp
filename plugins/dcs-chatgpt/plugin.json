@@ -16,6 +16,7 @@
         "composerIcon": "./server/assets/branding/chart/icon-64.png",
         "shortDescription": "Build and inspect local DCS World missions",
         "category": "Productivity",
+        "websiteURL": "https://github.com/sharRahul/dcs-sortie-mcp",
         "capabilities": [
           "Read",
           "Write"
