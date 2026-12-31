@@ -2,6 +2,8 @@
   <img src="assets/branding/chart/wordmark.svg" width="640" alt="DCS Sortie MCP">
 </h1>
 
+> DCS Sortie MCP is an independent open-source project for DCS World. It is not affiliated with or endorsed by Eagle Dynamics.
+
 **Describe a mission in chat. Open the finished `.miz` in DCS World.**
 
 DCS Sortie MCP connects your AI assistant to a local mission builder. Start with a short brief, refine an existing mission, or rebuild one to see how it works. You can create and validate missions with DCS closed.
