@@ -70,6 +70,8 @@ try {
       args: [entry, ...(limited ? ['--tools', starter.join(',')] : [])], cwd: temp,
       env: { ...process.env, DCS_MISSION_OUTPUT_DIR: temp, DCS_MCP_STATE_DIR: 'off' }, stderr: 'ignore' }));
     try {
+      const icon = await readFile(path.join(installed, 'assets/branding/chart/icon-64.png'));
+      assert.equal(client.getServerVersion().icons[0].src, `data:image/png;base64,${icon.toString('base64')}`);
       const listed = await client.listTools();
       if (limited) {
         assert.deepEqual(listed.tools.map(t => t.name).sort(), [...starter].sort());

@@ -33,6 +33,7 @@ let client;
 try {
   new AdmZip(bundle).extractAllTo(temp, true);
   const manifest = JSON.parse(await readFile(path.join(temp, 'manifest.json'), 'utf8'));
+  assert.deepEqual(await readFile(path.join(temp, manifest.icon)), await readFile(path.join(root, 'assets/branding/chart/icon-256.png')));
   assert.equal(manifest.version, pkg.version, 'Bundle must match the current package version');
 
   // Required top-level fields, MCPB MANIFEST.md.

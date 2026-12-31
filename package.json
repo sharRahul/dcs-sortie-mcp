@@ -10,6 +10,7 @@
     "dcs-sortie-mcp": "dist/index.js"
   },
   "files": [
+    "assets/branding/chart",
     "dist",
     "data",
     "scripts/README.md",

@@ -63,6 +63,7 @@ const pruned = await prune(server);
 
 const tools = await listTools([path.join(root, 'dist', 'index.js')]);
 const manifest = buildManifest(pkg, tools.map((t) => ({ name: t.name, description: summary(t.description) })));
+await cp(path.join(server, 'assets/branding/chart/icon-256.png'), path.join(bundleDir, manifest.icon));
 await writeFile(path.join(bundleDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 await cp(path.join(root, 'LICENSE'), path.join(bundleDir, 'LICENSE'));
 

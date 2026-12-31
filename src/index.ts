@@ -68,7 +68,8 @@ import { configureClaudeDesktop } from "./dcs/claude-desktop.js";
 import { checkSetup, renderSetup } from "./dcs/setup-check.js";
 import { knownUpdate, refreshKnownUpdate, updateServer } from "./dcs/update.js";
 import { SERVER_INSTRUCTIONS } from "./guide.js";
-import { PACKAGE_VERSION } from "./paths.js";
+import { readFileSync } from "node:fs";
+import { packagePath, PACKAGE_VERSION } from "./paths.js";
 
 const CORE_NOTE = `Only the everyday tools are listed. Find others with dcs_tool_catalogue query=<words> and turn them on with enable=[<toolset id>]; if one still cannot be called, use dcs_run_tool.`;
 
@@ -76,7 +77,13 @@ function createServer({ names: selected, expandable }: Selection): { server: Mcp
   const update = knownUpdate();
   const base = update ? `${SERVER_INSTRUCTIONS}\n- Version ${update} of this server is out (this is ${PACKAGE_VERSION}). Tell the user once. Use dcs_check_update to show the update button on request.` : SERVER_INSTRUCTIONS;
   const server = new McpServer(
-    { name: "dcs-sortie-mcp", version: PACKAGE_VERSION },
+    {
+      name: "dcs-sortie-mcp", title: "DCS Sortie MCP", version: PACKAGE_VERSION,
+      icons: [{
+        src: `data:image/png;base64,${readFileSync(packagePath("assets", "branding", "chart", "icon-64.png")).toString("base64")}`,
+        mimeType: "image/png", sizes: ["64x64"],
+      }],
+    },
     { instructions: expandable ? `${CORE_NOTE}\n\n${base}` : selected
       ? `This client exposes only these tools: ${[...selected].join(', ')}. Use only this selection; other tool examples in the guide are unavailable in this connection.\n\n${base}`
       : base }

@@ -12,6 +12,8 @@
     "com.openai": {
       "interface": {
         "displayName": "DCS Sortie MCP",
+        "logo": "./server/assets/branding/chart/icon-256.png",
+        "composerIcon": "./server/assets/branding/chart/icon-64.png",
         "shortDescription": "Build and inspect local DCS World missions",
         "category": "Productivity",
         "capabilities": [

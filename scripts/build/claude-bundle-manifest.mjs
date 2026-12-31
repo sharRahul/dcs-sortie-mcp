@@ -12,7 +12,6 @@
  *     only risk blocking an install, so no range is claimed.
  *   - `platforms`: offline authoring runs anywhere Claude Desktop does; only
  *     flying and the live bridge need Windows, which the README states.
- *   - `icon`: this repository ships no PNG, and the spec makes it optional.
  * Every user_config value is optional: the server treats an empty environment
  * variable as unset, so an unanswered field keeps its built-in default.
  */
@@ -28,6 +27,7 @@ export function buildManifest(pkg, tools) {
     manifest_version: MANIFEST_VERSION,
     name: 'dcs-mcp',
     display_name: 'DCS Sortie MCP',
+    icon: 'icon.png',
     version: pkg.version,
     description: 'Create, edit and inspect DCS World missions in conversation, with optional live control of a running sim.',
     long_description:

@@ -12,6 +12,10 @@ const plugin = path.join(temp, 'plugin');
 let client;
 try {
   await cp(path.join(root, 'plugins/dcs-chatgpt'), plugin, { recursive: true });
+  const ui = JSON.parse(await readFile(path.join(plugin, 'plugin.json'), 'utf8')).extensions['com.openai'].interface;
+  for (const [file, size] of [[ui.logo, 256], [ui.composerIcon, 64]]) {
+    assert.deepEqual(await readFile(path.join(plugin, file)), await readFile(path.join(root, `assets/branding/chart/icon-${size}.png`)));
+  }
   const config = JSON.parse(await readFile(path.join(plugin, 'mcp.json'), 'utf8')).mcpServers.dcs;
   assert.equal(config.type, 'stdio');
   assert.equal(config.command, 'node');

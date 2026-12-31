@@ -1,4 +1,6 @@
-# DCS Sortie MCP
+<h1 align="center">
+  <img src="assets/branding/chart/wordmark.svg" width="640" alt="DCS Sortie MCP">
+</h1>
 
 **Describe a mission in chat. Open the finished `.miz` in DCS World.**
 
