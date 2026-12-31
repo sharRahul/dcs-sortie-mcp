@@ -43,7 +43,7 @@ export interface UpdateResult {
 
 export function installKind(root = PACKAGE_ROOT): InstallKind {
   if (existsSync(path.join(path.dirname(root), "manifest.json"))) return "extension";
-  if (root.split(path.sep).includes(".codex")) return "plugin";
+  if (existsSync(path.join(path.dirname(root), "plugin.json")) || root.split(path.sep).includes(".codex")) return "plugin";
   if (path.basename(path.dirname(root)) === "node_modules") return "package";
   return "clone";
 }
@@ -97,7 +97,7 @@ async function save(folder: string, name: string, bytes: Buffer): Promise<string
 }
 
 /** Install the latest release over this copy, or get as far as this kind of install allows. */
-export async function updateServer(options: { root?: string; downloads?: string; reveal?: boolean; confirm?: (question: string) => Promise<string | undefined> } = {}): Promise<UpdateResult> {
+export async function updateServer(options: { root?: string; downloads?: string; reveal?: boolean; checkOnly?: boolean; confirm?: (question: string) => Promise<string | undefined> } = {}): Promise<UpdateResult> {
   const root = options.root ?? PACKAGE_ROOT;
   const release = await latestRelease();
   const current = (JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as { version: string }).version;
@@ -105,17 +105,21 @@ export async function updateServer(options: { root?: string; downloads?: string;
   const base = { current, latest: release.version, kind };
   if (compareVersions(current, release.version) >= 0) return { ...base, status: "current", message: `${current} is up to date (latest release: ${release.version}).` };
 
-  if (kind === "extension" || kind === "package") {
-    const refused = await options.confirm?.(kind === "extension"
-      ? `Download DCS Sortie MCP ${release.version} from GitHub? (This is ${current}.)`
-      : `Update DCS Sortie MCP from ${current} to ${release.version}?`);
+  if (kind !== "clone") {
+    const question = kind === "package"
+      ? `Update DCS Sortie MCP from ${current} to ${release.version}?`
+      : `Download the ${kind === "plugin" ? "ChatGPT plugin" : "Claude Desktop extension"} for DCS Sortie MCP ${release.version} from GitHub? (This is ${current}.)`;
+    if (options.checkOnly) return { ...base, status: "not_confirmed", message: `${question} Choose the update action or say “Update DCS Sortie MCP” to continue.` };
+    const refused = await options.confirm?.(question);
     if (refused) return { ...base, status: "not_confirmed", message: refused };
   }
-  if (kind === "extension") {
-    const name = `dcs-claude-desktop-${release.version}.mcpb`;
+  if (kind === "extension" || kind === "plugin") {
+    const name = kind === "plugin" ? `dcs-chatgpt-plugin-${release.version}.zip` : `dcs-claude-desktop-${release.version}.mcpb`;
     const file = await save(options.downloads ?? path.join(homedir(), "Downloads"), name, await downloadAsset(release, name));
     if (options.reveal !== false && process.platform === "win32")
       spawn("explorer.exe", [`/select,"${file}"`], { detached: true, stdio: "ignore", windowsVerbatimArguments: true }).on("error", () => {}).unref();
+    if (kind === "plugin") return { ...base, status: "downloaded", file,
+      message: `Downloaded and verified ${file}. Extract it into plugins/dcs-chatgpt in your repository clone, reinstall the plugin from the local marketplace and restart the app.` };
     return { ...base, status: "downloaded", file,
       message: `Version ${release.version} was downloaded and checked: ${file}\nClaude Desktop only lets you install it: open Settings > Desktop app, choose Manage next to Extensions, drag the file onto that page, choose Install, then restart Claude Desktop.` };
   }
@@ -130,9 +134,7 @@ export async function updateServer(options: { root?: string; downloads?: string;
     if (installed !== release.version) throw new Error(`npm finished, but ${root} is still version ${installed}`);
     return { ...base, status: "installed", file, message: `Updated ${current} to ${release.version}. Restart every app that uses this server.` };
   }
-  return { ...base, status: "manual", message: kind === "plugin"
-    ? `Version ${release.version} is available. Download dcs-chatgpt-plugin-${release.version}.zip from ${RELEASES_PAGE}, replace the plugin folder with it and install the plugin again.`
-    : `Version ${release.version} is available. This copy is a source folder (${root}). In it run: git pull, then npm ci, then npm run build. Then restart the app.` };
+  return { ...base, status: "manual", message: `Version ${release.version} is available. This copy is a source folder (${root}). In it run: git pull, then npm ci, then npm run build. Then restart the app.` };
 }
 
 const cacheFile = () => path.join(tmpdir(), "dcs-mcp-latest-release.json");

@@ -33,6 +33,7 @@ const CORE_TOOLS = [
   "dcs_get_log_errors",
   "dcs_install_hook",
   "dcs_update_server",
+  "dcs_check_update",
   "dcs_load_mission",
   "dcs_scenario_validate",
   "dcs_scenario_generate",

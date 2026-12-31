@@ -92,7 +92,9 @@ It lists the DCS folders, mission folder, live link, FFmpeg and voices, and find
 
 The server asks GitHub at most once a day whether a newer release exists, and your assistant tells you at the start of a later chat. Only a plain request to GitHub is made: nothing about you or your missions is sent. Nothing is installed until you ask.
 
-To update, say "update DCS Sortie MCP" in your chat, or run:
+Ask **“Check for DCS Sortie MCP updates”** to run `dcs_check_update`. This reads release metadata without downloading or installing software. Clients that render MCP Apps show the installed and available versions and an action for your installation when an update is available. Click the button and approve any confirmation your client displays.
+
+If the card is unavailable, say **“Update DCS Sortie MCP”** in chat to use `dcs_update_server`. The client may ask for confirmation in a dialog or in chat. You can also run the update directly from a terminal.
 
 ```powershell
 node "F:/DCS/dcs-tools/node_modules/dcs-sortie-mcp/dist/index.js" update
@@ -102,7 +104,10 @@ node "F:/DCS/dcs-tools/node_modules/dcs-sortie-mcp/dist/index.js" update
 |---|---|
 | Others download (npm folder) | The new version is installed over the old one. Restart your apps. |
 | Claude Desktop extension | The new `.mcpb` is downloaded and shown in File Explorer. In Claude Desktop open **Settings > Desktop app**, choose **Manage** next to **Extensions**, drag the file onto that page, choose **Install** and restart the app. |
-| ChatGPT plugin or a clone | You get the steps to follow. |
+| ChatGPT plugin | **Download ChatGPT update** saves a verified ZIP to Downloads. Extract it into `plugins/dcs-chatgpt` in your repository clone, reinstall from the local marketplace and restart your app. |
+| Source checkout | The server shows manual update instructions and leaves your working tree untouched. |
+
+Restart the app and ask it to check again to confirm the running version. The button requires a server build that includes `dcs_check_update`. On v0.1.3 use the chat command first. If your client restricts tools, enable both update tools.
 
 Every download is checked against the checksum GitHub publishes. To stop the daily check, set `DCS_MCP_UPDATE_CHECK=false`, or turn off **Look for updates** in the extension's settings. Versions 0.1.2 and older cannot do this: update them by hand once.
 

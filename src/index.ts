@@ -74,7 +74,7 @@ const CORE_NOTE = `Only the everyday tools are listed. Find others with dcs_tool
 
 function createServer({ names: selected, expandable }: Selection): { server: McpServer; beforeCall: (message: JSONRPCMessage) => void } {
   const update = knownUpdate();
-  const base = update ? `${SERVER_INSTRUCTIONS}\n- Version ${update} of this server is out (this is ${PACKAGE_VERSION}). Tell the user once; if they want it: dcs_update_server.` : SERVER_INSTRUCTIONS;
+  const base = update ? `${SERVER_INSTRUCTIONS}\n- Version ${update} of this server is out (this is ${PACKAGE_VERSION}). Tell the user once. Use dcs_check_update to show the update button on request.` : SERVER_INSTRUCTIONS;
   const server = new McpServer(
     { name: "dcs-sortie-mcp", version: PACKAGE_VERSION },
     { instructions: expandable ? `${CORE_NOTE}\n\n${base}` : selected

@@ -9,6 +9,38 @@ import AdmZip from "adm-zip";
 import { installHook } from "../src/dcs/install.js";
 import { installKind, knownUpdate, refreshKnownUpdate, updateServer } from "../src/dcs/update.js";
 import { packagePath } from "../src/paths.js";
+import { runInNewContext } from "node:vm";
+import { updateHtml } from "../src/tools/update-card.js";
+
+test("the update card only requests installation after one click on an available update", () => {
+  const sent: any[] = [], button: any = { hidden: true }, status = { textContent: "" };
+  const parent = { postMessage: (m: unknown) => sent.push(m) };
+  let receive!: (event: unknown) => void;
+  runInNewContext(updateHtml.split("<script>")[1].split("</script>")[0], {
+    parent, window: { addEventListener: (_: string, fn: typeof receive) => { receive = fn; } },
+    document: { querySelector: (selector: string) => selector === "button" ? button : status },
+  });
+  const deliver = (data: object, source: object = parent) => receive({ source, data: { jsonrpc: "2.0", ...data } });
+  assert.equal(sent[0].method, "ui/initialize");
+  deliver({ id: 1, result: {} });
+  const preview = (state: string) => ({ method: "ui/notifications/tool-result", params: {
+    structuredContent: { current: "1.0.0", latest: "1.1.0", kind: "package", status: state } } });
+  deliver(preview("current"));
+  deliver(preview("not_confirmed"), {});
+  assert.equal(button.hidden, true);
+  deliver(preview("not_confirmed"));
+  assert.equal(button.hidden, false);
+  assert.equal(sent.length, 2);
+  button.onclick();
+  button.onclick();
+  assert.equal(sent.length, 3);
+  assert.equal(sent[2].method, "tools/call");
+  assert.equal(sent[2].params.name, "dcs_update_server");
+  assert.equal(sent[2].params.arguments.confirm, true);
+  deliver({ id: 2, result: { structuredContent: { message: "Restart the app." } } });
+  assert.equal(status.textContent, "Restart the app.");
+  assert.equal(button.hidden, true);
+});
 
 function scratch(t: TestContext) {
   const dir = mkdtempSync(path.join(tmpdir(), "dcs update "));
@@ -32,6 +64,22 @@ function copy(root: string, version: string) {
   writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "dcs-sortie-mcp", version }));
   return root;
 }
+
+test("a local ChatGPT plugin checks without downloading and stages only a confirmed ZIP", async (t) => {
+  const dir = scratch(t), root = copy(path.join(dir, "server"), "0.1.0"), downloads = path.join(dir, "Downloads");
+  writeFileSync(path.join(dir, "plugin.json"), '{"name":"dcs-chatgpt"}');
+  const asked = github(t, "0.2.0", { "dcs-chatgpt-plugin-0.2.0.zip": Buffer.from("plugin") });
+  const opts = { root, downloads, reveal: false };
+  const preview = await updateServer({ ...opts, checkOnly: true });
+  assert.equal(preview.kind, "plugin");
+  assert.equal(preview.status, "not_confirmed");
+  await updateServer({ ...opts, confirm: async () => "no" });
+  assert.equal(asked.length, 2);
+  assert.equal(existsSync(downloads), false);
+  const result = await updateServer({ ...opts, confirm: async () => undefined });
+  assert.equal(result.status, "downloaded");
+  assert.equal(readFileSync(result.file!, "utf8"), "plugin");
+});
 
 test("an extension update is downloaded, checked and left for the user to install", async (t) => {
   const dir = scratch(t), root = copy(path.join(dir, "ext", "server"), "0.1.0"), downloads = path.join(dir, "Downloads");

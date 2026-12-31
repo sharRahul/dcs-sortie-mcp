@@ -205,6 +205,7 @@ and update the server only when the user asks. `dcs_run_tool` is for a tool the 
 - `dcs_get_log_errors`
 - `dcs_install_hook`
 - `dcs_update_server`
+- `dcs_check_update`
 
 ### production toolset
 

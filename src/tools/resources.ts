@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { updateHtml, updateMime, updateUri } from "./update-card.js";
 import { packagePath } from "../paths.js";
 /**
  * MCP resources (reference material a client can read into context) and
@@ -20,6 +21,8 @@ const json = (uri: string, data: unknown) => ({
 const CATEGORIES: UnitCategory[] = ["plane", "helicopter", "vehicle", "ship", "static"];
 
 export function registerResources(server: McpServer): void {
+  server.registerResource("dcs-update", updateUri, { title: "DCS Sortie MCP updates", mimeType: updateMime },
+    async () => ({ contents: [{ uri: updateUri, mimeType: updateMime, text: updateHtml }] }));
   for (const [name, uri, relative] of [
     ["mission-production-skill", "dcs://skills/mission-production", "SKILL.md"],
     ["mission-production-contracts", "dcs://skills/mission-production/contracts", "references/workflow.md"],

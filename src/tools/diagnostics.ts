@@ -16,6 +16,7 @@ import { buildResult, notesField } from "./format.js";
 import { findSavedGamesDirs, installHook } from "../dcs/install.js";
 import { checkSetup, renderSetup } from "../dcs/setup-check.js";
 import { updateServer } from "../dcs/update.js";
+import { updateUri } from "./update-card.js";
 import { askChoice, confirmFirst } from "../request.js";
 
 const logPathField = z
@@ -252,13 +253,25 @@ export function registerDiagnosticTools(server: McpServer): void {
     }
   );
 
+  server.registerTool("dcs_check_update", {
+    title: "Check for server updates",
+    description: "Check GitHub for a newer DCS Sortie MCP release and show the update button. No download or installation. If the user asks to proceed in chat, use dcs_update_server.",
+    inputSchema: z.object({}).strict(),
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    _meta: { ui: { resourceUri: updateUri }, "openai/outputTemplate": updateUri },
+  }, async () => {
+    const result = await updateServer({ checkOnly: true });
+    return buildResult(result.message, { ...result });
+  });
+
   server.registerTool(
     "dcs_update_server",
     {
       title: "Update this server",
+      _meta: { ui: { visibility: ["model", "app"] }, "openai/widgetAccessible": true },
       description:
         "Update DCS Sortie MCP itself to the latest release from GitHub. Goes online, and checks the download against the checksum GitHub lists.\n\n" +
-        "For when the user asks for an update; the user confirms before anything is downloaded. An npm-installed copy is replaced in place; a Claude Desktop extension is downloaded for the user to install; a source folder or plugin gets the steps. The new version runs after the app restarts, and the live script may then need dcs_install_hook. To only look for a newer version use dcs_status setup=true checkUpdates=true.\n\n" +
+        "Only on user request. Confirm before downloading. Updates npm installations in place, downloads Claude or ChatGPT bundles for manual installation, and provides steps for source folders. Restart the app afterwards. The live script may need dcs_install_hook. To check first use dcs_check_update.\n\n" +
         "Args: confirm? (default false)\n\n" +
         "Returns JSON: { current, latest, kind, status: current|installed|downloaded|manual|not_confirmed, file?, message }.",
       inputSchema: z.object({ confirm: z.boolean().default(false).describe("The user agreed in the chat to this update") }).strict(),
